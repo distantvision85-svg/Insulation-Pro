@@ -1,7 +1,8 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { MetalSheet, CenterPunch } from '../DraftingPrimitives';
+import { MetalSheet, CenterPunch, Wireframe3D } from '../DraftingPrimitives';
+import { Vec3 } from '../../../utils/wireframe3d';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
 import { parseNominalInches } from '../../../utils/units';
@@ -283,7 +284,8 @@ export const ElbowModule: LayoutModule = {
               </g>
             );
           })}
-          <text x={0} y={sR + 30} textAnchor="middle" fontSize="10" fill={COLORS.HEADER} fontWeight="black" className="uppercase tracking-[0.2em]">Profile View</text>
+          <text x={0} y={sR + 26} textAnchor="middle" fontSize="10" fill={COLORS.HEADER} fontWeight="black" className="uppercase tracking-[0.2em]">Profile View</text>
+          <text x={0} y={sR + 38} textAnchor="middle" fontSize="7.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">Jacket OD {finishedOD.toFixed(2)}" • CLR {clr.toFixed(2)}"</text>
         </g>
       );
     }
@@ -328,42 +330,38 @@ export const ElbowModule: LayoutModule = {
     }
 
     if (view === DraftView.GHOST) {
-      const rings = boundaries.map((angDeg, idx) => {
-        const rad = (angDeg * Math.PI) / 180;
-        const cx = rCenter * Math.cos(rad);
-        const cy = -rCenter * Math.sin(rad);
-        const rx = pipeR * scale;
-        const ry = Math.max(4, rx * 0.35);
-        return { cx, cy, rx, ry, angDeg, idx };
+      const segs = 24;
+      const rings3: Vec3[][] = boundaries.map((angDeg) => {
+        const theta = (angDeg * Math.PI) / 180;
+        const pts: Vec3[] = [];
+        for (let i = 0; i < segs; i++) {
+          const phi = (i / segs) * Math.PI * 2;
+          const radLocal = clr + pipeR * Math.cos(phi);
+          pts.push([radLocal * Math.cos(theta), radLocal * Math.sin(theta), pipeR * Math.sin(phi)]);
+        }
+        return pts;
       });
+      const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; dash?: string; opacity?: number }[] = rings3.map((ring, idx) => ({
+        pts3: ring,
+        closed: true,
+        stroke: idx === 0 || idx === rings3.length - 1 ? COLORS.BRANCH_ARC : COLORS.INTERSECT,
+        strokeWidth: idx === 0 || idx === rings3.length - 1 ? 1.8 : 1.2,
+      }));
+      for (let i = 0; i < 8; i++) {
+        const idx = i * 3;
+        rawLines.push({
+          pts3: rings3.map((ring) => ring[idx]),
+          stroke: COLORS.PROJECTION,
+          strokeWidth: 0.9,
+          opacity: 0.72,
+        });
+      }
       return (
-        <g transform={`translate(${-rCenter / 2}, ${rCenter / 2})`}>
-          {rings.map((ring) => (
-            <ellipse
-              key={ring.idx}
-              cx={ring.cx}
-              cy={ring.cy}
-              rx={ring.rx}
-              ry={ring.ry}
-              transform={`rotate(${-ring.angDeg}, ${ring.cx}, ${ring.cy})`}
-              fill="none"
-              stroke={ring.idx === 0 || ring.idx === rings.length - 1 ? COLORS.BRANCH_ARC : COLORS.PROJECTION}
-              strokeWidth={ring.idx === 0 || ring.idx === rings.length - 1 ? "2" : "1.2"}
-            />
-          ))}
-          {rings.slice(0, -1).map((rA, idx) => {
-            const rB = rings[idx + 1];
-            const radA = (rA.angDeg * Math.PI) / 180;
-            const radB = (rB.angDeg * Math.PI) / 180;
-            return (
-              <g key={`wire-${idx}`}>
-                <line x1={rOut * Math.cos(radA)} y1={-rOut * Math.sin(radA)} x2={rOut * Math.cos(radB)} y2={-rOut * Math.sin(radB)} stroke={COLORS.HEADER} strokeWidth="1.5" />
-                <line x1={rIn * Math.cos(radA)} y1={-rIn * Math.sin(radA)} x2={rIn * Math.cos(radB)} y2={-rIn * Math.sin(radB)} stroke={COLORS.HEADER} strokeWidth="1.5" />
-              </g>
-            );
-          })}
-          <text x={rCenter / 2} y={24} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Gored Elbow Wireframe</text>
-        </g>
+        <Wireframe3D
+          rawLines={rawLines}
+          title={`3D ${numPieces}-PC ${totalAngle}° Elbow Wireframe`}
+          subtitle={`Jacket OD ${finishedOD.toFixed(2)}" • CLR ${clr.toFixed(2)}" • Miter ${miterAngle.toFixed(1)}°`}
+        />
       );
     }
 

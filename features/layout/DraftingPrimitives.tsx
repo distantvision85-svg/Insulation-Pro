@@ -1,3 +1,4 @@
+import { Vec3, buildWireframeScene, ptsToPath } from '../../utils/wireframe3d';
 
 import React from 'react';
 
@@ -129,3 +130,35 @@ export const MetalSheet: React.FC<{ d: string, className?: string, fill?: string
     className={`transition-all duration-700 ${className}`}
   />
 );
+
+
+export const Wireframe3D: React.FC<{
+  rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; dash?: string; opacity?: number }[];
+  title: string;
+  subtitle?: string;
+}> = ({ rawLines, title, subtitle }) => {
+  const { lines, height } = buildWireframeScene(rawLines, 230, 155);
+  return (
+    <g transform="translate(0, -4)">
+      {lines.map((l, idx) => (
+        <path
+          key={idx}
+          d={ptsToPath(l.pts, l.closed)}
+          fill="none"
+          stroke={l.stroke}
+          strokeWidth={l.strokeWidth ?? 1.2}
+          strokeDasharray={l.dash}
+          opacity={l.opacity ?? 0.9}
+        />
+      ))}
+      <text x={0} y={height / 2 + 18} textAnchor="middle" fontSize="9" fill="#f97316" fontWeight="black" className="uppercase tracking-[0.2em]">
+        {title}
+      </text>
+      {subtitle && (
+        <text x={0} y={height / 2 + 30} textAnchor="middle" fontSize="7.5" fill="#94a3b8" fontWeight="bold">
+          {subtitle}
+        </text>
+      )}
+    </g>
+  );
+};

@@ -2,8 +2,9 @@ import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { PIPE_SIZES } from '../../../constants';
 import { DraftView } from '../../../types';
-import { MetalSheet, ProjectionLine } from '../DraftingPrimitives';
+import { DimensionLine, MetalSheet, ProjectionLine, Wireframe3D } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
+import { Vec3, circleXZ, circleYZ } from '../../../utils/wireframe3d';
 import { ChevronDown, Layers, Scissors, Target } from 'lucide-react';
 
 const COLORS = {
@@ -35,7 +36,6 @@ export const BullheadTeeModule: LayoutModule = {
     const mainOD = getPipeOD(mNom) + (insul * 2);
     const branchOD = getPipeOD(bNom) + (insul * 2);
 
-    const mainR = mainOD / 2;
     const branchR = branchOD / 2;
     const ordCount = params.ordinateCount || 24;
     const lap = params.lap ?? 2;
@@ -154,42 +154,105 @@ export const BullheadTeeModule: LayoutModule = {
 
     if (view === DraftView.ELEVATION) {
       return (
-        <g transform="translate(0, 30)">
+        <g transform="translate(0, 32)">
           {/* Left & Right Opposing Runs with 45° Mitered V-Crotch */}
           <path d={`M -110 ${-rM} L ${-rB} ${-rM} L 0 ${rM} L -110 ${rM} Z`} fill="rgba(71,85,105,0.22)" stroke={COLORS.HEADER} strokeWidth="2" />
           <path d={`M 110 ${-rM} L ${rB} ${-rM} L 0 ${rM} L 110 ${rM} Z`} fill="rgba(71,85,105,0.22)" stroke={COLORS.HEADER} strokeWidth="2" />
           {/* Center Bull Branch with 45° V-Crotch */}
-          <path d={`M ${-rB} ${-rM - 70} L ${rB} ${-rM - 70} L ${rB} ${-rM} L 0 ${rM} L ${-rB} ${-rM} Z`} fill="rgba(249,115,22,0.14)" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
+          <path d={`M ${-rB} ${-rM - 68} L ${rB} ${-rM - 68} L ${rB} ${-rM} L 0 ${rM} L ${-rB} ${-rM} Z`} fill="rgba(249,115,22,0.14)" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
           <line x1={-rB} y1={-rM} x2={0} y2={rM} stroke={COLORS.INTERSECT} strokeWidth="2.5" strokeDasharray="5 2" />
           <line x1={rB} y1={-rM} x2={0} y2={rM} stroke={COLORS.INTERSECT} strokeWidth="2.5" strokeDasharray="5 2" />
           <line x1={-120} y1={0} x2={120} y2={0} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="6 3" />
-          <text x={0} y={rM + 26} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">45° Mitered Bullhead Elevation</text>
+          <DimensionLine x1={-rB} y1={-rM - 78} x2={rB} y2={-rM - 78} label={`Branch: ${bOD.toFixed(2)}"`} color={COLORS.TEXT_ORANGE} />
+          <text x={-106} y={-rM - 6} fontSize="7" fill={COLORS.DIM} fontWeight="bold">Run OD: {mOD.toFixed(2)}"</text>
+          <text x={106} y={-rM - 6} textAnchor="end" fontSize="7" fill={COLORS.DIM} fontWeight="bold">45° Miter</text>
+          <text x={0} y={rM + 12} textAnchor="middle" fontSize="7" fill={COLORS.INTERSECT} fontWeight="bold">V-Crotch Apex</text>
+          <text x={0} y={rM + 28} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">45° Mitered Bullhead Elevation</text>
         </g>
       );
     }
 
     if (view === DraftView.PROFILE) {
       return (
-        <g transform="translate(0, 30)">
+        <g transform="translate(0, 32)">
           <circle cx={0} cy={0} r={rM} fill="none" stroke={COLORS.HEADER} strokeWidth="2.5" />
-          <rect x={-rB} y={-rM - 75} width={rB * 2} height={75} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
+          <rect x={-rB} y={-rM - 70} width={rB * 2} height={70} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
           <ProjectionLine x1={-80} y1={0} x2={80} y2={0} type="axis" />
-          <text x={0} y={rM + 26} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Bullhead Profile</text>
+          <ProjectionLine x1={0} y1={-rM - 78} x2={0} y2={rM + 12} type="axis" />
+          <DimensionLine x1={-rB} y1={-rM - 80} x2={rB} y2={-rM - 80} label={`Branch OD: ${bOD.toFixed(2)}"`} color={COLORS.TEXT_ORANGE} />
+          <DimensionLine x1={-rM} y1={rM + 12} x2={rM} y2={rM + 12} label={`Run OD: ${mOD.toFixed(2)}"`} color={COLORS.DIM} />
+          <text x={0} y={rM + 32} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Bullhead End Profile</text>
         </g>
       );
     }
 
     if (view === DraftView.GHOST) {
+      const rm = mOD / 2;
+      const rb = bOD / 2;
+      const hdrL = Math.max(mOD, bOD) * 1.15;
+      const brTopY = rm + Math.max(mOD, bOD) * 1.05;
+      const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; dash?: string; opacity?: number }[] = [];
+
+      // Opposing run end rings
+      rawLines.push({ pts3: circleYZ(-hdrL, 0, 0, rm, 28), closed: true, stroke: COLORS.HEADER, strokeWidth: 1.8 });
+      rawLines.push({ pts3: circleYZ(hdrL, 0, 0, rm, 28), closed: true, stroke: COLORS.HEADER, strokeWidth: 1.8 });
+
+      // Left & right 45° miter curves on runs
+      const leftMiter: Vec3[] = [];
+      const rightMiter: Vec3[] = [];
+      const segs = 28;
+      for (let i = 0; i < segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        const y = rm * Math.cos(a);
+        const z = rm * Math.sin(a);
+        const frac = (y + rm) / (2 * rm);
+        leftMiter.push([-rb * frac, y, z]);
+        rightMiter.push([rb * frac, y, z]);
+      }
+      rawLines.push({ pts3: leftMiter, closed: true, stroke: COLORS.INTERSECT, strokeWidth: 1.6, opacity: 0.9 });
+      rawLines.push({ pts3: rightMiter, closed: true, stroke: COLORS.INTERSECT, strokeWidth: 1.6, opacity: 0.9 });
+
+      // Longitudinal ribs along both opposing runs
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        const y = rm * Math.cos(a);
+        const z = rm * Math.sin(a);
+        const frac = (y + rm) / (2 * rm);
+        rawLines.push({ pts3: [[-hdrL, y, z], [-rb * frac, y, z]], stroke: COLORS.HEADER, strokeWidth: 1, opacity: 0.65 });
+        rawLines.push({ pts3: [[hdrL, y, z], [rb * frac, y, z]], stroke: COLORS.HEADER, strokeWidth: 1, opacity: 0.65 });
+      }
+
+      // Bull branch top ring & V-crotch bottom ring
+      rawLines.push({ pts3: circleXZ(0, brTopY, 0, rb, 28), closed: true, stroke: COLORS.BRANCH_ARC, strokeWidth: 2 });
+      const vCrotch: Vec3[] = [];
+      for (let i = 0; i < segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        const x = rb * Math.cos(a);
+        const z = rb * Math.sin(a);
+        const y = rm * (2 * Math.abs(Math.cos(a)) - 1);
+        vCrotch.push([x, y, z]);
+      }
+      rawLines.push({ pts3: vCrotch, closed: true, stroke: COLORS.INTERSECT, strokeWidth: 1.8 });
+
+      // Longitudinal ribs along bull branch
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        const x = rb * Math.cos(a);
+        const z = rb * Math.sin(a);
+        const yBot = rm * (2 * Math.abs(Math.cos(a)) - 1);
+        rawLines.push({ pts3: [[x, brTopY, z], [x, yBot, z]], stroke: COLORS.PROJECTION, strokeWidth: 1, opacity: 0.7 });
+      }
+
+      // Centerline axes
+      rawLines.push({ pts3: [[-hdrL * 1.1, 0, 0], [hdrL * 1.1, 0, 0]], stroke: COLORS.AXIS, strokeWidth: 0.8, dash: '5 3' });
+      rawLines.push({ pts3: [[0, -rm * 1.1, 0], [0, brTopY * 1.08, 0]], stroke: COLORS.AXIS, strokeWidth: 0.8, dash: '5 3' });
+
       return (
-        <g transform="translate(0, 25)">
-          <ellipse cx={-75} cy={0} rx={12} ry={rM} fill="none" stroke={COLORS.HEADER} strokeWidth="1.5" />
-          <ellipse cx={75} cy={0} rx={12} ry={rM} fill="none" stroke={COLORS.HEADER} strokeWidth="1.5" />
-          <line x1={-75} y1={-rM} x2={75} y2={-rM} stroke={COLORS.HEADER} strokeWidth="1.5" />
-          <line x1={-75} y1={rM} x2={75} y2={rM} stroke={COLORS.HEADER} strokeWidth="1.5" />
-          <ellipse cx={0} cy={-rM - 60} rx={rB} ry={12} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
-          <line x1={-rB} y1={-rM - 60} x2={-rB} y2={0} stroke={COLORS.BRANCH_ARC} strokeWidth="1.5" />
-          <line x1={rB} y1={-rM - 60} x2={rB} y2={0} stroke={COLORS.BRANCH_ARC} strokeWidth="1.5" />
-        </g>
+        <Wireframe3D
+          rawLines={rawLines}
+          title="3D Bullhead Wireframe"
+          subtitle={`Run ${mOD.toFixed(2)}" • Branch ${bOD.toFixed(2)}" • 45° V-Crotch`}
+        />
       );
     }
 
@@ -203,6 +266,7 @@ export const BullheadTeeModule: LayoutModule = {
       const maxVal = Math.max(...ordinates.map(o => o.value), 1);
       const startX = -circWidth / 2;
       const seamX = startX + bodyPx;
+      const qLabels = ['0', 'Q1', 'Q2', 'Q3', 'End'];
       return (
         <g transform="translate(0, 50)">
           <MetalSheet d={`M ${startX} 0 L ${startX + circWidth} 0 L ${startX + circWidth} ${-sheetHeight} L ${startX} ${-sheetHeight} Z`} />
@@ -210,6 +274,7 @@ export const BullheadTeeModule: LayoutModule = {
             <>
               <rect x={seamX} y={-sheetHeight} width={lapPx} height={sheetHeight} fill="rgba(249,115,22,0.12)" />
               <line x1={seamX} y1={0} x2={seamX} y2={-sheetHeight} stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />
+              <text x={seamX + lapPx / 2} y={-sheetHeight - 5} textAnchor="middle" fontSize="6.5" fill={COLORS.TEXT_ORANGE} fontWeight="bold">LAP {lapAmt.toFixed(1)}"</text>
             </>
           )}
           <path
@@ -220,7 +285,18 @@ export const BullheadTeeModule: LayoutModule = {
             }, "")}
             fill="none" stroke={COLORS.INTERSECT} strokeWidth="3.5" filter="url(#glow)"
           />
+          {qLabels.map((lbl, idx) => {
+            const x = startX + (idx / 4) * bodyPx;
+            return (
+              <g key={lbl}>
+                <line x1={x} y1={0} x2={x} y2={4} stroke={COLORS.DIM} strokeWidth="0.8" />
+                <text x={x} y={11} textAnchor="middle" fontSize="6.5" fill={COLORS.DIM} fontWeight="bold">{lbl}</text>
+              </g>
+            );
+          })}
+          <text x={startX} y={-sheetHeight - 5} fontSize="7" fill={COLORS.TEXT_CYAN} fontWeight="bold">Max V-Cut: {maxVal.toFixed(2)}"</text>
           <text x={0} y={24} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">45° Bullhead V-Crotch Pattern</text>
+          <text x={0} y={35} textAnchor="middle" fontSize="7" fill={COLORS.DIM} fontWeight="bold">Stretchout: {totalStretch.toFixed(2)}" (π·D = {(Math.PI * bOD).toFixed(2)}")</text>
         </g>
       );
     }

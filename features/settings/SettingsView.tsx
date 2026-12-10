@@ -317,7 +317,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       <div className="pt-4 text-center space-y-1.5">
         <div className="inline-flex items-center gap-1.5 text-emerald-400">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v2.9.0</span>
+          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v2.10.0</span>
         </div>
         <p className="text-[10px] text-slate-500 uppercase tracking-widest">SMACNA / MICA / ASTM C585 Field Utility</p>
       </div>

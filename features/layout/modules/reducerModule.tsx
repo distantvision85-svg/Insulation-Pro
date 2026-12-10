@@ -1,10 +1,11 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { MetalSheet, DimensionLine } from '../DraftingPrimitives';
+import { MetalSheet, DimensionLine, Wireframe3D } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
 import { unfoldReducerPattern } from '../../../utils/triangulation';
+import { Vec3, circleXZ } from '../../../utils/wireframe3d';
 import { ChevronDown, Thermometer, Box } from 'lucide-react';
 
 const COLORS = {
@@ -135,7 +136,7 @@ export const ReducerModule: LayoutModule = {
     );
   },
 
-  Renderer: ({ view, params, ordinates }) => {
+  Renderer: ({ view, params }) => {
     const insul = params.insulationThickness ?? 1.5;
     const d1 = (params.mainDiameter || 8.625) + insul * 2;
     const d2 = (params.branchDiameter || 4.5) + insul * 2;
@@ -149,11 +150,15 @@ export const ReducerModule: LayoutModule = {
 
     if (view === DraftView.ELEVATION) {
       return (
-        <g transform="translate(0, 40)">
+        <g transform="translate(0, 42)">
           <line x1={-r1 - 20} y1={0} x2={r1 + 20} y2={0} stroke={COLORS.AXIS} strokeWidth="0.8" strokeDasharray="5 5" />
           <MetalSheet d={`M ${-r1} 0 L ${r1} 0 L ${sOff + r2} ${-sh} L ${sOff - r2} ${-sh} Z`} />
-          <DimensionLine x1={-r1} y1={16} x2={r1} y2={16} label={`D1: ${d1.toFixed(2)}"`} />
-          <DimensionLine x1={sOff - r2} y1={-sh - 14} x2={sOff + r2} y2={-sh - 14} label={`D2: ${d2.toFixed(2)}"`} />
+          <DimensionLine x1={-r1} y1={16} x2={r1} y2={16} label={`D1: ${d1.toFixed(2)}"`} color={COLORS.DIM} />
+          <DimensionLine x1={sOff - r2} y1={-sh - 14} x2={sOff + r2} y2={-sh - 14} label={`D2: ${d2.toFixed(2)}"`} color={COLORS.TEXT_ORANGE} />
+          <text x={Math.max(r1, sOff + r2) + 12} y={-sh / 2} fontSize="7.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">H: {h.toFixed(1)}"</text>
+          {off !== 0 && (
+            <text x={Math.max(r1, sOff + r2) + 12} y={-sh / 2 + 11} fontSize="7" fill={COLORS.DIM} fontWeight="bold">Off: {off.toFixed(1)}"</text>
+          )}
           <text x={0} y={40} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Reducer Elevation</text>
         </g>
       );
@@ -166,20 +171,43 @@ export const ReducerModule: LayoutModule = {
           <circle cx={sOff} cy={0} r={r2} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" strokeDasharray="4 2" />
           <line x1={-r1 - 15} y1={0} x2={r1 + 15} y2={0} stroke={COLORS.AXIS} strokeWidth="0.8" />
           <line x1={0} y1={-r1 - 15} x2={0} y2={r1 + 15} stroke={COLORS.AXIS} strokeWidth="0.8" />
-          <text x={0} y={r1 + 24} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Top Plan View</text>
+          <text x={r1 + 6} y={3} fontSize="7" fill={COLORS.DIM} fontWeight="bold">0</text>
+          <text x={0} y={-r1 - 6} textAnchor="middle" fontSize="7" fill={COLORS.DIM} fontWeight="bold">6</text>
+          <text x={-r1 - 6} y={3} textAnchor="end" fontSize="7" fill={COLORS.DIM} fontWeight="bold">12</text>
+          <text x={0} y={r1 + 11} textAnchor="middle" fontSize="7" fill={COLORS.DIM} fontWeight="bold">18</text>
+          <text x={0} y={r1 + 25} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Top Plan View</text>
+          <text x={0} y={r1 + 36} textAnchor="middle" fontSize="7" fill={COLORS.TEXT_CYAN} fontWeight="bold">D1 {d1.toFixed(2)}" • D2 {d2.toFixed(2)}"{off !== 0 ? ` • Off ${off.toFixed(1)}"` : ''}</text>
         </g>
       );
     }
 
     if (view === DraftView.GHOST) {
+      const r1Real = d1 / 2;
+      const r2Real = d2 / 2;
+      const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; dash?: string; opacity?: number }[] = [
+        { pts3: circleXZ(0, 0, 0, r1Real, 32), closed: true, stroke: COLORS.HEADER, strokeWidth: 2 },
+        { pts3: circleXZ(off / 2, h / 2, 0, (r1Real + r2Real) / 2, 28), closed: true, stroke: COLORS.PROJECTION, strokeWidth: 0.9, dash: '3 2', opacity: 0.45 },
+        { pts3: circleXZ(off, h, 0, r2Real, 32), closed: true, stroke: COLORS.BRANCH_ARC, strokeWidth: 2 },
+        { pts3: [[0, 0, 0], [off, h, 0]], stroke: COLORS.AXIS, strokeWidth: 0.8, dash: '5 3' },
+      ];
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2;
+        rawLines.push({
+          pts3: [
+            [r1Real * Math.cos(a), 0, r1Real * Math.sin(a)],
+            [r2Real * Math.cos(a) + off, h, r2Real * Math.sin(a)],
+          ],
+          stroke: COLORS.PROJECTION,
+          strokeWidth: 1,
+          opacity: 0.65,
+        });
+      }
       return (
-        <g transform="translate(0, 35)">
-          <ellipse cx={0} cy={0} rx={r1} ry={r1 * 0.32} fill="none" stroke={COLORS.HEADER} strokeWidth="2" />
-          <ellipse cx={sOff} cy={-sh} rx={r2} ry={r2 * 0.32} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
-          <line x1={-r1} y1={0} x2={sOff - r2} y2={-sh} stroke={COLORS.PROJECTION} strokeWidth="1.5" />
-          <line x1={r1} y1={0} x2={sOff + r2} y2={-sh} stroke={COLORS.PROJECTION} strokeWidth="1.5" />
-          <text x={0} y={32} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">3D Wireframe</text>
-        </g>
+        <Wireframe3D
+          rawLines={rawLines}
+          title="3D Reducer Wireframe"
+          subtitle={`D1 ${d1.toFixed(2)}" → D2 ${d2.toFixed(2)}" • H ${h.toFixed(1)}"${off !== 0 ? ` • Off ${off.toFixed(1)}"` : ''}`}
+        />
       );
     }
 
@@ -187,9 +215,9 @@ export const ReducerModule: LayoutModule = {
       const lap = params.lap ?? 1.5;
       const ordCount = params.ordinateCount || 24;
       const tri = unfoldReducerPattern(d1, d2, h, off, ordCount, lap);
-      const fitScale = Math.min(240 / Math.max(tri.width, 1), 150 / Math.max(tri.height, 1));
+      const fitScale = Math.min(240 / Math.max(tri.width, 1), 145 / Math.max(tri.height, 1));
       const ox = -((tri.width * fitScale) / 2);
-      const oy = ((tri.height * fitScale) / 2) - 8;
+      const oy = ((tri.height * fitScale) / 2) - 10;
       const toSvg = (p: { x: number; y: number }) => ({ x: ox + p.x * fitScale, y: oy - p.y * fitScale });
       const polyPath = (pts: { x: number; y: number }[]) =>
         pts.map((p, i) => { const s = toSvg(p); return `${i === 0 ? 'M' : 'L'} ${s.x.toFixed(1)} ${s.y.toFixed(1)}`; }).join(' ') + ' Z';
@@ -219,7 +247,10 @@ export const ReducerModule: LayoutModule = {
             const sb = toSvg(b);
             return <line key={idx} x1={sa.x} y1={sa.y} x2={sb.x} y2={sb.y} stroke={COLORS.BRANCH_ARC} strokeWidth="1.8" strokeDasharray="5 3" />;
           })}
-          <text x={0} y={oy + 22} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">True Triangulated Flat Pattern</text>
+          <text x={0} y={oy + 20} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">True Triangulated Flat Pattern</text>
+          <text x={0} y={oy + 31} textAnchor="middle" fontSize="7" fill={COLORS.DIM} fontWeight="bold">
+            π·D1 {(Math.PI * d1).toFixed(2)}" • π·D2 {(Math.PI * d2).toFixed(2)}"{lap > 0 ? ` • Lap ${lap.toFixed(1)}"` : ''}
+          </text>
         </g>
       );
     }

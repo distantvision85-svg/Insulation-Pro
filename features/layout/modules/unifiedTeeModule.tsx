@@ -2,7 +2,8 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { MetalSheet, FabLine, ProjectionLine, DimensionLine, CenterPunch } from '../DraftingPrimitives';
+import { MetalSheet, FabLine, ProjectionLine, DimensionLine, CenterPunch, Wireframe3D } from '../DraftingPrimitives';
+import { circleYZ, Vec3 } from '../../../utils/wireframe3d';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
 import { Box, ChevronDown, Ruler, Layers, Activity } from 'lucide-react';
@@ -240,7 +241,8 @@ export const UnifiedTeeModule: LayoutModule = {
             );
           })}
           
-          <text x="0" y={30} textAnchor="middle" fontSize="10" fill={COLORS.HEADER} fontWeight="black" className="uppercase tracking-[0.2em]">Profile View</text>
+          <text x="0" y={28} textAnchor="middle" fontSize="10" fill={COLORS.HEADER} fontWeight="black" className="uppercase tracking-[0.2em]">Profile View</text>
+          <text x="0" y={40} textAnchor="middle" fontSize="7.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">Header OD {fHeaderOD.toFixed(2)}" • Branch OD {fBranchOD.toFixed(2)}"</text>
         </g>
       );
     }
@@ -504,17 +506,56 @@ export const UnifiedTeeModule: LayoutModule = {
     }
 
     if (view === DraftView.GHOST) {
-       const isoScale = 0.6;
-       return (
-         <g transform="translate(0, 20)">
-            <ellipse cx="0" cy="0" rx={rM} ry={rM * isoScale} fill="none" stroke={COLORS.HEADER} strokeWidth="1.5" />
-            <ellipse cx="0" cy="-60" rx={rB} ry={rB * isoScale} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
-            
-            <line x1={-rB} y1="-60" x2={-rB} y2={-10} stroke={COLORS.HEADER} strokeWidth="1" strokeDasharray="4 2" />
-            <line x1={rB} y1="-60" x2={rB} y2={-10} stroke={COLORS.HEADER} strokeWidth="1" strokeDasharray="4 2" />
-            <text x="0" y="40" textAnchor="middle" fontSize="10" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Wireframe Model</text>
-         </g>
-       );
+      const angDeg = Math.min(90, Math.max(30, params.angle ?? 90));
+      const angRad = (angDeg * Math.PI) / 180;
+      const Rm = fHeaderOD / 2;
+      const Rb = Math.min(fBranchOD / 2, Rm);
+      const halfL = Math.max(Rm * 2.6, fBranchOD * 1.6);
+      const branchLen = Math.max(Rm * 2.2, 8);
+      const hLeft = circleYZ(-halfL, 0, 0, Rm, 24);
+      const hMid = circleYZ(0, 0, 0, Rm, 24);
+      const hRight = circleYZ(halfL, 0, 0, Rm, 24);
+
+      const dx = Math.cos(angRad);
+      const dy = Math.sin(angRad);
+      const px = -dy;
+      const py = dx;
+
+      const bTop: Vec3[] = [];
+      const bSaddle: Vec3[] = [];
+      const segs = 24;
+      for (let i = 0; i < segs; i++) {
+        const phi = (i / segs) * Math.PI * 2;
+        const u = Rb * Math.cos(phi);
+        const z = Rb * Math.sin(phi);
+        // Point on top ring of branch
+        bTop.push([dx * branchLen + px * u, dy * branchLen + py * u, z]);
+        // Exact intersection with header cylinder y^2 + z^2 = Rm^2
+        const yInt = Math.sqrt(Math.max(0, Rm * Rm - z * z));
+        // Along branch line: y = dy*t + py*u = yInt => t = (yInt - py*u)/dy
+        const t = (yInt - py * u) / Math.max(0.15, dy);
+        bSaddle.push([dx * t + px * u, yInt, z]);
+      }
+
+      const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; dash?: string; opacity?: number }[] = [
+        { pts3: hLeft, closed: true, stroke: COLORS.HEADER, strokeWidth: 1.6 },
+        { pts3: hMid, closed: true, stroke: COLORS.HEADER, strokeWidth: 0.8, dash: '3 2', opacity: 0.45 },
+        { pts3: hRight, closed: true, stroke: COLORS.HEADER, strokeWidth: 1.6 },
+        { pts3: bTop, closed: true, stroke: COLORS.BRANCH_ARC, strokeWidth: 1.8 },
+        { pts3: bSaddle, closed: true, stroke: COLORS.TEXT_ORANGE, strokeWidth: 2.2 },
+      ];
+      for (let i = 0; i < 8; i++) {
+        const idx = i * 3;
+        rawLines.push({ pts3: [hLeft[idx], hRight[idx]], stroke: COLORS.HEADER, strokeWidth: 0.85, opacity: 0.65 });
+        rawLines.push({ pts3: [bTop[idx], bSaddle[idx]], stroke: COLORS.PROJECTION, strokeWidth: 0.9, opacity: 0.75 });
+      }
+      return (
+        <Wireframe3D
+          rawLines={rawLines}
+          title={`3D ${angDeg}° ${angDeg === 90 ? 'Saddle Tee' : 'Lateral'} Wireframe`}
+          subtitle={`Header OD ${fHeaderOD.toFixed(2)}" • Branch OD ${fBranchOD.toFixed(2)}" • Insul ${insul.toFixed(1)}"`}
+        />
+      );
     }
 
     return null;

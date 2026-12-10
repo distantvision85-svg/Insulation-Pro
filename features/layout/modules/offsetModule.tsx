@@ -1,9 +1,10 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { MetalSheet, DimensionLine } from '../DraftingPrimitives';
+import { MetalSheet, DimensionLine, Wireframe3D } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
+import { Vec3, circleXZ } from '../../../utils/wireframe3d';
 import { ChevronDown, Target } from 'lucide-react';
 
 const COLORS = {
@@ -109,7 +110,8 @@ export const OffsetModule: LayoutModule = {
   Renderer: ({ view, params, ordinates }) => {
     const fOD = (params.mainDiameter || 6.625) + 2 * (params.insulationThickness ?? 1.5);
     const off = params.offset ?? 6;
-    const h = params.height || 12;
+    const h = Math.max(0.1, params.height || 12);
+    const travel = Math.hypot(off, h);
     const scale = 90 / Math.max(fOD, off + fOD, h, 14);
     const r = (fOD / 2) * scale;
     const sOff = off * scale;
@@ -117,7 +119,7 @@ export const OffsetModule: LayoutModule = {
 
     if (view === DraftView.ELEVATION) {
       const stub = 22;
-      const miterRad = Math.atan(off / Math.max(0.1, h)) / 2;
+      const miterRad = Math.atan(off / h) / 2;
       const dyMiter = r * Math.tan(miterRad);
       return (
         <g transform="translate(0, 48)">
@@ -133,7 +135,10 @@ export const OffsetModule: LayoutModule = {
           <line x1={-sOff / 2} y1={stub + 6} x2={-sOff / 2} y2={0} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="5 3" />
           <line x1={-sOff / 2} y1={0} x2={sOff / 2} y2={-sH} stroke={COLORS.BRANCH_ARC} strokeWidth="1" strokeDasharray="6 3" />
           <line x1={sOff / 2} y1={-sH} x2={sOff / 2} y2={-sH - stub - 6} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="5 3" />
-          <DimensionLine x1={-sOff / 2} y1={stub + 14} x2={sOff / 2} y2={stub + 14} label={`Offset: ${off}"`} />
+          <DimensionLine x1={-sOff / 2} y1={stub + 14} x2={sOff / 2} y2={stub + 14} label={`Offset: ${off}"`} color={COLORS.DIM} />
+          <text x={sOff / 2 + r + 8} y={-sH / 2} fontSize="7" fill={COLORS.TEXT_CYAN} fontWeight="bold">Run: {h.toFixed(1)}"</text>
+          <text x={sOff / 2 + r + 8} y={-sH / 2 + 10} fontSize="7" fill={COLORS.TEXT_ORANGE} fontWeight="bold">Travel: {travel.toFixed(2)}"</text>
+          <text x={-sOff / 2 - r - 6} y={-sH - stub + 8} textAnchor="end" fontSize="7" fill={COLORS.DIM} fontWeight="bold">OD: {fOD.toFixed(2)}"</text>
           <text x={0} y={stub + 34} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Mitered Offset Elevation</text>
         </g>
       );
@@ -145,27 +150,65 @@ export const OffsetModule: LayoutModule = {
           <circle cx={-sOff / 2} cy={0} r={r} fill="none" stroke={COLORS.HEADER} strokeWidth="2" />
           <circle cx={sOff / 2} cy={0} r={r} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" strokeDasharray="4 2" />
           <line x1={-sOff / 2} y1={0} x2={sOff / 2} y2={0} stroke={COLORS.PROJECTION} strokeWidth="1.2" />
-          <text x={0} y={r + 28} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">End Profile</text>
+          <DimensionLine x1={-sOff / 2} y1={-r - 12} x2={sOff / 2} y2={-r - 12} label={`Offset: ${off}"`} color={COLORS.TEXT_CYAN} />
+          <text x={0} y={r + 22} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">End Profile</text>
+          <text x={0} y={r + 33} textAnchor="middle" fontSize="7" fill={COLORS.TEXT_ORANGE} fontWeight="bold">Jacket OD: {fOD.toFixed(2)}"</text>
         </g>
       );
     }
 
     if (view === DraftView.GHOST) {
+      const rReal = fOD / 2;
+      const stubReal = Math.max(fOD * 0.55, 4);
+      const miterRad = Math.atan(off / h) / 2;
+      const tanM = Math.tan(miterRad);
+      const segs = 28;
+      const botMiter: Vec3[] = [];
+      const topMiter: Vec3[] = [];
+      for (let i = 0; i < segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        const dx = rReal * Math.cos(a);
+        const dz = rReal * Math.sin(a);
+        const dy = -dx * tanM;
+        botMiter.push([-off / 2 + dx, dy, dz]);
+        topMiter.push([off / 2 + dx, h + dy, dz]);
+      }
+
+      const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; dash?: string; opacity?: number }[] = [
+        { pts3: circleXZ(-off / 2, -stubReal, 0, rReal, segs), closed: true, stroke: COLORS.HEADER, strokeWidth: 1.8 },
+        { pts3: botMiter, closed: true, stroke: COLORS.INTERSECT, strokeWidth: 1.8 },
+        { pts3: topMiter, closed: true, stroke: COLORS.INTERSECT, strokeWidth: 1.8 },
+        { pts3: circleXZ(off / 2, h + stubReal, 0, rReal, segs), closed: true, stroke: COLORS.BRANCH_ARC, strokeWidth: 1.8 },
+        // Centerline path
+        { pts3: [[-off / 2, -stubReal, 0], [-off / 2, 0, 0], [off / 2, h, 0], [off / 2, h + stubReal, 0]], stroke: COLORS.AXIS, strokeWidth: 0.9, dash: '5 3' },
+      ];
+
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        const dx = rReal * Math.cos(a);
+        const dz = rReal * Math.sin(a);
+        const dy = -dx * tanM;
+        rawLines.push({ pts3: [[-off / 2 + dx, -stubReal, dz], [-off / 2 + dx, dy, dz]], stroke: COLORS.HEADER, strokeWidth: 1, opacity: 0.65 });
+        rawLines.push({ pts3: [[-off / 2 + dx, dy, dz], [off / 2 + dx, h + dy, dz]], stroke: COLORS.PROJECTION, strokeWidth: 1.1, opacity: 0.8 });
+        rawLines.push({ pts3: [[off / 2 + dx, h + dy, dz], [off / 2 + dx, h + stubReal, dz]], stroke: COLORS.BRANCH_ARC, strokeWidth: 1, opacity: 0.65 });
+      }
+
       return (
-        <g transform="translate(0, 45)">
-          <ellipse cx={-sOff / 2} cy={0} rx={r} ry={r * 0.35} fill="none" stroke={COLORS.HEADER} strokeWidth="2" />
-          <ellipse cx={sOff / 2} cy={-sH} rx={r} ry={r * 0.35} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
-          <line x1={-sOff / 2 - r} y1={0} x2={sOff / 2 - r} y2={-sH} stroke={COLORS.PROJECTION} strokeWidth="1.5" />
-          <line x1={-sOff / 2 + r} y1={0} x2={sOff / 2 + r} y2={-sH} stroke={COLORS.PROJECTION} strokeWidth="1.5" />
-          <text x={0} y={32} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">3D Wireframe</text>
-        </g>
+        <Wireframe3D
+          rawLines={rawLines}
+          title="3D Offset Wireframe"
+          subtitle={`OD ${fOD.toFixed(2)}" • Off ${off}" • Run ${h.toFixed(1)}" • Travel ${travel.toFixed(2)}"`}
+        />
       );
     }
 
     if (view === DraftView.PATTERN) {
       const circWidth = 240;
       const sheetHeight = 110;
+      const lapAmt = Math.max(0, params.lap ?? 1.5);
+      const totalStretch = Math.PI * fOD + lapAmt;
       const maxVal = Math.max(...ordinates.map(o => o.value), 0.1);
+      const qLabels = ['0', 'Q1', 'Q2', 'Q3', 'End'];
       return (
         <g transform="translate(0, 50)">
           <MetalSheet d={`M ${-circWidth / 2} 0 L ${circWidth / 2} 0 L ${circWidth / 2} ${-sheetHeight} L ${-circWidth / 2} ${-sheetHeight} Z`} />
@@ -177,7 +220,19 @@ export const OffsetModule: LayoutModule = {
             }, "")}
             fill="none" stroke={COLORS.INTERSECT} strokeWidth="3.5" filter="url(#glow)"
           />
+          {qLabels.map((lbl, idx) => {
+            const x = -circWidth / 2 + (idx / 4) * circWidth;
+            return (
+              <g key={lbl}>
+                <line x1={x} y1={0} x2={x} y2={4} stroke={COLORS.DIM} strokeWidth="0.8" />
+                <text x={x} y={11} textAnchor="middle" fontSize="6.5" fill={COLORS.DIM} fontWeight="bold">{lbl}</text>
+              </g>
+            );
+          })}
+          <text x={-circWidth / 2} y={-sheetHeight - 5} fontSize="7" fill={COLORS.TEXT_CYAN} fontWeight="bold">Max Cutback: {maxVal.toFixed(2)}"</text>
+          <text x={circWidth / 2} y={-sheetHeight - 5} textAnchor="end" fontSize="7" fill={COLORS.TEXT_ORANGE} fontWeight="bold">π·D = {(Math.PI * fOD).toFixed(2)}"</text>
           <text x={0} y={24} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">Miter Cutback Pattern</text>
+          <text x={0} y={35} textAnchor="middle" fontSize="7" fill={COLORS.DIM} fontWeight="bold">Stretchout (w/ {lapAmt.toFixed(1)}" Lap): {totalStretch.toFixed(2)}"</text>
         </g>
       );
     }

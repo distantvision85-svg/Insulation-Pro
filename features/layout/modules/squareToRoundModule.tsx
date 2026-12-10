@@ -1,9 +1,10 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { MetalSheet, DimensionLine } from '../DraftingPrimitives';
+import { MetalSheet, DimensionLine, Wireframe3D } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { unfoldSquareToRoundPattern } from '../../../utils/triangulation';
+import { Vec3, circleXZ } from '../../../utils/wireframe3d';
 import { Box, Layers } from 'lucide-react';
 
 const COLORS = {
@@ -105,12 +106,13 @@ export const SquareToRoundModule: LayoutModule = {
     </div>
   ),
 
-  Renderer: ({ view, params, ordinates }) => {
+  Renderer: ({ view, params }) => {
     const insul = Math.max(0, params.insulationThickness ?? 0);
     const baseW = (params.sideLength || 10) + (2 * insul);
     const baseL = (params.sideWidth || 10) + (2 * insul);
     const topD = (params.branchDiameter || 6) + (2 * insul);
     const h = Math.max(0.5, params.height || 12);
+    const offX = params.offset || 0;
     const scale = 100 / Math.max(baseW, baseL, h, 14);
     const sW = baseW * scale;
     const sL = baseL * scale;
@@ -122,37 +124,43 @@ export const SquareToRoundModule: LayoutModule = {
         <g transform="translate(0, 45)">
           <MetalSheet d={`M ${-sW / 2} 0 L ${sW / 2} 0 L ${sR} ${-sH} L ${-sR} ${-sH} Z`} />
           <line x1={0} y1={10} x2={0} y2={-sH - 10} stroke={COLORS.AXIS} strokeWidth="0.8" strokeDasharray="6 3" />
-          <DimensionLine x1={-sW / 2} y1={16} x2={sW / 2} y2={16} label={`Base: ${baseW}"`} />
-          <DimensionLine x1={-sR} y1={-sH - 14} x2={sR} y2={-sH - 14} label={`Top OD: ${topD}"`} />
+          <DimensionLine x1={-sW / 2} y1={16} x2={sW / 2} y2={16} label={`Base: ${baseW.toFixed(1)}"`} color={COLORS.DIM} />
+          <DimensionLine x1={-sR} y1={-sH - 14} x2={sR} y2={-sH - 14} label={`Top OD: ${topD.toFixed(1)}"`} color={COLORS.TEXT_ORANGE} />
+          <text x={Math.max(sW / 2, sR) + 10} y={-sH / 2} fontSize="7.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">H: {h.toFixed(1)}"</text>
           <text x={0} y={40} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Transition Elevation</text>
         </g>
       );
     }
 
     if (view === DraftView.PROFILE) {
+      const corners: [number, number, string, number, number][] = [
+        [-sW / 2, -sL / 2, 'A', -6, -4],
+        [sW / 2, -sL / 2, 'B', 6, -4],
+        [sW / 2, sL / 2, 'C', 6, 9],
+        [-sW / 2, sL / 2, 'D', -6, 9],
+      ];
       return (
         <g transform="translate(0, 0)">
           <rect x={-sW / 2} y={-sL / 2} width={sW} height={sL} fill="none" stroke={COLORS.HEADER} strokeWidth="2" />
           <circle cx={0} cy={0} r={sR} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
-          {[
-            [-sW / 2, -sL / 2],
-            [sW / 2, -sL / 2],
-            [sW / 2, sL / 2],
-            [-sW / 2, sL / 2]
-          ].map(([cx, cy], idx) => (
-            <line key={idx} x1={cx} y1={cy} x2={0} y2={0} stroke={COLORS.PROJECTION} strokeWidth="0.7" strokeDasharray="3 2" />
+          {corners.map(([cx, cy, lbl, dx, dy]) => (
+            <g key={lbl}>
+              <line x1={cx} y1={cy} x2={0} y2={0} stroke={COLORS.PROJECTION} strokeWidth="0.7" strokeDasharray="3 2" />
+              <text x={cx + dx} y={cy + dy} textAnchor="middle" fontSize="7.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">{lbl}</text>
+            </g>
           ))}
           <text x={0} y={sL / 2 + 24} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Plan Triangulation</text>
+          <text x={0} y={sL / 2 + 35} textAnchor="middle" fontSize="7" fill={COLORS.TEXT_ORANGE} fontWeight="bold">Base {baseW.toFixed(1)}"×{baseL.toFixed(1)}" • Top Ø{topD.toFixed(1)}"</text>
         </g>
       );
     }
 
     if (view === DraftView.PATTERN) {
       const lap = params.lap ?? 1.5;
-      const tri = unfoldSquareToRoundPattern(baseW, baseL, topD, h, params.offset || 0, lap);
-      const fitScale = Math.min(250 / Math.max(tri.width, 1), 155 / Math.max(tri.height, 1));
+      const tri = unfoldSquareToRoundPattern(baseW, baseL, topD, h, offX, lap);
+      const fitScale = Math.min(250 / Math.max(tri.width, 1), 145 / Math.max(tri.height, 1));
       const ox = -((tri.width * fitScale) / 2);
-      const oy = ((tri.height * fitScale) / 2) - 8;
+      const oy = ((tri.height * fitScale) / 2) - 10;
       const toSvg = (p: { x: number; y: number }) => ({ x: ox + p.x * fitScale, y: oy - p.y * fitScale });
       const polyPath = (pts: { x: number; y: number }[]) =>
         pts.map((p, i) => { const s = toSvg(p); return `${i === 0 ? 'M' : 'L'} ${s.x.toFixed(1)} ${s.y.toFixed(1)}`; }).join(' ') + ' Z';
@@ -173,38 +181,57 @@ export const SquareToRoundModule: LayoutModule = {
             const sb = toSvg(b);
             return <line key={idx} x1={sa.x} y1={sa.y} x2={sb.x} y2={sb.y} stroke={COLORS.BRANCH_ARC} strokeWidth="1.8" strokeDasharray="5 3" />;
           })}
-          <text x={0} y={oy + 22} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">Unfolded 2D Triangulation Net</text>
+          <text x={0} y={oy + 20} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">Unfolded 2D Triangulation Net</text>
+          <text x={0} y={oy + 31} textAnchor="middle" fontSize="7" fill={COLORS.DIM} fontWeight="bold">
+            Base Perim {(2 * (baseW + baseL)).toFixed(1)}" • Top π·D {(Math.PI * topD).toFixed(2)}"{lap > 0 ? ` • Lap ${lap.toFixed(1)}"` : ''}
+          </text>
         </g>
       );
     }
 
     if (view === DraftView.GHOST) {
-      const cos30 = Math.cos(Math.PI / 6), sin30 = Math.sin(Math.PI / 6);
-      const isoX = (x: number, y: number, z: number) => (x - z) * cos30;
-      const isoY = (x: number, y: number, z: number) => -y + (x + z) * sin30;
-      const sOff = (params.offset || 0) * scale;
-      const buildPath = (pts: { x: number; y: number }[]) => pts.map((p, i) => (i === 0 ? 'M' : 'L') + `${p.x} ${p.y}`).join(' ');
-
-      const topPts = [];
-      for (let i = 0; i <= 32; i++) {
-        const phi = (i / 32) * Math.PI * 2;
-        topPts.push({ x: isoX(sR * Math.cos(phi) + sOff, sH, sR * Math.sin(phi)), y: isoY(sR * Math.cos(phi) + sOff, sH, sR * Math.sin(phi)) });
-      }
-      const baseCorners = [
-        { x: isoX(-sW / 2, 0, -sL / 2), y: isoY(-sW / 2, 0, -sL / 2) },
-        { x: isoX(sW / 2, 0, -sL / 2), y: isoY(sW / 2, 0, -sL / 2) },
-        { x: isoX(sW / 2, 0, sL / 2), y: isoY(sW / 2, 0, sL / 2) },
-        { x: isoX(-sW / 2, 0, sL / 2), y: isoY(-sW / 2, 0, sL / 2) },
+      const rTop = topD / 2;
+      const hw = baseW / 2;
+      const hl = baseL / 2;
+      const baseRect: Vec3[] = [
+        [-hw, 0, -hl],
+        [hw, 0, -hl],
+        [hw, 0, hl],
+        [-hw, 0, hl],
+      ];
+      const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; dash?: string; opacity?: number }[] = [
+        { pts3: baseRect, closed: true, stroke: COLORS.HEADER, strokeWidth: 2 },
+        { pts3: circleXZ(offX, h, 0, rTop, 32), closed: true, stroke: COLORS.BRANCH_ARC, strokeWidth: 2 },
+        { pts3: [[0, 0, 0], [offX, h, 0]], stroke: COLORS.AXIS, strokeWidth: 0.8, dash: '5 3' },
       ];
 
+      // 12 triangulation ribs from top circle to quadrant base corners
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const tx = rTop * Math.cos(a) + offX;
+        const tz = rTop * Math.sin(a);
+        const cx = Math.cos(a) >= -1e-9 ? hw : -hw;
+        const cz = Math.sin(a) >= -1e-9 ? hl : -hl;
+        rawLines.push({ pts3: [[cx, 0, cz], [tx, h, tz]], stroke: COLORS.PROJECTION, strokeWidth: 0.95, opacity: 0.72 });
+      }
+
+      // 4 cardinal hip ridges from base midpoints to top circle
+      const mids: [Vec3, Vec3][] = [
+        [[hw, 0, 0], [rTop + offX, h, 0]],
+        [[-hw, 0, 0], [-rTop + offX, h, 0]],
+        [[0, 0, hl], [offX, h, rTop]],
+        [[0, 0, -hl], [offX, h, -rTop]],
+      ];
+      for (const [m, t] of mids) {
+        rawLines.push({ pts3: [m, t], stroke: COLORS.INTERSECT, strokeWidth: 1.1, dash: '3 2', opacity: 0.75 });
+      }
+
       return (
-        <g transform="translate(0, 45)">
-          <path d={buildPath([...baseCorners, baseCorners[0]])} fill="none" stroke={COLORS.HEADER} strokeWidth="2" />
-          <path d={buildPath(topPts)} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
-          {baseCorners.map((c, idx) => (
-            <line key={idx} x1={c.x} y1={c.y} x2={topPts[idx * 8].x} y2={topPts[idx * 8].y} stroke={COLORS.PROJECTION} strokeWidth="1" opacity="0.7" />
-          ))}
-        </g>
+        <Wireframe3D
+          rawLines={rawLines}
+          title="3D Transition Wireframe"
+          subtitle={`Base ${baseW.toFixed(1)}"×${baseL.toFixed(1)}" → Top Ø${topD.toFixed(1)}" • H ${h.toFixed(1)}"`}
+        />
       );
     }
     return null;

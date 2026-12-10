@@ -135,3 +135,22 @@ test('BullheadTeeModule computes symmetric 45-degree V-crotch ordinates', () => 
   assert.ok(out.ordinates[6].value > out.ordinates[0].value, '90 deg peak must exceed 0 deg valley');
   assert.ok(out.results.some(r => r.label === 'Run 45° Miter Cutback'));
 });
+
+test('ConeModule outer and inner arc lengths match exact insulation and pipe perimeters (π·D1 and π·D2)', () => {
+  const d1 = 9.625; // 6" pipe (6.625") + 2 * 1.5" insulation
+  const d2 = 6.625; // bare 6" pipe OD
+  const params = makeParams('cone', { mainDiameter: d1, branchDiameter: d2, height: 3, beadCrimpAllowance: 0, lap: 0 });
+  const out = ConeModule.calculate(params);
+  const getVal = (label: string) => parseFloat(String(out.results.find(r => r.label === label)?.value));
+
+  const outerArc = getVal('Outer Arc (π·D1)');
+  const innerArc = getVal('Inner Arc (π·D2)');
+  const bigR = getVal('Pattern Radius (R)');
+  const smallR = getVal('Pattern Radius (r)');
+  const angleRad = (getVal('Radial Arc Angle') * Math.PI) / 180;
+
+  assert.ok(Math.abs(outerArc - Math.PI * d1) < 1e-2, `Outer arc ${outerArc} != π*D1 (${Math.PI * d1})`);
+  assert.ok(Math.abs(innerArc - Math.PI * d2) < 1e-2, `Inner arc ${innerArc} != π*D2 (${Math.PI * d2})`);
+  assert.ok(Math.abs(bigR * angleRad - Math.PI * d1) < 0.05, `R*θ ${bigR * angleRad} != π*D1 (${Math.PI * d1})`);
+  assert.ok(Math.abs(smallR * angleRad - Math.PI * d2) < 0.05, `r*θ ${smallR * angleRad} != π*D2 (${Math.PI * d2})`);
+});

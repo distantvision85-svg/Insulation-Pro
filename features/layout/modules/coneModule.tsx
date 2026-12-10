@@ -1,7 +1,8 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { MetalSheet, DimensionLine } from '../DraftingPrimitives';
+import { MetalSheet, DimensionLine, Wireframe3D } from '../DraftingPrimitives';
+import { circleXZ, Vec3 } from '../../../utils/wireframe3d';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { Ruler, Layers } from 'lucide-react';
 
@@ -60,8 +61,12 @@ export const ConeModule: LayoutModule = {
     const innerChord = 2 * smallR * Math.sin(chordAngleRad / 2);
     const chordSuffix = totalAngleDeg > 180 ? ' (½ Arc ×2)' : '';
 
+    const innerCirc = Math.PI * d2;
+
     return {
       results: [
+        { label: 'Outer Arc (π·D1)', value: circ.toFixed(3), unit: 'in' },
+        { label: 'Inner Arc (π·D2)', value: innerCirc.toFixed(3), unit: 'in' },
         { label: 'True Slant Height', value: slant.toFixed(3), unit: 'in' },
         { label: 'Pattern Radius (R)', value: outerRadius.toFixed(3), unit: 'in' },
         { label: 'Pattern Radius (r)', value: smallR.toFixed(3), unit: 'in' },
@@ -195,20 +200,32 @@ export const ConeModule: LayoutModule = {
           <circle cx={0} cy={0} r={r2} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" strokeDasharray="4 2" />
           <line x1={-r1 - 15} y1={0} x2={r1 + 15} y2={0} stroke={COLORS.AXIS} strokeWidth="0.8" />
           <line x1={0} y1={-r1 - 15} x2={0} y2={r1 + 15} stroke={COLORS.AXIS} strokeWidth="0.8" />
-          <text x="0" y={r1 + 25} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Top Plan View</text>
+          <text x="0" y={r1 + 22} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Top Plan View</text>
+          <text x="0" y={r1 + 34} textAnchor="middle" fontSize="7.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">Outer Ø {d1.toFixed(2)}" • Inner Ø {d2.toFixed(2)}" • H={h.toFixed(2)}"</text>
         </g>
       );
     }
 
     if (view === DraftView.GHOST) {
+      const botRing = circleXZ(0, 0, 0, d1 / 2, 24);
+      const midRing = circleXZ(0, h / 2, 0, (d1 + d2) / 4, 24);
+      const topRing = circleXZ(0, h, 0, d2 / 2, 24);
+      const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; dash?: string; opacity?: number }[] = [
+        { pts3: botRing, closed: true, stroke: COLORS.HEADER, strokeWidth: 1.8 },
+        { pts3: midRing, closed: true, stroke: COLORS.PROJECTION, strokeWidth: 0.9, dash: '3 2', opacity: 0.55 },
+        { pts3: topRing, closed: true, stroke: COLORS.BRANCH_ARC, strokeWidth: 1.8 },
+        { pts3: [[0, -h * 0.15, 0], [0, h * 1.15, 0]], stroke: COLORS.AXIS, strokeWidth: 0.8, dash: '5 3' },
+      ];
+      for (let i = 0; i < 12; i++) {
+        const idx = i * 2;
+        rawLines.push({ pts3: [botRing[idx], topRing[idx]], stroke: COLORS.PROJECTION, strokeWidth: 0.9, opacity: 0.7 });
+      }
       return (
-        <g transform="translate(0, 20)">
-          <ellipse cx={0} cy={0} rx={r1} ry={r1 * 0.35} fill="none" stroke={COLORS.HEADER} strokeWidth="2" />
-          <ellipse cx={0} cy={-sh} rx={r2} ry={r2 * 0.35} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
-          <line x1={-r1} y1={0} x2={-r2} y2={-sh} stroke={COLORS.PROJECTION} strokeWidth="1.5" />
-          <line x1={r1} y1={0} x2={r2} y2={-sh} stroke={COLORS.PROJECTION} strokeWidth="1.5" />
-          <text x="0" y={35} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">3D Wireframe</text>
-        </g>
+        <Wireframe3D
+          rawLines={rawLines}
+          title="3D Cone / Bevel Wireframe"
+          subtitle={`Outer Ø ${d1.toFixed(2)}" (πD1=${(Math.PI * d1).toFixed(2)}") • Inner Ø ${d2.toFixed(2)}" (πD2=${(Math.PI * d2).toFixed(2)}") • H=${h.toFixed(2)}"`}
+        />
       );
     }
 
@@ -251,6 +268,12 @@ export const ConeModule: LayoutModule = {
             strokeDasharray="6 3"
           />
           <DimensionLine x1={0} y1={0} x2={x1} y2={y1} label={`R: ${(largeR + beadAmt).toFixed(2)}"`} />
+          <text x={0} y={24} textAnchor="middle" fontSize="8.5" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.15em]">
+            OUTER ARC (π·D1): {(Math.PI * d1).toFixed(2)}" • INNER ARC (π·D2): {(Math.PI * d2).toFixed(2)}"
+          </text>
+          <text x={0} y={36} textAnchor="middle" fontSize="7.5" fill={COLORS.DIM} fontWeight="bold">
+            R={(largeR + beadAmt).toFixed(2)}" • r={smallR.toFixed(2)}" • θ={totalAngle.toFixed(1)}° • Lap={lapAmt.toFixed(1)}"
+          </text>
         </g>
       );
     }
