@@ -25,31 +25,16 @@ const CoverPage: React.FC<CoverPageProps> = ({ onNavigate, projects, pipeSpecs }
       {/* Dynamic Thermal Background Effects */}
       <div className="absolute top-0 left-0 w-full h-80 bg-gradient-to-br from-orange-600/15 via-transparent to-blue-600/15 pointer-events-none" />
 
-      <div className="relative z-10 flex-1 flex flex-col justify-between px-5 sm:px-8 pt-16 pb-6 gap-6">
-        {/* Rugged Header Section */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="flex -space-x-1">
-                <div className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse" />
-                <div className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse delay-75" />
-              </div>
-              <span className="text-[10px] font-black uppercase tracking-[0.28em] text-slate-400">Thermal Station 01</span>
-            </div>
-            <div className="px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-lg">
-              <span className="text-[9px] font-black text-emerald-400 uppercase tracking-wider">Field Sync Active</span>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <h1 className="text-5xl sm:text-6xl font-black tracking-tighter leading-[0.95]">
-              INSULATION<br />
-              <span className="text-orange-500">PRO</span>
-            </h1>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-[0.2em] leading-relaxed max-w-xs">
-              Advanced Utility for Heat &amp; Frost Insulation Mechanics
-            </p>
-          </div>
+      <div className="relative z-10 flex-1 flex flex-col justify-between px-5 sm:px-8 pt-20 pb-8 gap-6">
+        {/* Clean Title Header */}
+        <div className="space-y-2">
+          <h1 className="text-5xl sm:text-6xl font-black tracking-tighter leading-[0.95]">
+            INSULATION<br />
+            <span className="text-orange-500">PRO</span>
+          </h1>
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-[0.2em] leading-relaxed max-w-xs">
+            Advanced Utility for Heat &amp; Frost Insulation Mechanics
+          </p>
         </div>
 
         {/* Industrial Tool Grid */}
@@ -104,17 +89,11 @@ const CoverPage: React.FC<CoverPageProps> = ({ onNavigate, projects, pipeSpecs }
           </button>
         </div>
 
-        {/* Standards Footer */}
-        <div className="pt-2 pb-2 text-center opacity-50 flex flex-col items-center gap-2.5">
-          <div className="flex gap-5 items-center">
-            <Flame className="w-4 h-4 text-orange-400" />
-            <div className="w-px h-4 bg-white/20" />
-            <Snowflake className="w-4 h-4 text-blue-400" />
-          </div>
-          <div className="space-y-0.5">
-            <p className="text-[10px] font-black uppercase tracking-[0.35em] text-slate-300">Industrial Systems Group</p>
-            <p className="text-[8px] font-bold uppercase tracking-widest text-slate-400">Compliance: SMACNA / MICA / ASTM</p>
-          </div>
+        {/* Clean Heat & Frost Emblem Footer */}
+        <div className="pt-2 pb-2 flex items-center justify-center gap-7 opacity-80">
+          <Flame className="w-8 h-8 text-orange-500" />
+          <div className="w-px h-7 bg-white/20" />
+          <Snowflake className="w-8 h-8 text-blue-400" />
         </div>
       </div>
     </div>
