@@ -3,6 +3,7 @@ import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
 import { MetalSheet, DimensionLine } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
+import { unfoldSquareToRoundPattern } from '../../../utils/triangulation';
 import { Box, Layers } from 'lucide-react';
 
 const COLORS = {
@@ -105,10 +106,11 @@ export const SquareToRoundModule: LayoutModule = {
   ),
 
   Renderer: ({ view, params, ordinates }) => {
-    const baseW = params.sideLength || 10;
-    const baseL = params.sideWidth || 10;
-    const topD = params.branchDiameter || 6;
-    const h = params.height || 12;
+    const insul = Math.max(0, params.insulationThickness ?? 0);
+    const baseW = (params.sideLength || 10) + (2 * insul);
+    const baseL = (params.sideWidth || 10) + (2 * insul);
+    const topD = (params.branchDiameter || 6) + (2 * insul);
+    const h = Math.max(0.5, params.height || 12);
     const scale = 100 / Math.max(baseW, baseL, h, 14);
     const sW = baseW * scale;
     const sL = baseL * scale;
@@ -146,20 +148,32 @@ export const SquareToRoundModule: LayoutModule = {
     }
 
     if (view === DraftView.PATTERN) {
-      const circWidth = 240;
-      const maxVal = Math.max(...ordinates.map(o => o.value), 1);
+      const lap = params.lap ?? 1.5;
+      const tri = unfoldSquareToRoundPattern(baseW, baseL, topD, h, params.offset || 0, lap);
+      const fitScale = Math.min(250 / Math.max(tri.width, 1), 155 / Math.max(tri.height, 1));
+      const ox = -((tri.width * fitScale) / 2);
+      const oy = ((tri.height * fitScale) / 2) - 8;
+      const toSvg = (p: { x: number; y: number }) => ({ x: ox + p.x * fitScale, y: oy - p.y * fitScale });
+      const polyPath = (pts: { x: number; y: number }[]) =>
+        pts.map((p, i) => { const s = toSvg(p); return `${i === 0 ? 'M' : 'L'} ${s.x.toFixed(1)} ${s.y.toFixed(1)}`; }).join(' ') + ' Z';
+
       return (
-        <g transform="translate(0, 50)">
-          <MetalSheet d={`M -120 0 L 120 0 L 120 -90 L -120 -90 Z`} />
-          <path
-            d={ordinates.reduce((acc, o, i) => {
-              const x = (i / Math.max(ordinates.length - 1, 1)) * circWidth - circWidth / 2;
-              const y = -(o.value / maxVal) * 80;
-              return acc + (i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
-            }, "")}
-            fill="none" stroke={COLORS.INTERSECT} strokeWidth="3" filter="url(#glow)"
-          />
-          <text x={0} y={26} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">Triangulated Flat Pattern</text>
+        <g transform="translate(0, 0)">
+          {tri.lapOutline.length > 0 && (
+            <path d={polyPath(tri.lapOutline)} fill="rgba(249,115,22,0.14)" stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />
+          )}
+          <MetalSheet d={polyPath(tri.outline)} />
+          {tri.foldLines.map(([a, b], idx) => {
+            const sa = toSvg(a);
+            const sb = toSvg(b);
+            return <line key={idx} x1={sa.x} y1={sa.y} x2={sb.x} y2={sb.y} stroke={COLORS.PROJECTION} strokeWidth="0.8" strokeDasharray="3 2" opacity="0.7" />;
+          })}
+          {tri.seamLines.map(([a, b], idx) => {
+            const sa = toSvg(a);
+            const sb = toSvg(b);
+            return <line key={idx} x1={sa.x} y1={sa.y} x2={sb.x} y2={sb.y} stroke={COLORS.BRANCH_ARC} strokeWidth="1.8" strokeDasharray="5 3" />;
+          })}
+          <text x={0} y={oy + 22} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">Unfolded 2D Triangulation Net</text>
         </g>
       );
     }

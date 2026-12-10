@@ -246,9 +246,38 @@ export const UnifiedTeeModule: LayoutModule = {
     }
 
     if (view === DraftView.ELEVATION) {
+      const angleDeg = Math.min(90, Math.max(30, params.angle ?? 90));
       const headerCenterY = 40;
-      const planCenterY = -rM - 80; 
+      const planCenterY = -rM - 80;
       const headerRightX = Math.max(rB * 2.2, rM * 2.5);
+
+      if (angleDeg < 90) {
+        const rad = (angleDeg * Math.PI) / 180;
+        const len = Math.max(rM * 2.2, 85);
+        const dx = Math.cos(rad);
+        const dy = -Math.sin(rad);
+        // Perpendicular to branch axis
+        const px = -dy;
+        const py = dx;
+        const xTopL = dx * len - px * rB;
+        const yTopL = dy * len - py * rB;
+        const xTopR = dx * len + px * rB;
+        const yTopR = dy * len + py * rB;
+        const xBotL = -px * rB;
+        const yBotL = -py * rB;
+        const xBotR = px * rB;
+        const yBotR = py * rB;
+        return (
+          <g transform={`translate(-15, ${headerCenterY})`}>
+            <rect x={-headerRightX} y={-rM} width={headerRightX * 2.3} height={rM * 2} fill="rgba(71,85,105,0.2)" stroke={COLORS.HEADER} strokeWidth="2" />
+            <line x1={-headerRightX - 10} y1={0} x2={headerRightX * 1.3 + 10} y2={0} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="8 4" />
+            <path d={`M ${xBotL} ${yBotL} L ${xTopL} ${yTopL} L ${xTopR} ${yTopR} L ${xBotR} ${yBotR} Z`} fill="rgba(249,115,22,0.14)" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
+            <line x1={0} y1={0} x2={dx * (len + 15)} y2={dy * (len + 15)} stroke={COLORS.PROJECTION} strokeWidth="1" strokeDasharray="6 3" />
+            <text x={dx * 42 + 18} y={dy * 22} fontSize="10" fill={COLORS.TEXT_ORANGE} fontWeight="black">{angleDeg}° LAT</text>
+            <text x={0} y={rM + 26} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">{angleDeg}° Lateral Elevation</text>
+          </g>
+        );
+      }
 
       return (
         <g transform="translate(0, 0)">

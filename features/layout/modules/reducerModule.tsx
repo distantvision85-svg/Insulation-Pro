@@ -4,6 +4,7 @@ import { DraftView } from '../../../types';
 import { MetalSheet, DimensionLine } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
+import { unfoldReducerPattern } from '../../../utils/triangulation';
 import { ChevronDown, Thermometer, Box } from 'lucide-react';
 
 const COLORS = {
@@ -183,21 +184,42 @@ export const ReducerModule: LayoutModule = {
     }
 
     if (view === DraftView.PATTERN) {
-      const circWidth = 240;
-      const sheetHeight = 110;
-      const maxVal = Math.max(...ordinates.map(o => o.value), 1);
+      const lap = params.lap ?? 1.5;
+      const ordCount = params.ordinateCount || 24;
+      const tri = unfoldReducerPattern(d1, d2, h, off, ordCount, lap);
+      const fitScale = Math.min(240 / Math.max(tri.width, 1), 150 / Math.max(tri.height, 1));
+      const ox = -((tri.width * fitScale) / 2);
+      const oy = ((tri.height * fitScale) / 2) - 8;
+      const toSvg = (p: { x: number; y: number }) => ({ x: ox + p.x * fitScale, y: oy - p.y * fitScale });
+      const polyPath = (pts: { x: number; y: number }[]) =>
+        pts.map((p, i) => { const s = toSvg(p); return `${i === 0 ? 'M' : 'L'} ${s.x.toFixed(1)} ${s.y.toFixed(1)}`; }).join(' ') + ' Z';
+
       return (
-        <g transform="translate(0, 50)">
-          <MetalSheet d={`M ${-circWidth / 2} 0 L ${circWidth / 2} 0 L ${circWidth / 2} ${-sheetHeight} L ${-circWidth / 2} ${-sheetHeight} Z`} />
-          <path
-            d={ordinates.reduce((acc, o, i) => {
-              const x = (i / Math.max(ordinates.length - 1, 1)) * circWidth - circWidth / 2;
-              const y = -(o.value / maxVal) * (sheetHeight * 0.85);
-              return acc + (i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
-            }, "")}
-            fill="none" stroke={COLORS.INTERSECT} strokeWidth="3.5" filter="url(#glow)"
-          />
-          <text x={0} y={24} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">Reducer Pattern</text>
+        <g transform="translate(0, 0)">
+          {tri.lapOutline.length > 0 && (
+            <path d={polyPath(tri.lapOutline)} fill="rgba(249,115,22,0.14)" stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />
+          )}
+          <MetalSheet d={polyPath(tri.outline)} />
+          {tri.foldLines.map(([a, b], idx) => {
+            const sa = toSvg(a);
+            const sb = toSvg(b);
+            return (
+              <line
+                key={idx}
+                x1={sa.x} y1={sa.y} x2={sb.x} y2={sb.y}
+                stroke={idx % 2 === 0 ? COLORS.PROJECTION : COLORS.INTERSECT}
+                strokeWidth="0.7"
+                strokeDasharray={idx % 2 === 0 ? "3 2" : undefined}
+                opacity="0.65"
+              />
+            );
+          })}
+          {tri.seamLines.map(([a, b], idx) => {
+            const sa = toSvg(a);
+            const sb = toSvg(b);
+            return <line key={idx} x1={sa.x} y1={sa.y} x2={sb.x} y2={sb.y} stroke={COLORS.BRANCH_ARC} strokeWidth="1.8" strokeDasharray="5 3" />;
+          })}
+          <text x={0} y={oy + 22} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">True Triangulated Flat Pattern</text>
         </g>
       );
     }

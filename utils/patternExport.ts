@@ -1,5 +1,6 @@
 import { AppSettings, CalculationResult, LayoutParams, Ordinate } from '../types';
 import { formatLength, formatResultValue } from './units';
+import { Pt2D, TriangulatedPattern, unfoldReducerPattern, unfoldSquareToRoundPattern } from './triangulation';
 
 function extractStretchoutInches(params: LayoutParams, results: CalculationResult[], ordinates: Ordinate[]): number {
   for (const r of results) {
@@ -30,6 +31,30 @@ function extractConeGeometry(results: CalculationResult[]): { largeR: number; sm
   return null;
 }
 
+function getTriangulatedPattern(params: LayoutParams): TriangulatedPattern | null {
+  const lap = Math.max(0, params.lap ?? 1.5);
+  if (params.type === 'reducer') {
+    const rawD1 = params.mainDiameter || 8.625;
+    const rawD2 = params.branchDiameter && params.branchDiameter < rawD1 ? params.branchDiameter : Math.min(rawD1, 6.625);
+    const insul = Math.max(0, params.insulationThickness ?? 1.5);
+    const d1 = rawD1 + insul * 2;
+    const d2 = rawD2 + insul * 2;
+    const h = Math.max(0.5, params.height || 12);
+    const off = params.offset || 0;
+    const ordCount = params.ordinateCount || 24;
+    return unfoldReducerPattern(d1, d2, h, off, ordCount, lap);
+  }
+  if (params.type === 'square-to-round') {
+    const insul = Math.max(0, params.insulationThickness ?? 0);
+    const baseW = (params.sideLength || 10) + 2 * insul;
+    const baseL = (params.sideWidth || 10) + 2 * insul;
+    const topD = (params.branchDiameter || 6) + 2 * insul;
+    const h = Math.max(0.5, params.height || 12);
+    return unfoldSquareToRoundPattern(baseW, baseL, topD, h, params.offset || 0, lap);
+  }
+  return null;
+}
+
 export function buildDxfContent(
   params: LayoutParams,
   results: CalculationResult[],
@@ -53,6 +78,14 @@ export function buildDxfContent(
     );
   };
 
+  const addPolygon = (pts: Pt2D[], layer: string) => {
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      addLine(a.x, a.y, b.x, b.y, layer);
+    }
+  };
+
   const addArc = (cx: number, cy: number, radius: number, startDeg: number, endDeg: number, layer = 'OUTLINE') => {
     lines.push(
       '0', 'ARC',
@@ -64,7 +97,24 @@ export function buildDxfContent(
     );
   };
 
-  // Radial arc sector export for cones / bevel endcaps
+  // 1. True 2D Triangulated Flat Pattern (Reducer & Square-to-Round)
+  const tri = getTriangulatedPattern(params);
+  if (tri) {
+    addPolygon(tri.outline, 'OUTLINE');
+    if (tri.lapOutline.length > 0) {
+      addPolygon(tri.lapOutline, 'SEAM_ALLOWANCE');
+    }
+    for (const [a, b] of tri.foldLines) {
+      addLine(a.x, a.y, b.x, b.y, 'FOLD_LINE');
+    }
+    for (const [a, b] of tri.seamLines) {
+      addLine(a.x, a.y, b.x, b.y, 'SEAM_LINE');
+    }
+    lines.push('0', 'ENDSEC', '0', 'EOF');
+    return lines.join('\n') + '\n';
+  }
+
+  // 2. Radial arc sector export for cones / bevel endcaps
   if (params.type === 'cone') {
     const cone = extractConeGeometry(results);
     if (cone) {
@@ -74,7 +124,6 @@ export function buildDxfContent(
       if (smallR > 0.05) {
         addArc(0, 0, smallR, 0, angleDeg, 'OUTLINE');
       }
-      // Radial seam edges at 0 deg and angleDeg
       addLine(smallR, 0, largeR, 0, 'OUTLINE');
       addLine(
         smallR * Math.cos(rad),
@@ -88,12 +137,12 @@ export function buildDxfContent(
     }
   }
 
+  // 3. Parallel-line stretchout export (Elbow, Tee, Bullhead, Offset)
   const stretchout = extractStretchoutInches(params, results, ordinates);
   const lap = params.lap ?? 1.5;
   const bodyWidth = Math.max(1, stretchout - lap);
   const maxOrd = ordinates.length > 0 ? Math.max(...ordinates.map((o) => o.value), 1) : 6;
 
-  // Baseline + lap seam line
   addLine(0, 0, stretchout, 0, 'OUTLINE');
   addLine(bodyWidth, 0, bodyWidth, maxOrd, 'SEAM_ALLOWANCE');
   addLine(stretchout, 0, stretchout, ordinates[ordinates.length - 1]?.value ?? maxOrd, 'OUTLINE');
@@ -165,19 +214,34 @@ export function printPattern1to1(
   const tileW = 7.25;
   const tileH = 9.25;
   const lap = params.lap ?? 1.5;
-  const cone = params.type === 'cone' ? extractConeGeometry(results) : null;
-  const isTriangulation = params.type === 'square-to-round';
+  const tri = getTriangulatedPattern(params);
+  const cone = !tri && params.type === 'cone' ? extractConeGeometry(results) : null;
 
   let patternW = 0;
   let patternH = 0;
   let svgInner = '';
   let stretchoutLabel = '';
 
-  if (cone) {
+  if (tri) {
+    patternW = tri.width + 0.4;
+    patternH = tri.height + 0.4;
+    stretchoutLabel = `Unfolded Flat Pattern: ${tri.width.toFixed(2)}" × ${tri.height.toFixed(2)}"`;
+    const toSvgPath = (pts: Pt2D[]) =>
+      pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${(p.x + 0.2).toFixed(4)},${(tri.height - p.y + 0.2).toFixed(4)}`).join(' ') + ' Z';
+    const folds = tri.foldLines
+      .map(([a, b]) => `<line x1="${(a.x + 0.2).toFixed(4)}" y1="${(tri.height - a.y + 0.2).toFixed(4)}" x2="${(b.x + 0.2).toFixed(4)}" y2="${(tri.height - b.y + 0.2).toFixed(4)}" stroke="#64748b" stroke-width="0.015" stroke-dasharray="0.06,0.06" />`)
+      .join('');
+    const seams = tri.seamLines
+      .map(([a, b]) => `<line x1="${(a.x + 0.2).toFixed(4)}" y1="${(tri.height - a.y + 0.2).toFixed(4)}" x2="${(b.x + 0.2).toFixed(4)}" y2="${(tri.height - b.y + 0.2).toFixed(4)}" stroke="#ea580c" stroke-width="0.025" stroke-dasharray="0.12,0.08" />`)
+      .join('');
+    const lapSvg = tri.lapOutline.length > 0
+      ? `<path d="${toSvgPath(tri.lapOutline)}" fill="none" stroke="#ea580c" stroke-width="0.02" stroke-dasharray="0.1,0.06" />`
+      : '';
+    svgInner = `${folds}${lapSvg}${seams}<path d="${toSvgPath(tri.outline)}" fill="none" stroke="#0f172a" stroke-width="0.03" />`;
+  } else if (cone) {
     const { largeR, smallR, angleDeg } = cone;
     const rad = (angleDeg * Math.PI) / 180;
     const largeArc = angleDeg > 180 ? 1 : 0;
-    // Place apex at (cx, cy) so entire sector fits in positive coordinates
     const cx = largeR + 0.25;
     const cy = largeR + 0.25;
     const x1o = cx + largeR;
@@ -237,24 +301,22 @@ export function printPattern1to1(
   const rows = Math.max(1, Math.ceil(patternH / tileH));
 
   const tilesHtml: string[] = [];
-  if (!isTriangulation) {
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const vx = (c * tileW).toFixed(4);
-        const vy = (r * tileH).toFixed(4);
-        tilesHtml.push(`
-          <div class="tile-page">
-            <div class="tile-header">
-              <span><strong>${params.type.toUpperCase()}</strong> — 1:1 Full-Scale Template (Sheet R${r + 1}-C${c + 1} of ${rows}×${cols})</span>
-              <span>Lap: ${lap}" | Gauge: ${settings.jacketGauge ?? 0.016}"</span>
-            </div>
-            <svg width="${tileW}in" height="${tileH}in" viewBox="${vx} ${vy} ${tileW} ${tileH}" xmlns="http://www.w3.org/2000/svg" class="tile-svg">
-              <rect x="${vx}" y="${vy}" width="${tileW}" height="${tileH}" fill="none" stroke="#cbd5e1" stroke-width="0.01" stroke-dasharray="0.1,0.1" />
-              ${svgInner}
-            </svg>
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const vx = (c * tileW).toFixed(4);
+      const vy = (r * tileH).toFixed(4);
+      tilesHtml.push(`
+        <div class="tile-page">
+          <div class="tile-header">
+            <span><strong>${params.type.toUpperCase()}</strong> — 1:1 Full-Scale Template (Sheet R${r + 1}-C${c + 1} of ${rows}×${cols})</span>
+            <span>Lap: ${lap}" | Gauge: ${settings.jacketGauge ?? 0.016}"</span>
           </div>
-        `);
-      }
+          <svg width="${tileW}in" height="${tileH}in" viewBox="${vx} ${vy} ${tileW} ${tileH}" xmlns="http://www.w3.org/2000/svg" class="tile-svg">
+            <rect x="${vx}" y="${vy}" width="${tileW}" height="${tileH}" fill="none" stroke="#cbd5e1" stroke-width="0.01" stroke-dasharray="0.1,0.1" />
+            ${svgInner}
+          </svg>
+        </div>
+      `);
     }
   }
 
@@ -280,7 +342,6 @@ export function printPattern1to1(
     .summary-page { page-break-after: always; }
     .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px; }
     .cal-box { width: 1in; height: 1in; border: 2px solid #0f172a; display: flex; align-items: center; justify-content: center; font-size: 9pt; font-weight: 700; text-align: center; }
-    .notice { background: #fff7ed; border: 1px solid #fb923c; padding: 8px 10px; border-radius: 6px; font-size: 9.5pt; margin-bottom: 12px; }
     .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
     .kv { border: 1px solid #cbd5e1; padding: 8px 10px; border-radius: 6px; display: flex; justify-content: space-between; font-size: 10pt; }
     table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
@@ -305,9 +366,8 @@ export function printPattern1to1(
       </div>
       <div class="cal-box">1.00" × 1.00"<br/>CAL CHECK</div>
     </div>
-    ${isTriangulation ? '<div class="notice"><strong>Triangulation Layout:</strong> Values below are true corner-to-point diagonal lengths. Swing arcs with trammels/dividers from base corners using the Top Arc Step between round divisions.</div>' : ''}
     <div class="grid">${summaryRows}</div>
-    ${ordinates.length > 0 ? `<table><thead><tr><th>Station</th><th>${isTriangulation ? 'True Length' : 'Cutback Ordinate'}</th><th>Divider Step</th></tr></thead><tbody>${ordRows}</tbody></table>` : ''}
+    ${ordinates.length > 0 ? `<table><thead><tr><th>Station</th><th>${tri ? 'True Length' : 'Cutback Ordinate'}</th><th>Divider Step</th></tr></thead><tbody>${ordRows}</tbody></table>` : ''}
   </div>
   ${tilesHtml.join('')}
 </body>

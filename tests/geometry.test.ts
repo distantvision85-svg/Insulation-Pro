@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formatInchesFraction, formatLength } from '../utils/units';
 import { buildDxfContent } from '../utils/patternExport';
+import { unfoldReducerPattern, unfoldSquareToRoundPattern } from '../utils/triangulation';
 import { ElbowModule } from '../features/layout/modules/elbowModule';
 import { ConeModule } from '../features/layout/modules/coneModule';
 import { OffsetModule } from '../features/layout/modules/offsetModule';
@@ -92,10 +93,45 @@ test('ConeModule computes trammel chords and exports radial ARC entities in DXF'
   assert.ok(dxf.trim().endsWith('EOF'));
 });
 
-test('SquareToRoundModule applies insulation thickness to base and top dimensions', () => {
-  const bare = SquareToRoundModule.calculate(makeParams('square-to-round', { insulationThickness: 0 }));
-  const insul = SquareToRoundModule.calculate(makeParams('square-to-round', { insulationThickness: 2 }));
-  const barePerim = parseFloat(String(bare.results.find(r => r.label.includes('Base Perimeter'))?.value));
-  const insulPerim = parseFloat(String(insul.results.find(r => r.label.includes('Base Perimeter'))?.value));
-  assert.ok(insulPerim > barePerim, 'Insulated base perimeter must exceed bare perimeter');
+test('unfoldReducerPattern preserves exact 3D element lengths and exports triangulated DXF', () => {
+  const tri = unfoldReducerPattern(11.625, 7.5, 12, 2.0, 24, 1.5);
+  assert.ok(tri.width > 10 && tri.height > 10);
+  // Every unfolded fold line [B_{i+1}, T_{i+1}] must match exact 3D element length
+  for (let i = 0; i < 24; i++) {
+    const [bNext, tNext] = tri.foldLines[i * 2 + 1];
+    const len2d = Math.hypot(tNext.x - bNext.x, tNext.y - bNext.y);
+    assert.ok(Math.abs(len2d - tri.elements[i + 1]) < 1e-3, `Element ${i + 1} mismatch: ${len2d} vs ${tri.elements[i + 1]}`);
+  }
+  const params = makeParams('reducer', { mainDiameter: 8.625, branchDiameter: 4.5, offset: 2 });
+  const out = ReducerModule.calculate(params);
+  const dxf = buildDxfContent(params, out.results, out.ordinates);
+  assert.ok(dxf.includes('FOLD_LINE'));
+  assert.ok(dxf.includes('SEAM_ALLOWANCE'));
+});
+
+test('unfoldSquareToRoundPattern preserves exact base perimeter and exports triangulated DXF', () => {
+  const baseW = 12;
+  const baseL = 10;
+  const tri = unfoldSquareToRoundPattern(baseW, baseL, 6, 12, 0, 1.5);
+  // First 6 outline vertices are M0 -> C1 -> C2 -> C3 -> C4 -> M0 (base perimeter)
+  let basePerim = 0;
+  for (let i = 0; i < 5; i++) {
+    const a = tri.outline[i];
+    const b = tri.outline[i + 1];
+    basePerim += Math.hypot(b.x - a.x, b.y - a.y);
+  }
+  assert.ok(Math.abs(basePerim - 2 * (baseW + baseL)) < 1e-3, `Unfolded base perimeter mismatch: ${basePerim}`);
+
+  const params = makeParams('square-to-round', { insulationThickness: 1.5 });
+  const out = SquareToRoundModule.calculate(params);
+  const dxf = buildDxfContent(params, out.results, out.ordinates);
+  assert.ok(dxf.includes('FOLD_LINE'));
+  assert.ok(dxf.includes('SEAM_ALLOWANCE'));
+});
+
+test('BullheadTeeModule computes symmetric 45-degree V-crotch ordinates', () => {
+  const out = BullheadTeeModule.calculate(makeParams('bullhead-tee', { mainNominal: '6', branchNominal: '8', insulationThickness: 1.5, ordinateCount: 24, beadCrimpAllowance: 0.5 }));
+  assert.ok(Math.abs(out.ordinates[0].value - out.ordinates[12].value) < 1e-6, '0 deg and 180 deg valleys must match');
+  assert.ok(out.ordinates[6].value > out.ordinates[0].value, '90 deg peak must exceed 0 deg valley');
+  assert.ok(out.results.some(r => r.label === 'Run 45° Miter Cutback'));
 });

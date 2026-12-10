@@ -41,29 +41,32 @@ export const BullheadTeeModule: LayoutModule = {
     const lap = params.lap ?? 2;
 
     const divStep = (Math.PI * branchOD) / ordCount;
+    const bead = params.beadCrimpAllowance ?? 0.5;
+    // Standard 45° mitered bullhead V-crotch: two opposing runs miter at 45° into the center bull branch
     const ordinates = [];
     for (let i = 0; i <= ordCount; i++) {
       const phi = ((i * 360) / ordCount) * (Math.PI / 180);
-      const x = branchR * Math.cos(phi);
-      const safeX = Math.min(mainR - 0.001, Math.abs(x));
-      const h = mainR - Math.sqrt(Math.max(0, mainR * mainR - safeX * safeX));
-
+      // Symmetric V-crotch miter cutback along bull branch: valleys at 0°/180°, peaks at 90°/270°
+      const vCut = branchR * (1 - Math.abs(Math.cos(phi)));
       ordinates.push({
         index: i,
         label: `${i}`,
-        value: h + (params.beadCrimpAllowance ?? 0.5),
+        value: vCut + bead,
         phi,
         chordValue: divStep
       });
     }
 
+    const runMiterCutback = mainOD; // 2 * mainR * tan(45°) = mainOD
+
     return {
       results: [
-        { label: 'Bull Branch OD (Insulated)', value: branchOD.toFixed(3), unit: 'in' },
-        { label: 'Header Run OD (Insulated)', value: mainOD.toFixed(3), unit: 'in' },
-        { label: 'Saddle Depth (Max)', value: Math.max(...ordinates.map(o => o.value)).toFixed(3), unit: 'in' },
+        { label: 'Bull Branch OD (Insul)', value: branchOD.toFixed(3), unit: 'in' },
+        { label: 'Opposing Run OD (Insul)', value: mainOD.toFixed(3), unit: 'in' },
+        { label: 'Branch V-Crotch Depth', value: Math.max(...ordinates.map(o => o.value)).toFixed(3), unit: 'in' },
+        { label: 'Run 45° Miter Cutback', value: runMiterCutback.toFixed(3), unit: 'in' },
         { label: 'Division Step', value: divStep.toFixed(3), unit: 'in' },
-        { label: 'Fabrication Stretchout', value: (Math.PI * branchOD + lap).toFixed(2), unit: 'in' }
+        { label: 'Branch Stretchout', value: (Math.PI * branchOD + lap).toFixed(2), unit: 'in' }
       ],
       ordinates,
       validation: {
@@ -71,11 +74,11 @@ export const BullheadTeeModule: LayoutModule = {
         metrics: [
           {
             id: 'ratio',
-            label: 'Flow Geometry',
-            status: branchOD > mainOD ? 'warn' : 'pass',
-            message: branchOD > mainOD
-              ? 'Branch OD exceeds Header OD — mitered transition collar or reducing tee required at outer cheeks.'
-              : 'Branch fits within Header OD for direct saddle intersection.'
+            label: '45° Mitered Bullhead',
+            status: 'pass',
+            message: branchOD !== mainOD
+              ? 'Opposing runs miter at 45° into V-crotch; add concentric reducer collars if transitioning run OD to branch OD.'
+              : 'Equal-OD 45° mitered bullhead V-crotch ready for direct 1:1 cutting.'
           }
         ]
       }
@@ -152,10 +155,15 @@ export const BullheadTeeModule: LayoutModule = {
     if (view === DraftView.ELEVATION) {
       return (
         <g transform="translate(0, 30)">
-          <rect x={-110} y={-rM} width={220} height={rM * 2} fill="rgba(71,85,105,0.2)" stroke={COLORS.HEADER} strokeWidth="2" />
-          <rect x={-rB} y={-rM - 75} width={rB * 2} height={75} fill="rgba(249,115,22,0.12)" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
+          {/* Left & Right Opposing Runs with 45° Mitered V-Crotch */}
+          <path d={`M -110 ${-rM} L ${-rB} ${-rM} L 0 ${rM} L -110 ${rM} Z`} fill="rgba(71,85,105,0.22)" stroke={COLORS.HEADER} strokeWidth="2" />
+          <path d={`M 110 ${-rM} L ${rB} ${-rM} L 0 ${rM} L 110 ${rM} Z`} fill="rgba(71,85,105,0.22)" stroke={COLORS.HEADER} strokeWidth="2" />
+          {/* Center Bull Branch with 45° V-Crotch */}
+          <path d={`M ${-rB} ${-rM - 70} L ${rB} ${-rM - 70} L ${rB} ${-rM} L 0 ${rM} L ${-rB} ${-rM} Z`} fill="rgba(249,115,22,0.14)" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
+          <line x1={-rB} y1={-rM} x2={0} y2={rM} stroke={COLORS.INTERSECT} strokeWidth="2.5" strokeDasharray="5 2" />
+          <line x1={rB} y1={-rM} x2={0} y2={rM} stroke={COLORS.INTERSECT} strokeWidth="2.5" strokeDasharray="5 2" />
           <line x1={-120} y1={0} x2={120} y2={0} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="6 3" />
-          <text x={0} y={rM + 26} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Bullhead Elevation</text>
+          <text x={0} y={rM + 26} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">45° Mitered Bullhead Elevation</text>
         </g>
       );
     }
