@@ -279,7 +279,7 @@ export const ElbowModule: LayoutModule = {
             return (
               <g key={i}>
                 <line x1={0} y1={0} x2={px} y2={py} stroke={COLORS.PROJECTION} strokeWidth="0.5" />
-                <text x={px * 1.2} y={py * 1.2} fontSize="8" fill={COLORS.TEXT_CYAN} textAnchor="middle" alignmentBaseline="middle">{o.label}°</text>
+                <text x={px * 1.22} y={py * 1.22} fontSize="8" fill={COLORS.TEXT_CYAN} textAnchor="middle" alignmentBaseline="middle">#{o.label}</text>
               </g>
             );
           })}
@@ -328,13 +328,41 @@ export const ElbowModule: LayoutModule = {
     }
 
     if (view === DraftView.GHOST) {
+      const rings = boundaries.map((angDeg, idx) => {
+        const rad = (angDeg * Math.PI) / 180;
+        const cx = rCenter * Math.cos(rad);
+        const cy = -rCenter * Math.sin(rad);
+        const rx = pipeR * scale;
+        const ry = Math.max(4, rx * 0.35);
+        return { cx, cy, rx, ry, angDeg, idx };
+      });
       return (
-        <g transform="translate(0, 20)">
-          <ellipse cx="0" cy="0" rx="60" ry="20" fill="none" stroke={COLORS.HEADER} strokeWidth="1" />
-          <ellipse cx="0" cy="-40" rx="60" ry="20" fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
-          <line x1="-60" y1="0" x2="-60" y2="-40" stroke={COLORS.HEADER} strokeWidth="1" />
-          <line x1="60" y1="0" x2="60" y2="-40" stroke={COLORS.HEADER} strokeWidth="1" />
-          <text x="0" y="30" textAnchor="middle" fontSize="8" fill={COLORS.DIM}>WIREFRAME</text>
+        <g transform={`translate(${-rCenter / 2}, ${rCenter / 2})`}>
+          {rings.map((ring) => (
+            <ellipse
+              key={ring.idx}
+              cx={ring.cx}
+              cy={ring.cy}
+              rx={ring.rx}
+              ry={ring.ry}
+              transform={`rotate(${-ring.angDeg}, ${ring.cx}, ${ring.cy})`}
+              fill="none"
+              stroke={ring.idx === 0 || ring.idx === rings.length - 1 ? COLORS.BRANCH_ARC : COLORS.PROJECTION}
+              strokeWidth={ring.idx === 0 || ring.idx === rings.length - 1 ? "2" : "1.2"}
+            />
+          ))}
+          {rings.slice(0, -1).map((rA, idx) => {
+            const rB = rings[idx + 1];
+            const radA = (rA.angDeg * Math.PI) / 180;
+            const radB = (rB.angDeg * Math.PI) / 180;
+            return (
+              <g key={`wire-${idx}`}>
+                <line x1={rOut * Math.cos(radA)} y1={-rOut * Math.sin(radA)} x2={rOut * Math.cos(radB)} y2={-rOut * Math.sin(radB)} stroke={COLORS.HEADER} strokeWidth="1.5" />
+                <line x1={rIn * Math.cos(radA)} y1={-rIn * Math.sin(radA)} x2={rIn * Math.cos(radB)} y2={-rIn * Math.sin(radB)} stroke={COLORS.HEADER} strokeWidth="1.5" />
+              </g>
+            );
+          })}
+          <text x={rCenter / 2} y={24} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Gored Elbow Wireframe</text>
         </g>
       );
     }

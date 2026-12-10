@@ -194,21 +194,33 @@ export const BullheadTeeModule: LayoutModule = {
     }
 
     if (view === DraftView.PATTERN) {
-      const circWidth = 240;
+      const circWidth = 250;
       const sheetHeight = 110;
+      const lapAmt = Math.max(0, params.lap ?? 1.5);
+      const totalStretch = Math.PI * bOD + lapAmt;
+      const bodyPx = totalStretch > 0 ? circWidth * ((Math.PI * bOD) / totalStretch) : circWidth;
+      const lapPx = circWidth - bodyPx;
       const maxVal = Math.max(...ordinates.map(o => o.value), 1);
+      const startX = -circWidth / 2;
+      const seamX = startX + bodyPx;
       return (
         <g transform="translate(0, 50)">
-          <MetalSheet d={`M ${-circWidth / 2} 0 L ${circWidth / 2} 0 L ${circWidth / 2} ${-sheetHeight} L ${-circWidth / 2} ${-sheetHeight} Z`} />
+          <MetalSheet d={`M ${startX} 0 L ${startX + circWidth} 0 L ${startX + circWidth} ${-sheetHeight} L ${startX} ${-sheetHeight} Z`} />
+          {lapPx > 1 && (
+            <>
+              <rect x={seamX} y={-sheetHeight} width={lapPx} height={sheetHeight} fill="rgba(249,115,22,0.12)" />
+              <line x1={seamX} y1={0} x2={seamX} y2={-sheetHeight} stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />
+            </>
+          )}
           <path
             d={ordinates.reduce((acc, o, i) => {
-              const x = (i / Math.max(ordinates.length - 1, 1)) * circWidth - circWidth / 2;
-              const y = -sheetHeight + (o.value / maxVal) * (sheetHeight * 0.75);
+              const x = startX + (i / Math.max(ordinates.length - 1, 1)) * bodyPx;
+              const y = -(o.value / maxVal) * (sheetHeight * 0.8);
               return acc + (i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
             }, "")}
             fill="none" stroke={COLORS.INTERSECT} strokeWidth="3.5" filter="url(#glow)"
           />
-          <text x={0} y={24} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">Bullhead Pattern</text>
+          <text x={0} y={24} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">45° Bullhead V-Crotch Pattern</text>
         </g>
       );
     }

@@ -448,7 +448,7 @@ export const UnifiedTeeModule: LayoutModule = {
       const boxBottom = 60;
       
       const fullStretchout = parseFloat(results.find(r => r.label === 'Total Stretchout')?.value || "10");
-      const lapVal = params.lap || 2.0;
+      const lapVal = Math.max(0, params.lap ?? 1.5);
       
       const effectiveCirc = fullStretchout - lapVal;
       const pxPerInch = circWidth / fullStretchout;
@@ -473,11 +473,12 @@ export const UnifiedTeeModule: LayoutModule = {
             const y = boxBottom - (o.value * plotScale);
             
             const cycle = i % ordCount;
+            // Align with Elevation View: 1 = shallow crown (phi=0°/180°), 4 = deepest saddle cut (phi=90°/270°)
             let displayLabel;
-            if (cycle <= quarter) displayLabel = (quarter + 1) - cycle;
-            else if (cycle <= quarter * 2) displayLabel = cycle - quarter + 1;
-            else if (cycle <= quarter * 3) displayLabel = (quarter * 3 + 1) - cycle;
-            else displayLabel = cycle - (quarter * 3) + 1;
+            if (cycle <= quarter) displayLabel = cycle + 1;
+            else if (cycle <= quarter * 2) displayLabel = (quarter * 2 - cycle) + 1;
+            else if (cycle <= quarter * 3) displayLabel = (cycle - quarter * 2) + 1;
+            else displayLabel = (ordCount - cycle) + 1;
 
             return (
                <g key={i}>

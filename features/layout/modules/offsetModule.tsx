@@ -116,12 +116,25 @@ export const OffsetModule: LayoutModule = {
     const sH = h * scale;
 
     if (view === DraftView.ELEVATION) {
+      const stub = 22;
+      const miterRad = Math.atan(off / Math.max(0.1, h)) / 2;
+      const dyMiter = r * Math.tan(miterRad);
       return (
-        <g transform="translate(0, 50)">
-          <MetalSheet d={`M ${-sOff / 2 - r} 0 L ${-sOff / 2 + r} 0 L ${sOff / 2 + r} ${-sH} L ${sOff / 2 - r} ${-sH} Z`} />
-          <line x1={-sOff / 2} y1={15} x2={sOff / 2} y2={-sH - 15} stroke={COLORS.BRANCH_ARC} strokeWidth="1" strokeDasharray="6 3" />
-          <DimensionLine x1={-sOff / 2} y1={18} x2={sOff / 2} y2={18} label={`Offset: ${off}"`} />
-          <text x={0} y={40} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Offset Elevation</text>
+        <g transform="translate(0, 48)">
+          {/* Bottom straight run */}
+          <path d={`M ${-sOff / 2 - r} ${stub} L ${-sOff / 2 - r} ${-dyMiter} L ${-sOff / 2 + r} ${dyMiter} L ${-sOff / 2 + r} ${stub} Z`} fill="rgba(71,85,105,0.22)" stroke={COLORS.HEADER} strokeWidth="1.8" />
+          {/* Top straight run */}
+          <path d={`M ${sOff / 2 - r} ${-sH - stub} L ${sOff / 2 - r} ${-sH - dyMiter} L ${sOff / 2 + r} ${-sH + dyMiter} L ${sOff / 2 + r} ${-sH - stub} Z`} fill="rgba(71,85,105,0.22)" stroke={COLORS.HEADER} strokeWidth="1.8" />
+          {/* Offset middle travel piece */}
+          <MetalSheet d={`M ${-sOff / 2 - r} ${-dyMiter} L ${-sOff / 2 + r} ${dyMiter} L ${sOff / 2 + r} ${-sH + dyMiter} L ${sOff / 2 - r} ${-sH - dyMiter} Z`} />
+          {/* Miter cut lines */}
+          <line x1={-sOff / 2 - r} y1={-dyMiter} x2={-sOff / 2 + r} y2={dyMiter} stroke={COLORS.INTERSECT} strokeWidth="2.2" strokeDasharray="4 2" />
+          <line x1={sOff / 2 - r} y1={-sH - dyMiter} x2={sOff / 2 + r} y2={-sH + dyMiter} stroke={COLORS.INTERSECT} strokeWidth="2.2" strokeDasharray="4 2" />
+          <line x1={-sOff / 2} y1={stub + 6} x2={-sOff / 2} y2={0} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="5 3" />
+          <line x1={-sOff / 2} y1={0} x2={sOff / 2} y2={-sH} stroke={COLORS.BRANCH_ARC} strokeWidth="1" strokeDasharray="6 3" />
+          <line x1={sOff / 2} y1={-sH} x2={sOff / 2} y2={-sH - stub - 6} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="5 3" />
+          <DimensionLine x1={-sOff / 2} y1={stub + 14} x2={sOff / 2} y2={stub + 14} label={`Offset: ${off}"`} />
+          <text x={0} y={stub + 34} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Mitered Offset Elevation</text>
         </g>
       );
     }
