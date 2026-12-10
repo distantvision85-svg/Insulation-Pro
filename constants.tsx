@@ -36,10 +36,14 @@ export const ICONS = {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   unitSystem: 'imperial',
+  imperialDisplay: 'decimal',
   themeColor: '#0f172a',
   showGrid: true,
   precision: 3,
-  hapticFeedback: false
+  hapticFeedback: false,
+  wakeLock: true,
+  defaultLap: 1.5,
+  jacketGauge: 0.016
 };
 
 // Standard ASTM C585-10 Pipe ODs

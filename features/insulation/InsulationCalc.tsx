@@ -3,6 +3,7 @@ import { SubTab, InsulationData, CalculationResult, Project, SavedItem, GlobalPi
 import SubTabNav from '../../components/SubTabNav';
 import { ICONS, PIPE_SYSTEMS, INSULATION_TYPES, JACKET_TYPES, PIPE_SIZES, FITTING_CHARTS } from '../../constants';
 import { formatResultValue } from '../../utils/units';
+import { useWakeLock } from '../../hooks/useWakeLock';
 import { Scroll, PackageCheck, Plus, Minus, Wrench } from 'lucide-react';
 
 interface InsulationCalcProps {
@@ -30,6 +31,7 @@ const COMMON_FITTINGS = [
 ];
 
 const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, pipeSpecs, onPipeSpecsChange, settings }) => {
+  useWakeLock(settings.wakeLock !== false);
   const [activeSubTab, setActiveSubTab] = useState<SubTab>(SubTab.INPUT);
   const [drawingView, setDrawingView] = useState<DrawingView>('section');
   const [lapClock] = useState<number>(12);
@@ -210,7 +212,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
           <div className="p-4 space-y-4 animate-in fade-in duration-300 pb-24">
             <div className="grid grid-cols-1 gap-3">
               {results.map((res, i) => {
-                const fmt = formatResultValue(res.value, res.unit, settings.unitSystem, settings.precision);
+                const fmt = formatResultValue(res.value, res.unit, settings.unitSystem, settings.precision, settings.imperialDisplay);
                 return (
                   <div key={i} className={`flex justify-between items-center bg-white p-5 rounded-3xl border border-slate-200 shadow-sm ${res.label.includes('Rolls') ? 'bg-indigo-50 border-indigo-200' : ''}`}>
                     <div className="flex items-center gap-2">
@@ -244,7 +246,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
       case SubTab.DRAWING: {
         const jacketOD = fullData.pipeOD + (fullData.thickness * 2 * fullData.layerCount);
         const cutLength = Math.PI * jacketOD + fullData.overlap;
-        const cutFmt = formatResultValue(cutLength.toFixed(2), 'in', settings.unitSystem, 2);
+        const cutFmt = formatResultValue(cutLength.toFixed(2), 'in', settings.unitSystem, 2, settings.imperialDisplay);
 
         return (
           <div className="p-4 space-y-4 animate-in fade-in duration-300 pb-24">

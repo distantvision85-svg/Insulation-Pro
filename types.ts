@@ -145,12 +145,18 @@ export interface Project {
   logs: ProjectLog[];
 }
 
+export type ImperialDisplay = 'decimal' | 'fraction16' | 'fraction32';
+
 export interface AppSettings {
   unitSystem: 'imperial' | 'metric';
+  imperialDisplay?: ImperialDisplay;
   themeColor: string;
   showGrid: boolean;
   precision: number;
   hapticFeedback: boolean;
+  wakeLock?: boolean;
+  defaultLap?: number;
+  jacketGauge?: number;
 }
 
 export interface CalculationResult {

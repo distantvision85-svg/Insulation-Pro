@@ -244,7 +244,15 @@ const App: React.FC = () => {
           <AdvancedTools pipeSpecs={globalPipeSpecs} settings={settings} />
         )}
         {activeTab === Tab.SETTINGS && (
-          <SettingsView settings={settings} setSettings={setSettings} />
+          <SettingsView
+            settings={settings}
+            setSettings={setSettings}
+            projects={projects}
+            onImportProjects={(importedProjects, importedSettings) => {
+              setProjects(importedProjects);
+              if (importedSettings) setSettings({ ...DEFAULT_SETTINGS, ...importedSettings });
+            }}
+          />
         )}
       </div>
     </LayoutWrapper>

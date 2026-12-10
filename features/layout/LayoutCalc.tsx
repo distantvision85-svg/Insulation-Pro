@@ -6,6 +6,8 @@ import { LayoutModule } from './LayoutModuleInterface';
 import { DraftingDefs } from './DraftingPrimitives';
 import { reviewLayoutGeometry } from '../../services/geminiService';
 import { formatLength, formatResultValue } from '../../utils/units';
+import { useWakeLock } from '../../hooks/useWakeLock';
+import { downloadDxfPattern, downloadSvgPattern, printPattern1to1 } from '../../utils/patternExport';
 import {
   Maximize2,
   Save,
@@ -30,7 +32,9 @@ import {
   ShieldCheck,
   Zap,
   AlertTriangle,
-  Move
+  Move,
+  Printer,
+  Download
 } from 'lucide-react';
 
 interface LayoutCalcProps {
@@ -67,6 +71,8 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], onSave, initialP
   const [zoom, setZoom] = useState(1);
   const [isDragging, setIsDragging] = useState(false);
   const dragStartRef = useRef({ x: 0, y: 0, panX: 0, panY: 0 });
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  useWakeLock(settings.wakeLock !== false);
 
   const [isImmersive, setIsImmersive] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -134,6 +140,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], onSave, initialP
       nominal: params.nominal || pipeSpecs.nominal,
       material: params.material || pipeSpecs.material,
       thickness: params.thickness || thickness,
+      lap: params.lap ?? settings.defaultLap ?? 1.5,
       mainDiameter: params.mainDiameter || pipeSpecs.od,
       branchDiameter: params.branchDiameter || pipeSpecs.od
     };
@@ -216,7 +223,8 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], onSave, initialP
                   value={params.type}
                   onChange={(e) => {
                     const nextType = e.target.value;
-                    setParams({ ...(FACTORY_DEFAULTS[nextType] || {}), type: nextType as any });
+                    const baseDef = FACTORY_DEFAULTS[nextType] || {};
+                    setParams({ ...baseDef, lap: settings.defaultLap ?? baseDef.lap ?? 1.5, type: nextType as any });
                     setMarkedOrdinates(new Set());
                     setAuditReport(null);
                     setAuditError(null);
@@ -245,11 +253,26 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], onSave, initialP
                     <h3 className="text-[10px] font-black uppercase tracking-widest opacity-80">Fabrication Blueprint</h3>
                     <p className="text-2xl font-black uppercase tracking-tight">{params.type.replace(/-/g, ' ')}</p>
                   </div>
-                  <PenTool className="w-6 h-6 opacity-40" />
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => printPattern1to1(fullParams, results, ordinates, settings)}
+                      className="px-3 py-2 bg-white/15 hover:bg-white/25 rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 active:scale-95 transition-all"
+                      title="Print 1:1 Tiled Cut Sheet"
+                    >
+                      <Printer className="w-3.5 h-3.5" /> 1:1 Print
+                    </button>
+                    <button
+                      onClick={() => downloadDxfPattern(fullParams, results, ordinates)}
+                      className="px-3 py-2 bg-white/15 hover:bg-white/25 rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 active:scale-95 transition-all"
+                      title="Download AutoCAD R12 DXF"
+                    >
+                      <Download className="w-3.5 h-3.5" /> DXF
+                    </button>
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   {results.map((res, i) => {
-                    const formatted = formatResultValue(res.value, res.unit, settings.unitSystem, settings.precision);
+                    const formatted = formatResultValue(res.value, res.unit, settings.unitSystem, settings.precision, settings.imperialDisplay);
                     return (
                       <div key={i} className="bg-white/10 p-4 rounded-2xl backdrop-blur-md border border-white/10">
                         <span className="block text-[8px] font-black uppercase tracking-widest opacity-60 mb-1">{res.label}</span>
@@ -275,8 +298,8 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], onSave, initialP
                     Radial layout — use Pattern Radius & Arc Angle above.
                   </p>
                 ) : ordinates.map((o, i) => {
-                  const ordFmt = formatLength(o.value, settings.unitSystem, settings.precision);
-                  const chordFmt = o.chordValue ? formatLength(o.chordValue, settings.unitSystem, settings.precision) : null;
+                  const ordFmt = formatLength(o.value, settings.unitSystem, settings.precision, settings.imperialDisplay);
+                  const chordFmt = o.chordValue ? formatLength(o.chordValue, settings.unitSystem, settings.precision, settings.imperialDisplay) : null;
                   return (
                     <button
                       key={i}
@@ -478,7 +501,31 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], onSave, initialP
                   </div>
                 </div>
 
-                <div className="space-y-4 pt-6">
+                <div className="space-y-3 pt-4">
+                  <h4 className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Shop Export</h4>
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      onClick={() => { printPattern1to1(fullParams, results, ordinates, settings); setIsSettingsOpen(false); }}
+                      className="p-3 bg-slate-800 border border-white/5 rounded-2xl flex flex-col items-center gap-1.5 text-slate-300 hover:border-indigo-500/50 transition-all"
+                    >
+                      <Printer className="w-4 h-4" />
+                      <span className="text-[8px] font-black uppercase tracking-widest">1:1 PDF</span>
+                    </button>
+                    <button
+                      onClick={() => { downloadDxfPattern(fullParams, results, ordinates); setIsSettingsOpen(false); }}
+                      className="p-3 bg-slate-800 border border-white/5 rounded-2xl flex flex-col items-center gap-1.5 text-slate-300 hover:border-indigo-500/50 transition-all"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span className="text-[8px] font-black uppercase tracking-widest">DXF</span>
+                    </button>
+                    <button
+                      onClick={() => { downloadSvgPattern(svgRef.current, params.type); setIsSettingsOpen(false); }}
+                      className="p-3 bg-slate-800 border border-white/5 rounded-2xl flex flex-col items-center gap-1.5 text-slate-300 hover:border-indigo-500/50 transition-all"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span className="text-[8px] font-black uppercase tracking-widest">SVG</span>
+                    </button>
+                  </div>
                   <button onClick={() => { setShowSaveDialog(true); setIsSettingsOpen(false); }} className="w-full py-5 bg-emerald-600 text-white rounded-3xl font-black uppercase tracking-[0.2em] text-[10px] shadow-2xl flex items-center justify-center gap-3 active:scale-95 transition-all">
                     <Save className="w-4 h-4" /> Save Blueprint
                   </button>
@@ -500,7 +547,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], onSave, initialP
               onTouchMove={e => moveDrag(e.touches[0].clientX, e.touches[0].clientY)}
               onTouchEnd={endDrag}
             >
-              <svg viewBox="-150 -150 300 300" className="w-full h-full select-none touch-none">
+              <svg ref={svgRef} viewBox="-150 -150 300 300" className="w-full h-full select-none touch-none">
                 <DraftingDefs />
                 {settings.showGrid && (
                   <rect x="-150" y="-150" width="300" height="300" fill="url(#gridPattern)" />

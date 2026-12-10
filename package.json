@@ -1,13 +1,14 @@
 {
   "name": "insulation-pro",
   "private": true,
-  "version": "2.6.0",
+  "version": "2.7.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "esbuild tests/geometry.test.ts --bundle --platform=node --format=esm --outfile=dist-test/geometry.test.mjs && node --test dist-test/geometry.test.mjs && rm -rf dist-test"
   },
   "dependencies": {
     "lucide-react": "^0.562.0",

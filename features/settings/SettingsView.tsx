@@ -1,24 +1,28 @@
-import React, { useState } from 'react';
-import { AppSettings } from '../../types';
+import React, { useState, useRef } from 'react';
+import { AppSettings, ImperialDisplay, Project } from '../../types';
 import {
   hasProxyAuth,
   setProxyAuth,
   clearProxyAuth,
   testProxyConnection
 } from '../../services/geminiService';
-import { ShieldCheck, KeyRound, CheckCircle2, AlertTriangle, Trash2, Wifi } from 'lucide-react';
+import { ShieldCheck, KeyRound, CheckCircle2, AlertTriangle, Trash2, Wifi, Download, Upload } from 'lucide-react';
 
 interface SettingsViewProps {
   settings: AppSettings;
   setSettings: (settings: AppSettings) => void;
+  projects?: Project[];
+  onImportProjects?: (projects: Project[], settings?: Partial<AppSettings>) => void;
 }
 
-const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings }) => {
+const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, projects = [], onImportProjects }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [savedAuth, setSavedAuth] = useState<boolean>(() => hasProxyAuth());
   const [testing, setTesting] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [backupMsg, setBackupMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleSaveAuth = () => {
     if (!username.trim() || !password) return;
@@ -43,6 +47,45 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings }) =>
     setStatusMsg({ ok: res.ok, text: res.message });
     setTesting(false);
   };
+
+  const handleExportBackup = () => {
+    const payload = {
+      app: 'Insulation Pro',
+      version: '2.7.0',
+      exportedAt: new Date().toISOString(),
+      settings,
+      projects
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `insulation-pro-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setBackupMsg({ ok: true, text: `Exported ${projects.length} project(s) and settings.` });
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !onImportProjects) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const importedProjects = Array.isArray(parsed) ? parsed : parsed?.projects;
+      if (!Array.isArray(importedProjects)) {
+        throw new Error('Invalid backup file: missing projects array.');
+      }
+      onImportProjects(importedProjects, parsed?.settings);
+      setBackupMsg({ ok: true, text: `Restored ${importedProjects.length} project(s) from backup.` });
+    } catch (err: any) {
+      setBackupMsg({ ok: false, text: err?.message || 'Could not parse backup JSON.' });
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const imperialDisplay: ImperialDisplay = settings.imperialDisplay || 'decimal';
 
   return (
     <div className="p-4 space-y-6 pb-24">
@@ -113,7 +156,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings }) =>
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Unit Preferences</h2>
+        <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Unit & Shop Allowance Preferences</h2>
         <div className="bg-slate-900 rounded-3xl border border-white/10 divide-y divide-white/5 overflow-hidden shadow-xl">
           <div className="p-4 flex justify-between items-center">
             <span className="font-bold text-sm text-slate-200">Unit System</span>
@@ -132,6 +175,20 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings }) =>
               </button>
             </div>
           </div>
+          {settings.unitSystem === 'imperial' && (
+            <div className="p-4 flex justify-between items-center">
+              <span className="font-bold text-sm text-slate-200">Tape Measure Readout</span>
+              <select
+                value={imperialDisplay}
+                onChange={(e) => setSettings({ ...settings, imperialDisplay: e.target.value as ImperialDisplay })}
+                className="bg-slate-800 border border-white/10 text-white rounded-xl px-3 py-1.5 text-sm font-bold outline-none"
+              >
+                <option value="decimal">Decimal (9.625 in)</option>
+                <option value="fraction16">Fractions (1/16")</option>
+                <option value="fraction32">Fractions (1/32")</option>
+              </select>
+            </div>
+          )}
           <div className="p-4 flex justify-between items-center">
             <span className="font-bold text-sm text-slate-200">Display Precision</span>
             <select
@@ -144,11 +201,36 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings }) =>
               <option value={4}>0.0000</option>
             </select>
           </div>
+          <div className="p-4 flex justify-between items-center">
+            <span className="font-bold text-sm text-slate-200">Default Seam Lap</span>
+            <select
+              value={settings.defaultLap ?? 1.5}
+              onChange={(e) => setSettings({ ...settings, defaultLap: parseFloat(e.target.value) })}
+              className="bg-slate-800 border border-white/10 text-white rounded-xl px-3 py-1.5 text-sm font-bold outline-none"
+            >
+              <option value={1}>1.0 in</option>
+              <option value={1.5}>1.5 in</option>
+              <option value={2}>2.0 in</option>
+            </select>
+          </div>
+          <div className="p-4 flex justify-between items-center">
+            <span className="font-bold text-sm text-slate-200">Jacket Gauge</span>
+            <select
+              value={settings.jacketGauge ?? 0.016}
+              onChange={(e) => setSettings({ ...settings, jacketGauge: parseFloat(e.target.value) })}
+              className="bg-slate-800 border border-white/10 text-white rounded-xl px-3 py-1.5 text-sm font-bold outline-none"
+            >
+              <option value={0.016}>0.016" Aluminum</option>
+              <option value={0.02}>0.020" Aluminum / PVC</option>
+              <option value={0.024}>0.024" Heavy Aluminum</option>
+              <option value={0.032}>0.032" Stainless / Heavy</option>
+            </select>
+          </div>
         </div>
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Interface Customization</h2>
+        <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Interface & Field Ergonomics</h2>
         <div className="bg-slate-900 rounded-3xl border border-white/10 divide-y divide-white/5 overflow-hidden shadow-xl">
           <div className="p-4 flex justify-between items-center">
             <span className="font-bold text-sm text-slate-200">Show Drafting Grid</span>
@@ -157,6 +239,18 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings }) =>
               className={`w-12 h-6 rounded-full transition-colors relative ${settings.showGrid ? 'bg-orange-600' : 'bg-slate-700'}`}
             >
               <div className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${settings.showGrid ? 'translate-x-6' : 'translate-x-0'}`} />
+            </button>
+          </div>
+          <div className="p-4 flex justify-between items-center">
+            <div>
+              <span className="block font-bold text-sm text-slate-200">Keep Screen Awake</span>
+              <span className="text-[10px] font-semibold text-slate-500">Prevents sleep on Drafting & Take-Off tabs</span>
+            </div>
+            <button
+              onClick={() => setSettings({ ...settings, wakeLock: settings.wakeLock === false })}
+              className={`w-12 h-6 rounded-full transition-colors relative ${settings.wakeLock !== false ? 'bg-orange-600' : 'bg-slate-700'}`}
+            >
+              <div className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${settings.wakeLock !== false ? 'translate-x-6' : 'translate-x-0'}`} />
             </button>
           </div>
           <div className="p-4 flex justify-between items-center">
@@ -184,10 +278,46 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings }) =>
         </div>
       </section>
 
+      <section className="space-y-3">
+        <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Offline Data Backup</h2>
+        <div className="bg-slate-900 rounded-3xl border border-white/10 p-5 space-y-4 shadow-xl">
+          <p className="text-[11px] font-semibold text-slate-400 leading-snug">
+            Export all projects, saved fittings, and preferences to a JSON file, or restore a saved backup on another device.
+          </p>
+          <div className="flex gap-2">
+            <button
+              onClick={handleExportBackup}
+              className="flex-1 py-3 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-95 transition-all"
+            >
+              <Download className="w-3.5 h-3.5" /> Export Backup
+            </button>
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className="flex-1 py-3 bg-slate-800 border border-white/10 text-slate-200 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-95 transition-all"
+            >
+              <Upload className="w-3.5 h-3.5" /> Import JSON
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={handleImportFile}
+              className="hidden"
+            />
+          </div>
+          {backupMsg && (
+            <div className={`p-3 rounded-xl border text-[11px] font-bold flex items-start gap-2 ${backupMsg.ok ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-rose-500/10 border-rose-500/30 text-rose-300'}`}>
+              {backupMsg.ok ? <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" /> : <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />}
+              <span>{backupMsg.text}</span>
+            </div>
+          )}
+        </div>
+      </section>
+
       <div className="pt-4 text-center space-y-1.5">
         <div className="inline-flex items-center gap-1.5 text-emerald-400">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v2.6.0</span>
+          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v2.7.0</span>
         </div>
         <p className="text-[10px] text-slate-500 uppercase tracking-widest">SMACNA / MICA / ASTM C585 Field Utility</p>
       </div>
