@@ -1,15 +1,16 @@
-
-import React, { useState, useMemo } from 'react';
-import { SubTab, InsulationData, CalculationResult, Project, SavedItem, GlobalPipeSpecs } from '../../types';
+import React, { useState, useMemo, useEffect } from 'react';
+import { SubTab, InsulationData, CalculationResult, Project, SavedItem, GlobalPipeSpecs, AppSettings } from '../../types';
 import SubTabNav from '../../components/SubTabNav';
-import { ICONS, PIPE_SYSTEMS, PIPE_MATERIALS, INSULATION_TYPES, JACKET_TYPES, PIPE_SIZES, FITTING_CHARTS } from '../../constants';
-import { Scroll, PackageCheck } from 'lucide-react';
+import { ICONS, PIPE_SYSTEMS, INSULATION_TYPES, JACKET_TYPES, PIPE_SIZES, FITTING_CHARTS } from '../../constants';
+import { formatResultValue } from '../../utils/units';
+import { Scroll, PackageCheck, Plus, Minus, Wrench } from 'lucide-react';
 
 interface InsulationCalcProps {
   projects?: Project[];
   onSave?: (projectId: string, item: Omit<SavedItem, 'id' | 'timestamp'>) => void;
   pipeSpecs: GlobalPipeSpecs;
   onPipeSpecsChange: (specs: Partial<GlobalPipeSpecs>) => void;
+  settings: AppSettings;
 }
 
 type DrawingView = 'section' | 'isometric' | 'pattern';
@@ -28,13 +29,19 @@ const COMMON_FITTINGS = [
   { id: 'endcap', label: 'End Cap' },
 ];
 
-const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, pipeSpecs, onPipeSpecsChange }) => {
+const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, pipeSpecs, onPipeSpecsChange, settings }) => {
   const [activeSubTab, setActiveSubTab] = useState<SubTab>(SubTab.INPUT);
   const [drawingView, setDrawingView] = useState<DrawingView>('section');
-  const [lapClock, setLapClock] = useState<number>(12);
+  const [lapClock] = useState<number>(12);
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [itemName, setItemName] = useState('');
   const [selectedProjectId, setSelectedProjectId] = useState(projects[0]?.id || '');
+
+  useEffect(() => {
+    if (!selectedProjectId && projects[0]?.id) {
+      setSelectedProjectId(projects[0].id);
+    }
+  }, [projects, selectedProjectId]);
 
   const [data, setData] = useState<Omit<InsulationData, 'pipeOD' | 'nominalSize' | 'pipeMaterial'>>({
     thickness: 1.5,
@@ -78,32 +85,34 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
     }));
   };
 
+  const totalFittings = useMemo(
+    () => (Object.values(fullData.fittings || {}) as number[]).reduce((a, b) => a + b, 0),
+    [fullData.fittings]
+  );
+
   const results = useMemo<CalculationResult[]>(() => {
     const jacketOD = fullData.pipeOD + (fullData.thickness * 2 * fullData.layerCount);
     const circumference = Math.PI * jacketOD;
     const cutLength = circumference + fullData.overlap;
     const surfaceArea = (circumference * fullData.length) / 12;
-    
-    // Roll Estimation Logic: How many linear feet of metal roll do we need?
-    // We assume each piece is 'rollWidth' wide. 
-    // Number of pieces = Total Length / (rollWidth - endLap)
-    const endLap = 2; // Standard 2" end lap for metal
+
+    const endLap = 2;
     const effectiveWidth = (fullData.rollWidth - endLap) / 12;
     const piecesNeeded = Math.ceil(fullData.length / effectiveWidth);
     const rollLinearFeet = (piecesNeeded * cutLength) / 12;
 
-    const totalFittings = (Object.values(fullData.fittings || {}) as number[]).reduce((a, b) => a + b, 0);
     const jacketSize = lookupFittingSize('SAFETYJACS');
 
     return [
-      { label: 'Jacket OD', value: jacketOD.toFixed(3), unit: 'in' },
+      { label: 'Jacket OD', value: jacketOD.toFixed(settings.precision), unit: 'in' },
       { label: 'Jacket Size', value: jacketSize || '---', unit: '#' },
-      { label: 'Circumference', value: circumference.toFixed(3), unit: 'in' },
-      { label: 'Fabrication Cut', value: cutLength.toFixed(3), unit: 'in' },
+      { label: 'Circumference', value: circumference.toFixed(settings.precision), unit: 'in' },
+      { label: 'Fabrication Cut', value: cutLength.toFixed(settings.precision), unit: 'in' },
       { label: 'Total Area', value: surfaceArea.toFixed(2), unit: 'sq ft' },
       { label: 'Metal Rolls Req.', value: rollLinearFeet.toFixed(1), unit: 'lin ft' },
+      { label: 'Counted Fittings', value: totalFittings, unit: 'pcs' }
     ];
-  }, [fullData]);
+  }, [fullData, settings.precision, totalFittings]);
 
   const handleSave = () => {
     if (onSave && selectedProjectId && itemName) {
@@ -111,7 +120,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
         name: itemName,
         type: 'insulation',
         parameters: fullData,
-        results: results
+        results
       });
       setShowSaveDialog(false);
       setItemName('');
@@ -126,12 +135,12 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
             <section className="space-y-3">
               <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-1">System & Piping</h3>
               <div className="bg-white p-5 rounded-3xl border border-slate-200 space-y-4 shadow-sm">
-                <SelectField label="Pipe System" value={data.pipeSystem} options={PIPE_SYSTEMS} onChange={v => setData({...data, pipeSystem: v})} />
+                <SelectField label="Pipe System" value={data.pipeSystem} options={PIPE_SYSTEMS} onChange={(v: string) => setData({ ...data, pipeSystem: v })} />
                 <div className="grid grid-cols-2 gap-4">
-                  <SelectField label="Nominal NPS" value={pipeSpecs.nominal} options={PIPE_SIZES.map(s => s.nominal)} onChange={v => onPipeSpecsChange({ nominal: v })} />
+                  <SelectField label="Nominal NPS" value={pipeSpecs.nominal} options={PIPE_SIZES.filter(s => s.ips > 0).map(s => s.nominal)} onChange={(v: string) => onPipeSpecsChange({ nominal: v })} />
                   <div className="bg-indigo-50/30 p-3 rounded-2xl border border-indigo-100">
                     <label className="block text-[10px] font-bold text-indigo-600 uppercase tracking-widest mb-1.5 px-1">Linear Footage</label>
-                    <input type="number" value={data.length} onChange={(e) => setData({...data, length: parseFloat(e.target.value) || 0})} className="w-full bg-white border border-slate-200 rounded-xl p-2 font-bold text-slate-800 outline-none" />
+                    <input type="number" value={data.length} onChange={(e) => setData({ ...data, length: parseFloat(e.target.value) || 0 })} className="w-full bg-white border border-slate-200 rounded-xl p-2 font-bold text-slate-800 outline-none" />
                   </div>
                 </div>
               </div>
@@ -141,43 +150,89 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
               <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-1">Metal Jacketing Spec</h3>
               <div className="bg-white p-5 rounded-3xl border border-slate-200 space-y-4 shadow-sm">
                 <div className="grid grid-cols-2 gap-4">
-                  <SelectField label="Thickness (in)" value={data.thickness} options={THICKNESS_OPTIONS} onChange={v => setData({...data, thickness: parseFloat(v)})} />
-                  <SelectField label="Roll Width" value={data.rollWidth} options={ROLL_WIDTHS} displayMap={{"36": "36\" (Standard)", "48": "48\" (Wide)"}} onChange={v => setData({...data, rollWidth: parseInt(v) as any})} />
+                  <SelectField label="Thickness (in)" value={data.thickness} options={THICKNESS_OPTIONS} onChange={(v: string) => setData({ ...data, thickness: parseFloat(v) })} />
+                  <SelectField label="Roll Width" value={data.rollWidth} options={ROLL_WIDTHS} displayMap={{ "36": "36\" (Standard)", "48": "48\" (Wide)" }} onChange={(v: string) => setData({ ...data, rollWidth: parseInt(v, 10) as 36 | 48 })} />
                 </div>
-                <SelectField label="Jacket Material" value={data.jacketType} options={JACKET_TYPES} onChange={v => setData({...data, jacketType: v})} />
+                <SelectField label="Jacket Material" value={data.jacketType} options={JACKET_TYPES} onChange={(v: string) => setData({ ...data, jacketType: v })} />
                 <div className="grid grid-cols-2 gap-4">
-                   <SelectField label="Lap (in)" value={data.overlap} options={OVERLAP_OPTIONS} onChange={v => setData({...data, overlap: parseFloat(v)})} />
-                   <SelectField label="Layers" value={data.layerCount} options={[1, 2]} onChange={v => setData({...data, layerCount: parseInt(v)})} />
+                  <SelectField label="Lap (in)" value={data.overlap} options={OVERLAP_OPTIONS} onChange={(v: string) => setData({ ...data, overlap: parseFloat(v) })} />
+                  <SelectField label="Layers" value={data.layerCount} options={[1, 2]} onChange={(v: string) => setData({ ...data, layerCount: parseInt(v, 10) })} />
                 </div>
               </div>
             </section>
           </div>
         );
+
+      case SubTab.GUIDE:
+        return (
+          <div className="p-4 space-y-4 animate-in fade-in duration-300 pb-24">
+            <div className="bg-slate-900 text-white p-6 rounded-[32px] flex items-center justify-between shadow-xl">
+              <div className="flex items-center gap-3">
+                <Wrench className="w-5 h-5 text-orange-400" />
+                <div>
+                  <h3 className="text-sm font-black uppercase tracking-tight">Field Fittings Tally</h3>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{pipeSpecs.nominal}" NPS @ {data.thickness}" Thk</p>
+                </div>
+              </div>
+              <span className="px-3 py-1.5 bg-orange-600 rounded-xl text-xs font-black tabular-nums">{totalFittings} PCS</span>
+            </div>
+
+            <div className="space-y-2.5">
+              {COMMON_FITTINGS.map(fitting => {
+                const count = data.fittings[fitting.id] || 0;
+                return (
+                  <div key={fitting.id} className="bg-white p-4 rounded-2xl border border-slate-200 flex items-center justify-between shadow-sm">
+                    <span className="text-xs font-black text-slate-800 uppercase tracking-wide">{fitting.label}</span>
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={() => updateFittingCount(fitting.id, -1)}
+                        className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center active:scale-90 transition-all"
+                      >
+                        <Minus className="w-4 h-4" />
+                      </button>
+                      <span className="w-7 text-center text-sm font-black text-slate-900 tabular-nums">{count}</span>
+                      <button
+                        onClick={() => updateFittingCount(fitting.id, 1)}
+                        className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center active:scale-90 transition-all"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+
       case SubTab.RESULTS:
         return (
           <div className="p-4 space-y-4 animate-in fade-in duration-300 pb-24">
             <div className="grid grid-cols-1 gap-3">
-              {results.map((res, i) => (
-                <div key={i} className={`flex justify-between items-center bg-white p-5 rounded-3xl border border-slate-200 shadow-sm ${res.label.includes('Rolls') ? 'bg-indigo-50 border-indigo-200' : ''}`}>
-                  <div className="flex items-center gap-2">
-                    {res.label.includes('Rolls') && <Scroll className="w-4 h-4 text-indigo-600" />}
-                    <span className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">{res.label}</span>
+              {results.map((res, i) => {
+                const fmt = formatResultValue(res.value, res.unit, settings.unitSystem, settings.precision);
+                return (
+                  <div key={i} className={`flex justify-between items-center bg-white p-5 rounded-3xl border border-slate-200 shadow-sm ${res.label.includes('Rolls') ? 'bg-indigo-50 border-indigo-200' : ''}`}>
+                    <div className="flex items-center gap-2">
+                      {res.label.includes('Rolls') && <Scroll className="w-4 h-4 text-indigo-600" />}
+                      <span className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">{res.label}</span>
+                    </div>
+                    <span className={`text-lg font-black ${res.label.includes('Rolls') ? 'text-indigo-600' : 'text-slate-900'}`}>
+                      {fmt.value} <small className="text-slate-400 font-medium text-xs uppercase">{fmt.unit}</small>
+                    </span>
                   </div>
-                  <span className={`text-lg font-black ${res.label.includes('Rolls') ? 'text-indigo-600' : 'text-slate-900'}`}>
-                    {res.value} <small className="text-slate-400 font-medium text-xs uppercase">{res.unit}</small>
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="p-6 bg-slate-900 rounded-[32px] text-white shadow-xl space-y-3">
-               <div className="flex items-center gap-2">
-                 <PackageCheck className="w-4 h-4 text-emerald-400" />
-                 <h4 className="text-[10px] font-black uppercase tracking-widest text-emerald-400">Procurement Summary</h4>
-               </div>
-               <p className="text-xs font-bold leading-relaxed opacity-80 uppercase">
-                 This system requires {results.find(r => r.label.includes('Rolls'))?.value} linear feet of {data.rollWidth}" {data.jacketType} jacketing. Total area for thermal loss calcs is {results.find(r => r.label === 'Total Area')?.value} sq ft.
-               </p>
+              <div className="flex items-center gap-2">
+                <PackageCheck className="w-4 h-4 text-emerald-400" />
+                <h4 className="text-[10px] font-black uppercase tracking-widest text-emerald-400">Procurement Summary</h4>
+              </div>
+              <p className="text-xs font-bold leading-relaxed opacity-80 uppercase">
+                This system requires {results.find(r => r.label.includes('Rolls'))?.value} linear feet of {data.rollWidth}" {data.jacketType} jacketing, {results.find(r => r.label === 'Total Area')?.value} sq ft surface area, and {totalFittings} counted fittings.
+              </p>
             </div>
 
             <button onClick={() => setShowSaveDialog(true)} className="w-full bg-indigo-600 text-white font-black py-5 rounded-3xl flex items-center justify-center gap-3 shadow-xl active:scale-95 transition-all mt-4 text-xs uppercase tracking-[0.2em]">
@@ -185,10 +240,11 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
             </button>
           </div>
         );
-      case SubTab.DRAWING:
-        const jacketSize = lookupFittingSize('SAFETYJACS');
+
+      case SubTab.DRAWING: {
         const jacketOD = fullData.pipeOD + (fullData.thickness * 2 * fullData.layerCount);
         const cutLength = Math.PI * jacketOD + fullData.overlap;
+        const cutFmt = formatResultValue(cutLength.toFixed(2), 'in', settings.unitSystem, 2);
 
         return (
           <div className="p-4 space-y-4 animate-in fade-in duration-300 pb-24">
@@ -201,28 +257,47 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
             </div>
 
             <div className="w-full aspect-square bg-[#f8f9fa] rounded-[40px] border border-slate-200 flex items-center justify-center p-6 relative shadow-inner">
-               <svg viewBox="0 0 200 200" className="w-full h-full">
-                  {drawingView === 'section' && (
-                    <g transform={`rotate(${(lapClock - 12) * 30}, 100, 100)`}>
-                      <circle cx="100" cy="100" r="30" fill="#94a3b8" />
-                      <circle cx="100" cy="100" r="45" fill="none" stroke="#4f46e5" strokeWidth="3" />
-                      <path d="M 100 52 L 100 40" stroke="#4f46e5" strokeWidth="2" strokeLinecap="round" />
-                    </g>
-                  )}
-                  {drawingView === 'pattern' && (
-                    <g transform="translate(20, 50)">
-                       <rect x="0" y="0" width="160" height="100" fill="#fff" stroke="#4f46e5" strokeWidth="2" />
-                       <path d="M 10 0 L 10 100" stroke="#f43f5e" strokeWidth="1" strokeDasharray="4 2" />
-                       <path d="M 150 0 L 150 100" stroke="#f43f5e" strokeWidth="1" strokeDasharray="4 2" />
-                       <text x="80" y="55" textAnchor="middle" fontSize="10" fill="#4f46e5" fontWeight="black">CUT: {cutLength.toFixed(2)}"</text>
-                       <text x="80" y="115" textAnchor="middle" fontSize="6" fill="#94a3b8" fontWeight="bold">HEM & OVERLAP ALLOWANCE INCL.</text>
-                    </g>
-                  )}
-               </svg>
+              <svg viewBox="0 0 200 200" className="w-full h-full">
+                {drawingView === 'section' && (
+                  <g transform={`rotate(${(lapClock - 12) * 30}, 100, 100)`}>
+                    <circle cx="100" cy="100" r="30" fill="#94a3b8" />
+                    <circle cx="100" cy="100" r="48" fill="rgba(79,70,229,0.12)" stroke="#4f46e5" strokeWidth="3" />
+                    <path d="M 100 52 L 100 38" stroke="#f97316" strokeWidth="2.5" strokeLinecap="round" />
+                    <text x="100" y="175" textAnchor="middle" fontSize="8" fill="#475569" fontWeight="bold">
+                      JACKET OD: {jacketOD.toFixed(2)}"
+                    </text>
+                  </g>
+                )}
+                {drawingView === 'isometric' && (
+                  <g>
+                    <ellipse cx="55" cy="120" rx="22" ry="38" fill="rgba(79,70,229,0.12)" stroke="#4f46e5" strokeWidth="2.5" />
+                    <ellipse cx="55" cy="120" rx="12" ry="21" fill="#94a3b8" stroke="#475569" strokeWidth="1.5" />
+                    <line x1="55" y1="82" x2="145" y2="52" stroke="#4f46e5" strokeWidth="2.5" />
+                    <line x1="55" y1="158" x2="145" y2="128" stroke="#4f46e5" strokeWidth="2.5" />
+                    <path d="M 145 52 A 22 38 0 0 1 145 128" fill="none" stroke="#4f46e5" strokeWidth="2.5" />
+                    <line x1="85" y1="72" x2="85" y2="148" stroke="#f97316" strokeWidth="1.5" strokeDasharray="4 2" />
+                    <text x="100" y="182" textAnchor="middle" fontSize="8" fill="#475569" fontWeight="bold">
+                      {fullData.length} FT • {data.rollWidth}" ROLL ({data.layerCount} LAYER)
+                    </text>
+                  </g>
+                )}
+                {drawingView === 'pattern' && (
+                  <g transform="translate(20, 50)">
+                    <rect x="0" y="0" width="160" height="100" fill="#fff" stroke="#4f46e5" strokeWidth="2" />
+                    <path d="M 10 0 L 10 100" stroke="#f43f5e" strokeWidth="1" strokeDasharray="4 2" />
+                    <path d="M 150 0 L 150 100" stroke="#f43f5e" strokeWidth="1" strokeDasharray="4 2" />
+                    <text x="80" y="55" textAnchor="middle" fontSize="10" fill="#4f46e5" fontWeight="black">CUT: {cutFmt.value} {cutFmt.unit}</text>
+                    <text x="80" y="115" textAnchor="middle" fontSize="6" fill="#94a3b8" fontWeight="bold">HEM & OVERLAP ALLOWANCE INCL.</text>
+                  </g>
+                )}
+              </svg>
             </div>
           </div>
         );
-      default: return null;
+      }
+
+      default:
+        return null;
     }
   };
 
@@ -231,7 +306,15 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
       <SubTabNav activeSubTab={activeSubTab} setActiveSubTab={setActiveSubTab} labels={{ [SubTab.GUIDE]: 'Fittings' }} />
       <div className="flex-1 overflow-y-auto no-scrollbar">{renderContent()}</div>
       {showSaveDialog && (
-        <SaveDialog itemName={itemName} setItemName={setItemName} selectedProjectId={selectedProjectId} setSelectedProjectId={setSelectedProjectId} projects={projects} onSave={handleSave} onClose={() => setShowSaveDialog(false)} />
+        <SaveDialog
+          itemName={itemName}
+          setItemName={setItemName}
+          selectedProjectId={selectedProjectId}
+          setSelectedProjectId={setSelectedProjectId}
+          projects={projects}
+          onSave={handleSave}
+          onClose={() => setShowSaveDialog(false)}
+        />
       )}
     </div>
   );
@@ -247,9 +330,15 @@ const SelectField = ({ label, value, options, onChange, displayMap }: any) => (
 );
 
 const SaveDialog = ({ itemName, setItemName, selectedProjectId, setSelectedProjectId, projects, onSave, onClose }: any) => (
-  <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] flex items-end sm:items-center justify-center p-4">
-    <div className="bg-white w-full max-w-sm rounded-[40px] overflow-hidden shadow-2xl animate-in slide-in-from-bottom-10">
-      <div className="p-8 space-y-6">
+  <div
+    className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] flex items-end sm:items-center justify-center p-4"
+    onClick={onClose}
+  >
+    <div
+      className="bg-white w-full max-w-sm rounded-[40px] overflow-hidden shadow-2xl animate-in slide-in-from-bottom-10"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="p-8 space-y-5">
         <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">Archive Take-off</h3>
         <div className="space-y-4">
           <input autoFocus value={itemName} onChange={(e) => setItemName(e.target.value)} placeholder="e.g. Unit 4 Steam Line" className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-600" />
@@ -259,6 +348,9 @@ const SaveDialog = ({ itemName, setItemName, selectedProjectId, setSelectedProje
         </div>
         <button onClick={onSave} disabled={!itemName || !selectedProjectId} className="w-full py-5 text-xs font-black uppercase tracking-widest bg-indigo-600 text-white rounded-[24px] shadow-xl active:scale-95 disabled:opacity-50 transition-all">
           Save To Project
+        </button>
+        <button onClick={onClose} className="w-full py-2 text-[10px] font-black uppercase tracking-widest text-slate-400">
+          Cancel
         </button>
       </div>
     </div>

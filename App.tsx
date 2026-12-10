@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Tab, AppSettings, Project, SavedItem, LayoutParams, GlobalPipeSpecs, ProjectSpec, ProjectLog } from './types';
 import { DEFAULT_SETTINGS, PIPE_SIZES, PIPE_MATERIALS } from './constants';
@@ -12,13 +11,16 @@ import LayoutCalc from './features/layout/LayoutCalc';
 import AdvancedTools from './features/advanced/AdvancedToolsView';
 import SettingsView from './features/settings/SettingsView';
 
+const PROJECTS_STORAGE_KEY = 'ironmaster_projects_v4';
+const SETTINGS_STORAGE_KEY = 'insulation_pro_settings_v1';
+
 const INITIAL_PROJECTS: Project[] = [
-  { 
-    id: '1', 
-    name: 'Unit 2 Pipe Rack', 
-    client: 'Industrial Services Co.', 
-    location: 'Section A', 
-    status: 'active', 
+  {
+    id: '1',
+    name: 'Unit 2 Pipe Rack',
+    client: 'Industrial Services Co.',
+    location: 'Section A',
+    status: 'active',
     createdAt: Date.now(),
     items: [],
     notes: '',
@@ -29,12 +31,24 @@ const INITIAL_PROJECTS: Project[] = [
   },
 ];
 
+function safeReadJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
 const App: React.FC = () => {
-  // Default to the new Home/Cover page
   const [activeTab, setActiveTab] = useState<Tab>(Tab.HOME);
-  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<AppSettings>(() => ({
+    ...DEFAULT_SETTINGS,
+    ...safeReadJson<Partial<AppSettings>>(SETTINGS_STORAGE_KEY, {})
+  }));
   const [editingParams, setEditingParams] = useState<LayoutParams | undefined>(undefined);
-  
+
   const [globalPipeSpecs, setGlobalPipeSpecs] = useState<GlobalPipeSpecs>({
     nominal: "6",
     od: 6.625,
@@ -43,20 +57,31 @@ const App: React.FC = () => {
     schedule: '40'
   });
 
-  const [projects, setProjects] = useState<Project[]>(() => {
-    const saved = localStorage.getItem('ironmaster_projects_v4');
-    return saved ? JSON.parse(saved) : INITIAL_PROJECTS;
-  });
+  const [projects, setProjects] = useState<Project[]>(() =>
+    safeReadJson<Project[]>(PROJECTS_STORAGE_KEY, INITIAL_PROJECTS)
+  );
 
   useEffect(() => {
-    localStorage.setItem('ironmaster_projects_v4', JSON.stringify(projects));
+    try {
+      localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(projects));
+    } catch {
+      // Ignore quota errors
+    }
   }, [projects]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [settings]);
 
   const addLog = (projectId: string, message: string, type: ProjectLog['type'] = 'note_added') => {
     setProjects(prev => prev.map(p => {
       if (p.id === projectId) {
         const newLog: ProjectLog = {
-          id: Math.random().toString(36).substr(2, 9),
+          id: Math.random().toString(36).slice(2, 11),
           timestamp: Date.now(),
           type,
           message
@@ -68,22 +93,47 @@ const App: React.FC = () => {
   };
 
   const handleSaveToProject = (projectId: string, item: Omit<SavedItem, 'id' | 'timestamp'>) => {
+    const now = Date.now();
     const newItem: SavedItem = {
       ...item,
-      id: Math.random().toString(36).substr(2, 9),
-      timestamp: Date.now()
+      id: Math.random().toString(36).slice(2, 11),
+      timestamp: now
+    };
+    const newLog: ProjectLog = {
+      id: Math.random().toString(36).slice(2, 11),
+      timestamp: now,
+      type: 'item_added',
+      message: `Added ${item.type}: ${item.name}`
     };
     setProjects(prev => prev.map(p => {
       if (p.id === projectId) {
-        return { 
-          ...p, 
-          items: [newItem, ...p.items], 
-          progress: Math.min(100, (p.progress || 0) + 5)
+        return {
+          ...p,
+          items: [newItem, ...p.items],
+          progress: Math.min(100, (p.progress || 0) + 5),
+          logs: [newLog, ...(p.logs || [])]
         };
       }
       return p;
     }));
-    addLog(projectId, `Added ${item.type}: ${item.name}`, 'item_added');
+  };
+
+  const handleDeleteProjectItem = (projectId: string, itemId: string) => {
+    setProjects(prev => prev.map(p => {
+      if (p.id !== projectId) return p;
+      const target = p.items.find(i => i.id === itemId);
+      const newLog: ProjectLog = {
+        id: Math.random().toString(36).slice(2, 11),
+        timestamp: Date.now(),
+        type: 'note_added',
+        message: `Removed item: ${target?.name || itemId}`
+      };
+      return {
+        ...p,
+        items: p.items.filter(i => i.id !== itemId),
+        logs: [newLog, ...(p.logs || [])]
+      };
+    }));
   };
 
   const handleUpdateProjectSpec = (projectId: string, spec: ProjectSpec) => {
@@ -93,7 +143,7 @@ const App: React.FC = () => {
 
   const handleCreateProject = (name: string, client: string, initialSpec?: ProjectSpec) => {
     const newProject: Project = {
-      id: Math.random().toString(36).substr(2, 9),
+      id: Math.random().toString(36).slice(2, 11),
       name,
       client,
       location: 'Site Location',
@@ -112,10 +162,28 @@ const App: React.FC = () => {
     setProjects(prev => prev.filter(p => p.id !== projectId));
   };
 
+  const handleUpdateStatus = (projectId: string, status: Project['status']) => {
+    setProjects(prev => prev.map(p => {
+      if (p.id !== projectId) return p;
+      const newLog: ProjectLog = {
+        id: Math.random().toString(36).slice(2, 11),
+        timestamp: Date.now(),
+        type: 'status_change',
+        message: `Status changed to ${status}.`
+      };
+      return { ...p, status, logs: [newLog, ...(p.logs || [])] };
+    }));
+  };
+
+  const handleOpenLayoutInDrafting = (params: LayoutParams) => {
+    setEditingParams({ ...params });
+    setActiveTab(Tab.LAYOUT);
+  };
+
   const updateGlobalPipeSpecs = (updates: Partial<GlobalPipeSpecs>) => {
     setGlobalPipeSpecs(prev => {
       const next = { ...prev, ...updates };
-      if (updates.nominal && updates.nominal !== "Custom") {
+      if ((updates.nominal || updates.material) && next.nominal !== "Custom") {
         const sizeMap = PIPE_SIZES.find(s => s.nominal === next.nominal);
         if (sizeMap) {
           const isCopper = next.material.toLowerCase().includes('copper');
@@ -127,45 +195,57 @@ const App: React.FC = () => {
   };
 
   return (
-    <LayoutWrapper activeTab={activeTab} setActiveTab={setActiveTab} title="IronMaster Pro">
+    <LayoutWrapper
+      activeTab={activeTab}
+      setActiveTab={setActiveTab}
+      title="Insulation Pro"
+      themeColor={settings.themeColor}
+    >
       <div className="h-full">
         {activeTab === Tab.HOME && (
-          <CoverPage 
-            onNavigate={setActiveTab} 
-            projects={projects} 
-            pipeSpecs={globalPipeSpecs} 
+          <CoverPage
+            onNavigate={setActiveTab}
+            projects={projects}
+            pipeSpecs={globalPipeSpecs}
           />
         )}
         {activeTab === Tab.PROJECTS && (
-          <ProjectList 
-            projects={projects} 
-            onCreateProject={handleCreateProject} 
+          <ProjectList
+            projects={projects}
+            onCreateProject={handleCreateProject}
             onDeleteProject={handleDeleteProject}
-            onUpdateStatus={(id, s) => setProjects(prev => prev.map(p => p.id === id ? {...p, status: s} : p))}
+            onDeleteItem={handleDeleteProjectItem}
+            onUpdateStatus={handleUpdateStatus}
             onUpdateSpec={handleUpdateProjectSpec}
             onAddLog={(id, msg) => addLog(id, msg)}
+            onOpenInDrafting={handleOpenLayoutInDrafting}
           />
         )}
         {activeTab === Tab.INSULATION && (
-          <InsulationCalc 
-            projects={projects.filter(p => p.status !== 'archived')} 
-            onSave={handleSaveToProject} 
-            pipeSpecs={globalPipeSpecs}
-            onPipeSpecsChange={updateGlobalPipeSpecs}
-          />
-        )}
-        {activeTab === Tab.LAYOUT && (
-          <LayoutCalc 
-            projects={projects.filter(p => p.status !== 'archived')} 
-            onSave={handleSaveToProject} 
-            initialParams={editingParams} 
+          <InsulationCalc
+            projects={projects.filter(p => p.status !== 'archived')}
+            onSave={handleSaveToProject}
             pipeSpecs={globalPipeSpecs}
             onPipeSpecsChange={updateGlobalPipeSpecs}
             settings={settings}
           />
         )}
-        {activeTab === Tab.ADVANCED && <AdvancedTools />}
-        {activeTab === Tab.SETTINGS && <SettingsView settings={settings} setSettings={setSettings} />}
+        {activeTab === Tab.LAYOUT && (
+          <LayoutCalc
+            projects={projects.filter(p => p.status !== 'archived')}
+            onSave={handleSaveToProject}
+            initialParams={editingParams}
+            pipeSpecs={globalPipeSpecs}
+            onPipeSpecsChange={updateGlobalPipeSpecs}
+            settings={settings}
+          />
+        )}
+        {activeTab === Tab.ADVANCED && (
+          <AdvancedTools pipeSpecs={globalPipeSpecs} settings={settings} />
+        )}
+        {activeTab === Tab.SETTINGS && (
+          <SettingsView settings={settings} setSettings={setSettings} />
+        )}
       </div>
     </LayoutWrapper>
   );

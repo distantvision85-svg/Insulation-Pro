@@ -1,11 +1,72 @@
-const AI_PROXY_URL = "https://gun-smith-studio-659234514529.us-west1.run.app/api/ai/generate";
+const AI_PROXY_BASE = "https://gun-smith-studio-659234514529.us-west1.run.app";
+const AI_PROXY_URL = `${AI_PROXY_BASE}/api/ai/generate`;
+const AI_HEALTH_URL = `${AI_PROXY_BASE}/api/health`;
 const AUTH_STORAGE_KEY = "insulation_pro_proxy_auth";
 
-function getAuthHeader(): string | null {
+export function getAuthHeader(): string | null {
   try {
     return localStorage.getItem(AUTH_STORAGE_KEY);
   } catch {
     return null;
+  }
+}
+
+export function hasProxyAuth(): boolean {
+  return Boolean(getAuthHeader());
+}
+
+export function setProxyAuth(username: string, password: string): void {
+  const token = btoa(`${username.trim()}:${password}`);
+  localStorage.setItem(AUTH_STORAGE_KEY, `Basic ${token}`);
+}
+
+export function clearProxyAuth(): void {
+  localStorage.removeItem(AUTH_STORAGE_KEY);
+}
+
+export async function testProxyConnection(): Promise<{ ok: boolean; message: string }> {
+  try {
+    const healthRes = await fetch(AI_HEALTH_URL, { method: "GET" });
+    if (!healthRes.ok) {
+      return { ok: false, message: `Cloud Run health check failed (HTTP ${healthRes.status}).` };
+    }
+  } catch {
+    return {
+      ok: false,
+      message: "Blocked by CORS or network error. Ensure Cloud Run server.py sends a single Access-Control-Allow-Origin header."
+    };
+  }
+
+  const auth = getAuthHeader();
+  if (!auth) {
+    return { ok: false, message: "Cloud Run is online, but no proxy credentials are saved." };
+  }
+
+  try {
+    const res = await fetch(AI_PROXY_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: auth,
+      },
+      body: JSON.stringify({
+        model: "gemini-2.5-flash",
+        systemInstruction: 'Return ONLY JSON: {"ok": true}',
+        prompt: "ping",
+      }),
+    });
+    if (res.status === 401 || res.status === 403) {
+      return { ok: false, message: "Authentication rejected (401). Check your Cloud Run username and password." };
+    }
+    if (!res.ok) {
+      return { ok: false, message: `Proxy returned HTTP ${res.status}: ${(await res.text()).slice(0, 120)}` };
+    }
+    return { ok: true, message: "Connected and authenticated to Cloud Run AI proxy." };
+  } catch {
+    return {
+      ok: false,
+      message: "CORS or network error on /api/ai/generate. Redeploy Cloud Run with the single-origin CORS fix."
+    };
   }
 }
 
@@ -44,14 +105,26 @@ async function callAiProxy(payload: {
     headers["Authorization"] = auth;
   }
 
-  const res = await fetch(AI_PROXY_URL, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(payload),
-  });
+  let res: Response;
+  try {
+    res = await fetch(AI_PROXY_URL, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach Cloud Run AI proxy (CORS or offline). Verify network and Cloud Run CORS headers."
+    );
+  }
+
+  if (res.status === 401 || res.status === 403) {
+    throw new Error("Proxy authentication required. Enter your Cloud Run credentials in Station Config.");
+  }
 
   if (!res.ok) {
-    throw new Error(`AI proxy error (${res.status}): ${await res.text()}`);
+    const errText = await res.text();
+    throw new Error(`AI proxy error (${res.status}): ${errText.slice(0, 160)}`);
   }
 
   const contentType = res.headers.get("content-type") || "";
@@ -62,12 +135,11 @@ async function callAiProxy(payload: {
 }
 
 export async function reviewLayoutGeometry(layoutType: string, paramsJson: string, resultsJson: string) {
-  try {
-    return await callAiProxy({
-      model: "gemini-3-flash-preview",
-      systemInstruction:
-        'Return ONLY valid JSON with keys: {"confidenceScore": number, "geometricAudit": string, "fabricationRisks": string[], "standardCompliance": string, "foremanTips": string[]}. No markdown fences.',
-      prompt: `You are a Lead Field Engineer reviewing a sheet metal layout for a ${layoutType}.
+  return callAiProxy({
+    model: "gemini-2.5-flash",
+    systemInstruction:
+      'Return ONLY valid JSON with keys: {"confidenceScore": number, "geometricAudit": string, "fabricationRisks": string[], "standardCompliance": string, "foremanTips": string[]}. No markdown fences.',
+    prompt: `You are a Lead Field Engineer reviewing a sheet metal layout for a ${layoutType}.
 Geometric Parameters: ${paramsJson}
 Calculated Results: ${resultsJson}
 
@@ -77,115 +149,76 @@ Identify:
 2. Recommendation for bead and lap allowances based on the material thickness.
 3. A "Design Confidence" score (0-100).
 4. Two specific fabrication tips for the field shop.`,
-    });
-  } catch (error) {
-    console.error("Layout Audit Error:", error);
-    return null;
-  }
+  });
 }
 
 export async function getInsulationAdvice(temp: number, pipeSize: string, material: string) {
-  try {
-    return await callAiProxy({
-      model: "gemini-3-flash-preview",
-      systemInstruction:
-        'Return ONLY valid JSON with keys: {"recommendedThickness": string, "jacketingType": string, "expansionAdvice": string, "safetyPrecautions": string}. No markdown fences.',
-      prompt: `Provide industrial insulation advice for a pipe of size ${pipeSize} operating at ${temp} degrees. Suggested material is ${material}. Include recommended thickness, jacketing type, expansion joint considerations, and safety precautions.`,
-    });
-  } catch (error) {
-    console.error("Gemini Error:", error);
-    return null;
-  }
+  return callAiProxy({
+    model: "gemini-2.5-flash",
+    systemInstruction:
+      'Return ONLY valid JSON with keys: {"recommendedThickness": string, "jacketingType": string, "expansionAdvice": string, "safetyPrecautions": string}. No markdown fences.',
+    prompt: `Provide industrial insulation advice for a pipe of size ${pipeSize} operating at ${temp} degrees F. Suggested material is ${material}. Include recommended thickness, jacketing type, expansion joint considerations, and safety precautions.`,
+  });
 }
 
 export async function searchTechnicalLibrary(query: string) {
-  try {
-    return await callAiProxy({
-      model: "gemini-3-pro-preview",
-      systemInstruction:
-        'Return ONLY valid JSON with keys: {"answer": string, "methodUsed": string, "citation": string, "proTip": string}. No markdown fences.',
-      prompt: `You are a Digital Technical Librarian specializing in industrial drafting and sheet metal geometry.
+  return callAiProxy({
+    model: "gemini-2.5-flash",
+    systemInstruction:
+      'Return ONLY valid JSON with keys: {"answer": string, "methodUsed": string, "citation": string, "proTip": string}. No markdown fences.',
+    prompt: `You are a Digital Technical Librarian specializing in industrial drafting and sheet metal geometry.
 Your primary sources are "The Geometry of Sheet Metal Work" by A. Dickason, SMACNA standards, and MICA insulation manuals.
 
 User Query: "${query}"
 
 Provide a concise, expert answer. If relevant, cite the specific drafting method (Parallel Line, Radial Line, or Triangulation) and the likely chapter or standard reference. Use industrial terminology (e.g., "ordinates", "stretchout", "miter line").`,
-    });
-  } catch (error) {
-    console.error("Library Search Error:", error);
-    return null;
-  }
+  });
 }
 
 export async function getFabricationAdvisory(layoutType: string, dimensions: string) {
-  try {
-    return await callAiProxy({
-      model: "gemini-3-flash-preview",
-      systemInstruction:
-        'Return ONLY valid JSON with keys: {"weldPrep": string, "formingTips": string, "insulationFitment": string, "standardsCompliance": string}. No markdown fences.',
-      prompt: `You are an expert industrial sheet metal shop foreman. Provide a fabrication advisory for a ${layoutType} with these specs: ${dimensions}. Focus on physical assembly, welding heat management, and insulation packing density.`,
-    });
-  } catch (error) {
-    console.error("Fabrication Advisory Error:", error);
-    return null;
-  }
+  return callAiProxy({
+    model: "gemini-2.5-flash",
+    systemInstruction:
+      'Return ONLY valid JSON with keys: {"weldPrep": string, "formingTips": string, "insulationFitment": string, "standardsCompliance": string}. No markdown fences.',
+    prompt: `You are an expert industrial sheet metal shop foreman. Provide a fabrication advisory for a ${layoutType} with these specs: ${dimensions}. Focus on physical assembly, welding heat management, and insulation packing density.`,
+  });
 }
 
 export async function getLaborEstimation(itemsSummary: string) {
-  try {
-    return await callAiProxy({
-      model: "gemini-3-pro-preview",
-      systemInstruction:
-        'Return ONLY valid JSON with keys: {"totalHours": number, "breakdown": [{"category": string, "hours": number, "notes": string}], "complexityRating": string, "crewRecommendation": string}. No markdown fences.',
-      prompt: `Act as a senior industrial estimator. Provide a labor hour estimation for the following take-off: ${itemsSummary}. Use MICA/SMACNA standards. Breakdown by insulation install, jacketing, and fitting fabrication.`,
-    });
-  } catch (error) {
-    console.error("Estimation Error:", error);
-    return null;
-  }
+  return callAiProxy({
+    model: "gemini-2.5-flash",
+    systemInstruction:
+      'Return ONLY valid JSON with keys: {"totalHours": number, "breakdown": [{"category": string, "hours": number, "notes": string}], "complexityRating": string, "crewRecommendation": string}. No markdown fences.',
+    prompt: `Act as a senior industrial estimator. Provide a labor hour estimation for the following take-off: ${itemsSummary}. Use MICA/SMACNA standards. Breakdown by insulation install, jacketing, and fitting fabrication.`,
+  });
 }
 
 export async function developProjectSpec(description: string) {
-  try {
-    return await callAiProxy({
-      model: "gemini-3-pro-preview",
-      systemInstruction:
-        'Return ONLY valid JSON with keys: {"recommendedSystems": string[], "materialChecklist": string[], "engineeringChallenges": string[], "safetyRequirements": string[]}. No markdown fences.',
-      prompt: `You are an industrial insulation project developer. Create a technical project specification for the following request: "${description}". Provide recommended insulation systems, a material checklist for take-offs, critical engineering challenges, and safety/OSHA requirements.`,
-    });
-  } catch (error) {
-    console.error("Project Developer Error:", error);
-    return null;
-  }
+  return callAiProxy({
+    model: "gemini-2.5-flash",
+    systemInstruction:
+      'Return ONLY valid JSON with keys: {"recommendedSystems": string[], "materialChecklist": string[], "engineeringChallenges": string[], "safetyRequirements": string[]}. No markdown fences.',
+    prompt: `You are an industrial insulation project developer. Create a technical project specification for the following request: "${description}". Provide recommended insulation systems, a material checklist for take-offs, critical engineering challenges, and safety/OSHA requirements.`,
+  });
 }
 
 export async function summarizeProjectItems(itemsJson: string) {
-  try {
-    return await callAiProxy({
-      model: "gemini-3-pro-preview",
-      systemInstruction:
-        'Return ONLY valid JSON with keys: {"executiveSummary": string, "suggestedSequence": string[], "potentialConflicts": string[], "materialConsolidation": string}. No markdown fences.',
-      prompt: `You are a project manager for an industrial insulation firm. Analyze these saved project items and provide a master engineering summary: ${itemsJson}. Identify material consistencies, suggest an installation sequence, and flag potential dimensional conflicts between fittings and straight runs.`,
-    });
-  } catch (error) {
-    console.error("Project Summary Error:", error);
-    return null;
-  }
+  return callAiProxy({
+    model: "gemini-2.5-flash",
+    systemInstruction:
+      'Return ONLY valid JSON with keys: {"executiveSummary": string, "suggestedSequence": string[], "potentialConflicts": string[], "materialConsolidation": string}. No markdown fences.',
+    prompt: `You are a project manager for an industrial insulation firm. Analyze these saved project items and provide a detailed engineering summary: ${itemsJson}. Identify material consistencies, suggest an installation sequence, and flag potential dimensional conflicts between fittings and straight runs.`,
+  });
 }
 
-export async function analyzeSitePhoto(base64Image: string) {
-  try {
-    return await callAiProxy({
-      model: "gemini-3-flash-preview",
-      systemInstruction:
-        'Return ONLY valid JSON with keys: {"identifiedSystems": string[], "observations": string, "recommendations": string[], "safetyWarnings": string[]}. No markdown fences.',
-      prompt:
-        "Analyze this industrial site photo. Identify visible pipe systems, fittings, or valves. Provide recommendations for insulation thickness and jacketing material.",
-      imageBase64: base64Image,
-      mimeType: "image/jpeg",
-    });
-  } catch (error) {
-    console.error("Visual Analysis Error:", error);
-    return null;
-  }
+export async function analyzeSitePhoto(base64Image: string, mimeType = "image/jpeg") {
+  return callAiProxy({
+    model: "gemini-2.5-flash",
+    systemInstruction:
+      'Return ONLY valid JSON with keys: {"identifiedSystems": string[], "observations": string, "recommendations": string[], "safetyWarnings": string[]}. No markdown fences.',
+    prompt:
+      "Analyze this industrial site photo. Identify visible pipe systems, fittings, or valves. Provide recommendations for insulation thickness and jacketing material.",
+    imageBase64: base64Image,
+    mimeType,
+  });
 }

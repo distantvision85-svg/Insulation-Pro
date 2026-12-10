@@ -1,20 +1,23 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Insulation Pro
 
-# Run and deploy your AI Studio app
+Field utility for Heat & Frost Insulation mechanics: sheet-metal fitting layout drafting (SMACNA/MICA/Dickason), pipe jacketing take-offs, project BOM management, and AI engineering tools.
 
-This contains everything you need to run your app locally.
+## Live App & Stack
 
-View your app in AI Studio: https://ai.studio/apps/8c1fc36c-9202-427c-804e-b1e6767720c6
+- **Frontend:** React 19 + TypeScript + Vite 6 + compiled Tailwind CSS on GitHub Pages (`https://distantvision85-svg.github.io/insulation-pro-web/`)
+- **Offline Support:** Lightweight service worker (`public/sw.js`)
+- **AI Backend Proxy:** Shared Cloud Run endpoint (`https://gun-smith-studio-659234514529.us-west1.run.app/api/ai/generate`), authenticated via Basic Auth configured in **Station Config**
 
-## Run Locally
+## Local Development
 
-**Prerequisites:**  Node.js
+```bash
+npm install
+npx tsc --noEmit
+npm run dev
+```
 
+## Production Build
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+```bash
+npx tsc --noEmit && npm run build
+```

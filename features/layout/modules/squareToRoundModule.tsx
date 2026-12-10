@@ -1,18 +1,18 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { MetalSheet, FabLine, ProjectionLine, DimensionLine } from '../DraftingPrimitives';
+import { MetalSheet, DimensionLine } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
-import { Ruler, Box, ChevronDown, Layers, Activity } from 'lucide-react';
+import { Box, Layers } from 'lucide-react';
 
 const COLORS = {
-  HEADER: "#475569",     
-  BRANCH_ARC: "#f97316", 
-  INTERSECT: "#f43f5e",  
-  PROJECTION: "#06b6d4", 
+  HEADER: "#475569",
+  BRANCH_ARC: "#f97316",
+  INTERSECT: "#f43f5e",
+  PROJECTION: "#06b6d4",
   TEXT_ORANGE: "#f97316",
   TEXT_CYAN: "#06b6d4",
-  DIM: "#1e293b",
+  DIM: "#94a3b8",
   AXIS: "rgba(255, 255, 255, 0.25)",
 };
 
@@ -34,15 +34,16 @@ export const SquareToRoundModule: LayoutModule = {
     const h = params.height || 12;
     const offX = params.offset || 0;
     const r = topD / 2;
-    const ordCount = 12; 
+    const ordCount = 12;
     const ordinates = [];
 
+    // Quadrant-accurate corner mapping: Q1 (+W/2,+L/2), Q2 (-W/2,+L/2), Q3 (-W/2,-L/2), Q4 (+W/2,-L/2)
     for (let i = 0; i <= ordCount; i++) {
-      const phi = (i * 360 / ordCount) * Math.PI / 180;
+      const phi = ((i * 360) / ordCount) * (Math.PI / 180);
       const tx = r * Math.cos(phi) + offX;
       const ty = r * Math.sin(phi);
-      let cx = (i <= 3 || i >= 9) ? baseW/2 : -baseW/2;
-      let cy = (i >= 3 && i <= 9) ? baseL/2 : -baseL/2;
+      const cx = Math.cos(phi) >= -1e-9 ? baseW / 2 : -baseW / 2;
+      const cy = Math.sin(phi) >= -1e-9 ? baseL / 2 : -baseL / 2;
       const trueLen = Math.sqrt(Math.pow(cx - tx, 2) + Math.pow(cy - ty, 2) + Math.pow(h, 2));
       ordinates.push({ index: i, label: i.toString(), value: trueLen, phi });
     }
@@ -50,6 +51,7 @@ export const SquareToRoundModule: LayoutModule = {
     return {
       results: [
         { label: 'Max Corner-Point TL', value: Math.max(...ordinates.map(o => o.value)).toFixed(3), unit: 'in' },
+        { label: 'Min Corner-Point TL', value: Math.min(...ordinates.map(o => o.value)).toFixed(3), unit: 'in' },
         { label: 'Base Perimeter', value: (baseW * 2 + baseL * 2).toFixed(2), unit: 'in' },
         { label: 'Top Circumference', value: (Math.PI * topD).toFixed(2), unit: 'in' }
       ],
@@ -68,11 +70,11 @@ export const SquareToRoundModule: LayoutModule = {
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
             <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Width (X)</label>
-            <input type="number" value={params.sideLength} onChange={e => setParams({...params, sideLength: parseFloat(e.target.value)})} className="w-full bg-slate-800 p-4 rounded-2xl text-white border border-white/5 outline-none" />
+            <input type="number" value={params.sideLength ?? 10} onChange={e => setParams({ ...params, sideLength: parseFloat(e.target.value) || 0 })} className="w-full bg-slate-800 p-4 rounded-2xl text-white border border-white/5 outline-none" />
           </div>
           <div className="space-y-1">
             <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Length (Y)</label>
-            <input type="number" value={params.sideWidth} onChange={e => setParams({...params, sideWidth: parseFloat(e.target.value)})} className="w-full bg-slate-800 p-4 rounded-2xl text-white border border-white/5 outline-none" />
+            <input type="number" value={params.sideWidth ?? 10} onChange={e => setParams({ ...params, sideWidth: parseFloat(e.target.value) || 0 })} className="w-full bg-slate-800 p-4 rounded-2xl text-white border border-white/5 outline-none" />
           </div>
         </div>
       </div>
@@ -84,11 +86,11 @@ export const SquareToRoundModule: LayoutModule = {
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
             <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Top OD</label>
-            <input type="number" value={params.branchDiameter} onChange={e => setParams({...params, branchDiameter: parseFloat(e.target.value)})} className="w-full bg-slate-800 p-4 rounded-2xl text-white border border-white/5 outline-none" />
+            <input type="number" value={params.branchDiameter ?? 6} onChange={e => setParams({ ...params, branchDiameter: parseFloat(e.target.value) || 0 })} className="w-full bg-slate-800 p-4 rounded-2xl text-white border border-white/5 outline-none" />
           </div>
           <div className="space-y-1">
             <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Height</label>
-            <input type="number" value={params.height} onChange={e => setParams({...params, height: parseFloat(e.target.value)})} className="w-full bg-slate-800 p-4 rounded-2xl text-white border border-white/5 outline-none" />
+            <input type="number" value={params.height ?? 12} onChange={e => setParams({ ...params, height: parseFloat(e.target.value) || 0 })} className="w-full bg-slate-800 p-4 rounded-2xl text-white border border-white/5 outline-none" />
           </div>
         </div>
       </div>
@@ -96,24 +98,61 @@ export const SquareToRoundModule: LayoutModule = {
   ),
 
   Renderer: ({ view, params, ordinates }) => {
-    const baseW = params.sideLength || 10, h = params.height || 12;
-    const scale = 110 / Math.max(baseW, h, 15);
-    const sW = baseW * scale, sH = h * scale;
+    const baseW = params.sideLength || 10;
+    const baseL = params.sideWidth || 10;
+    const topD = params.branchDiameter || 6;
+    const h = params.height || 12;
+    const scale = 100 / Math.max(baseW, baseL, h, 14);
+    const sW = baseW * scale;
+    const sL = baseL * scale;
+    const sR = (topD / 2) * scale;
+    const sH = h * scale;
+
+    if (view === DraftView.ELEVATION) {
+      return (
+        <g transform="translate(0, 45)">
+          <MetalSheet d={`M ${-sW / 2} 0 L ${sW / 2} 0 L ${sR} ${-sH} L ${-sR} ${-sH} Z`} />
+          <line x1={0} y1={10} x2={0} y2={-sH - 10} stroke={COLORS.AXIS} strokeWidth="0.8" strokeDasharray="6 3" />
+          <DimensionLine x1={-sW / 2} y1={16} x2={sW / 2} y2={16} label={`Base: ${baseW}"`} />
+          <DimensionLine x1={-sR} y1={-sH - 14} x2={sR} y2={-sH - 14} label={`Top OD: ${topD}"`} />
+          <text x={0} y={40} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Transition Elevation</text>
+        </g>
+      );
+    }
+
+    if (view === DraftView.PROFILE) {
+      return (
+        <g transform="translate(0, 0)">
+          <rect x={-sW / 2} y={-sL / 2} width={sW} height={sL} fill="none" stroke={COLORS.HEADER} strokeWidth="2" />
+          <circle cx={0} cy={0} r={sR} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
+          {[
+            [-sW / 2, -sL / 2],
+            [sW / 2, -sL / 2],
+            [sW / 2, sL / 2],
+            [-sW / 2, sL / 2]
+          ].map(([cx, cy], idx) => (
+            <line key={idx} x1={cx} y1={cy} x2={0} y2={0} stroke={COLORS.PROJECTION} strokeWidth="0.7" strokeDasharray="3 2" />
+          ))}
+          <text x={0} y={sL / 2 + 24} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Plan Triangulation</text>
+        </g>
+      );
+    }
 
     if (view === DraftView.PATTERN) {
       const circWidth = 240;
+      const maxVal = Math.max(...ordinates.map(o => o.value), 1);
       return (
-        <g transform="translate(0, 60)">
-          <MetalSheet d={`M -120 0 L 120 0 L 120 -80 L -120 -80 Z`} />
-          <path 
+        <g transform="translate(0, 50)">
+          <MetalSheet d={`M -120 0 L 120 0 L 120 -90 L -120 -90 Z`} />
+          <path
             d={ordinates.reduce((acc, o, i) => {
-              const x = (i / (ordinates.length - 1)) * circWidth - circWidth/2;
-              const y = -o.value * scale * 0.8;
+              const x = (i / Math.max(ordinates.length - 1, 1)) * circWidth - circWidth / 2;
+              const y = -(o.value / maxVal) * 80;
               return acc + (i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
-            }, "")} 
+            }, "")}
             fill="none" stroke={COLORS.INTERSECT} strokeWidth="3" filter="url(#glow)"
           />
-          <text x={0} y={30} textAnchor="middle" fontSize="10" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">Triangulated Flat Pattern</text>
+          <text x={0} y={26} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">Triangulated Flat Pattern</text>
         </g>
       );
     }
@@ -122,20 +161,28 @@ export const SquareToRoundModule: LayoutModule = {
       const cos30 = Math.cos(Math.PI / 6), sin30 = Math.sin(Math.PI / 6);
       const isoX = (x: number, y: number, z: number) => (x - z) * cos30;
       const isoY = (x: number, y: number, z: number) => -y + (x + z) * sin30;
-      const r2 = (params.branchDiameter || 6) / 2 * scale;
       const sOff = (params.offset || 0) * scale;
-      const buildPath = (pts: {x:number, y:number}[]) => pts.map((p, i) => (i === 0 ? 'M' : 'L') + `${p.x} ${p.y}`).join(' ');
-      
+      const buildPath = (pts: { x: number; y: number }[]) => pts.map((p, i) => (i === 0 ? 'M' : 'L') + `${p.x} ${p.y}`).join(' ');
+
       const topPts = [];
-      for(let i=0; i<=32; i++) {
-        const phi = (i/32) * Math.PI * 2;
-        topPts.push({ x: isoX(r2*Math.cos(phi) + sOff, sH, r2*Math.sin(phi)), y: isoY(r2*Math.cos(phi) + sOff, sH, r2*Math.sin(phi)) });
+      for (let i = 0; i <= 32; i++) {
+        const phi = (i / 32) * Math.PI * 2;
+        topPts.push({ x: isoX(sR * Math.cos(phi) + sOff, sH, sR * Math.sin(phi)), y: isoY(sR * Math.cos(phi) + sOff, sH, sR * Math.sin(phi)) });
       }
+      const baseCorners = [
+        { x: isoX(-sW / 2, 0, -sL / 2), y: isoY(-sW / 2, 0, -sL / 2) },
+        { x: isoX(sW / 2, 0, -sL / 2), y: isoY(sW / 2, 0, -sL / 2) },
+        { x: isoX(sW / 2, 0, sL / 2), y: isoY(sW / 2, 0, sL / 2) },
+        { x: isoX(-sW / 2, 0, sL / 2), y: isoY(-sW / 2, 0, sL / 2) },
+      ];
 
       return (
-        <g transform="translate(0, 30)">
+        <g transform="translate(0, 45)">
+          <path d={buildPath([...baseCorners, baseCorners[0]])} fill="none" stroke={COLORS.HEADER} strokeWidth="2" />
           <path d={buildPath(topPts)} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
-          <rect x={-sW/2} y={-10} width={sW} height={20} fill="none" stroke={COLORS.HEADER} strokeWidth="1.5" transform="rotate(30)" opacity="0.3" />
+          {baseCorners.map((c, idx) => (
+            <line key={idx} x1={c.x} y1={c.y} x2={topPts[idx * 8].x} y2={topPts[idx * 8].y} stroke={COLORS.PROJECTION} strokeWidth="1" opacity="0.7" />
+          ))}
         </g>
       );
     }

@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { 
   Briefcase, 
@@ -16,6 +15,7 @@ import {
   FileText,
   Zap
 } from 'lucide-react';
+import { AppSettings } from './types';
 
 export const ICONS = {
   PROJECTS: <Briefcase className="w-5 h-5" />,
@@ -34,14 +34,15 @@ export const ICONS = {
   ADVISOR: <Zap className="w-5 h-5" />
 };
 
-export const DEFAULT_SETTINGS = {
-  unitSystem: 'imperial' as const,
+export const DEFAULT_SETTINGS: AppSettings = {
+  unitSystem: 'imperial',
   themeColor: '#0f172a',
   showGrid: true,
-  precision: 3
+  precision: 3,
+  hapticFeedback: false
 };
 
-// Standard ASTM C585-10 Pipe ODs (Includes Wall Variation Effects indirectly via common use)
+// Standard ASTM C585-10 Pipe ODs
 export const PIPE_SIZES = [
   { nominal: "1/2", ips: 0.840, cts: 0.625, sch40: 0.109, sch80: 0.147 },
   { nominal: "3/4", ips: 1.050, cts: 0.875, sch40: 0.113, sch80: 0.154 },

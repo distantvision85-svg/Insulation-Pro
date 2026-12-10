@@ -1,19 +1,19 @@
-
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { MetalSheet, FabLine, ProjectionLine, DimensionLine } from '../DraftingPrimitives';
+import { MetalSheet, DimensionLine } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
-import { Ruler, ChevronDown, MoveHorizontal, Target, Settings2, Activity } from 'lucide-react';
+import { ChevronDown, Target } from 'lucide-react';
 
 const COLORS = {
-  HEADER: "#475569",     
-  BRANCH_ARC: "#f97316", 
-  INTERSECT: "#f43f5e",  
-  PROJECTION: "#06b6d4", 
+  HEADER: "#475569",
+  BRANCH_ARC: "#f97316",
+  INTERSECT: "#f43f5e",
+  PROJECTION: "#06b6d4",
   TEXT_ORANGE: "#f97316",
   TEXT_CYAN: "#06b6d4",
+  DIM: "#94a3b8",
   AXIS: "rgba(255, 255, 255, 0.25)",
 };
 
@@ -30,27 +30,30 @@ export const OffsetModule: LayoutModule = {
 
   calculate: (params) => {
     const pipeOD = params.mainDiameter || 6.625;
-    const insul = params.insulationThickness || 1.5;
+    const insul = params.insulationThickness ?? 1.5;
     const fOD = pipeOD + (2 * insul);
-    const off = params.offset || 6;
-    const h = params.height || 12;
-    const hyp = Math.sqrt(off*off + h*h);
-    const miterAngle = Math.atan(off/h) * (180/Math.PI) / 2;
+    const off = params.offset ?? 6;
+    const h = Math.max(0.1, params.height || 12);
+    const hyp = Math.sqrt(off * off + h * h);
+    const miterAngle = (Math.atan(off / h) * (180 / Math.PI)) / 2;
+    const tanMiter = Math.tan((miterAngle * Math.PI) / 180);
     const ordCount = params.ordinateCount || 24;
     const r = fOD / 2;
 
+    // Baseline-shifted so throat ordinate = 0 (no negative measurements on sheet metal)
     const ordinates = [];
     for (let i = 0; i <= ordCount; i++) {
-      const phi = (i * 360 / ordCount) * Math.PI / 180;
-      const y = r * Math.cos(phi) * Math.tan(miterAngle * Math.PI / 180);
-      ordinates.push({ index: i, label: (i+1).toString(), value: y, phi });
+      const phi = ((i * 360) / ordCount) * (Math.PI / 180);
+      const y = r * (1 + Math.cos(phi)) * tanMiter;
+      ordinates.push({ index: i, label: `${i + 1}`, value: Math.max(0, y), phi });
     }
 
     return {
       results: [
         { label: 'Travel Center', value: hyp.toFixed(3), unit: 'in' },
         { label: 'Miter Angle', value: miterAngle.toFixed(2), unit: 'deg' },
-        { label: 'Stretchout', value: (Math.PI * fOD + (params.lap || 2)).toFixed(2), unit: 'in' }
+        { label: 'Max Cutback', value: (2 * r * tanMiter).toFixed(3), unit: 'in' },
+        { label: 'Stretchout', value: (Math.PI * fOD + (params.lap ?? 2)).toFixed(2), unit: 'in' }
       ],
       ordinates,
       validation: { isFeasible: true, metrics: [] }
@@ -68,9 +71,13 @@ export const OffsetModule: LayoutModule = {
           <div className="space-y-1">
             <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Nominal Size (NPS)</label>
             <div className="relative">
-              <select 
-                value={pipeSpecs.nominal} 
-                onChange={e => onPipeSpecsChange({ nominal: e.target.value })}
+              <select
+                value={pipeSpecs.nominal}
+                onChange={e => {
+                  const size = PIPE_SIZES.find(s => s.nominal === e.target.value);
+                  onPipeSpecsChange({ nominal: e.target.value });
+                  if (size) setParams({ ...params, mainDiameter: size.ips });
+                }}
                 className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none appearance-none focus:border-indigo-500"
               >
                 {PIPE_SIZES.filter(s => s.ips > 0).map(s => <option key={s.nominal} value={s.nominal}>{s.nominal}" NPS</option>)}
@@ -78,14 +85,18 @@ export const OffsetModule: LayoutModule = {
               <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-500 pointer-events-none" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Total Offset</label>
-              <input type="number" value={params.offset} onChange={e => setParams({...params, offset: parseFloat(e.target.value)})} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
+              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Offset (in)</label>
+              <input type="number" value={params.offset ?? 6} onChange={e => setParams({ ...params, offset: parseFloat(e.target.value) || 0 })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Vertical Run</label>
-              <input type="number" value={params.height} onChange={e => setParams({...params, height: parseFloat(e.target.value)})} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
+              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Run (in)</label>
+              <input type="number" value={params.height ?? 12} onChange={e => setParams({ ...params, height: parseFloat(e.target.value) || 0 })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Insul (in)</label>
+              <input type="number" step="0.5" value={params.insulationThickness ?? 1.5} onChange={e => setParams({ ...params, insulationThickness: parseFloat(e.target.value) || 0 })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
             </div>
           </div>
         </div>
@@ -94,22 +105,64 @@ export const OffsetModule: LayoutModule = {
   ),
 
   Renderer: ({ view, params, ordinates }) => {
-    const od = params.mainDiameter || 6.625;
-    const scale = 110 / Math.max(od, 15);
+    const fOD = (params.mainDiameter || 6.625) + 2 * (params.insulationThickness ?? 1.5);
+    const off = params.offset ?? 6;
+    const h = params.height || 12;
+    const scale = 90 / Math.max(fOD, off + fOD, h, 14);
+    const r = (fOD / 2) * scale;
+    const sOff = off * scale;
+    const sH = h * scale;
+
+    if (view === DraftView.ELEVATION) {
+      return (
+        <g transform="translate(0, 50)">
+          <MetalSheet d={`M ${-sOff / 2 - r} 0 L ${-sOff / 2 + r} 0 L ${sOff / 2 + r} ${-sH} L ${sOff / 2 - r} ${-sH} Z`} />
+          <line x1={-sOff / 2} y1={15} x2={sOff / 2} y2={-sH - 15} stroke={COLORS.BRANCH_ARC} strokeWidth="1" strokeDasharray="6 3" />
+          <DimensionLine x1={-sOff / 2} y1={18} x2={sOff / 2} y2={18} label={`Offset: ${off}"`} />
+          <text x={0} y={40} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Offset Elevation</text>
+        </g>
+      );
+    }
+
+    if (view === DraftView.PROFILE) {
+      return (
+        <g transform="translate(0, 0)">
+          <circle cx={-sOff / 2} cy={0} r={r} fill="none" stroke={COLORS.HEADER} strokeWidth="2" />
+          <circle cx={sOff / 2} cy={0} r={r} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" strokeDasharray="4 2" />
+          <line x1={-sOff / 2} y1={0} x2={sOff / 2} y2={0} stroke={COLORS.PROJECTION} strokeWidth="1.2" />
+          <text x={0} y={r + 28} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">End Profile</text>
+        </g>
+      );
+    }
+
+    if (view === DraftView.GHOST) {
+      return (
+        <g transform="translate(0, 45)">
+          <ellipse cx={-sOff / 2} cy={0} rx={r} ry={r * 0.35} fill="none" stroke={COLORS.HEADER} strokeWidth="2" />
+          <ellipse cx={sOff / 2} cy={-sH} rx={r} ry={r * 0.35} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
+          <line x1={-sOff / 2 - r} y1={0} x2={sOff / 2 - r} y2={-sH} stroke={COLORS.PROJECTION} strokeWidth="1.5" />
+          <line x1={-sOff / 2 + r} y1={0} x2={sOff / 2 + r} y2={-sH} stroke={COLORS.PROJECTION} strokeWidth="1.5" />
+          <text x={0} y={32} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">3D Wireframe</text>
+        </g>
+      );
+    }
+
     if (view === DraftView.PATTERN) {
       const circWidth = 240;
       const sheetHeight = 110;
+      const maxVal = Math.max(...ordinates.map(o => o.value), 0.1);
       return (
         <g transform="translate(0, 50)">
-          <MetalSheet d={`M ${-circWidth/2} 0 L ${circWidth/2} 0 L ${circWidth/2} ${-sheetHeight} L ${-circWidth/2} ${-sheetHeight} Z`} />
-          <path 
+          <MetalSheet d={`M ${-circWidth / 2} 0 L ${circWidth / 2} 0 L ${circWidth / 2} ${-sheetHeight} L ${-circWidth / 2} ${-sheetHeight} Z`} />
+          <path
             d={ordinates.reduce((acc, o, i) => {
-              const x = (i / (ordinates.length - 1)) * circWidth - circWidth/2;
-              const y = -sheetHeight/2 + (o.value * scale * 4);
+              const x = (i / Math.max(ordinates.length - 1, 1)) * circWidth - circWidth / 2;
+              const y = -20 - (o.value / maxVal) * (sheetHeight * 0.65);
               return acc + (i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
-            }, "")} 
-            fill="none" stroke={COLORS.INTERSECT} strokeWidth="4" filter="url(#glow)"
+            }, "")}
+            fill="none" stroke={COLORS.INTERSECT} strokeWidth="3.5" filter="url(#glow)"
           />
+          <text x={0} y={24} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">Miter Cutback Pattern</text>
         </g>
       );
     }

@@ -1,19 +1,19 @@
-
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { MetalSheet, FabLine, ProjectionLine, DimensionLine } from '../DraftingPrimitives';
+import { MetalSheet, DimensionLine } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
-import { Ruler, ChevronDown, Thermometer, Box, Target, Layers, Settings2 } from 'lucide-react';
+import { ChevronDown, Thermometer, Box } from 'lucide-react';
 
 const COLORS = {
-  HEADER: "#475569",     
-  BRANCH_ARC: "#f97316", 
-  INTERSECT: "#f43f5e",  
-  PROJECTION: "#06b6d4", 
+  HEADER: "#475569",
+  BRANCH_ARC: "#f97316",
+  INTERSECT: "#f43f5e",
+  PROJECTION: "#06b6d4",
   TEXT_ORANGE: "#f97316",
   TEXT_CYAN: "#06b6d4",
+  DIM: "#94a3b8",
   AXIS: "rgba(255, 255, 255, 0.25)",
 };
 
@@ -21,112 +21,180 @@ export const ReducerModule: LayoutModule = {
   type: 'reducer',
   label: 'Eccentric / Concentric Reducer',
   procedure: DRAFTING_DATABASE['reducer'],
-  
+
   calculate: (params) => {
-    const d1 = params.mainDiameter || 10.75;
-    const d2 = params.branchDiameter || 6.625;
+    const rawD1 = params.mainDiameter || 8.625;
+    const rawD2 = params.branchDiameter && params.branchDiameter < rawD1 ? params.branchDiameter : Math.min(rawD1, 6.625);
+    const insul = params.insulationThickness ?? 1.5;
+    const d1 = rawD1 + insul * 2;
+    const d2 = rawD2 + insul * 2;
     const h = params.height || 12;
     const off = params.offset || 0;
-    const r1 = d1 / 2, r2 = d2 / 2, ordCount = params.ordinateCount || 24;
-    
-    let baseOrdinates = [];
+    const r1 = d1 / 2;
+    const r2 = d2 / 2;
+    const ordCount = params.ordinateCount || 24;
+
+    const baseOrdinates = [];
     for (let i = 0; i <= ordCount; i++) {
-      const phi = (i * 360 / ordCount) * Math.PI / 180;
+      const phi = ((i * 360) / ordCount) * (Math.PI / 180);
       const dx = (r2 * Math.cos(phi) + off) - (r1 * Math.cos(phi));
       const dy = (r2 * Math.sin(phi)) - (r1 * Math.sin(phi));
-      const trueLen = Math.sqrt(dx*dx + dy*dy + h*h);
-      baseOrdinates.push({ index: i, label: (i % (ordCount/2)).toString(), value: trueLen + (params.beadCrimpAllowance || 0.5), phi });
+      const trueLen = Math.sqrt(dx * dx + dy * dy + h * h);
+      baseOrdinates.push({
+        index: i,
+        label: `${i}`,
+        value: trueLen + (params.beadCrimpAllowance ?? 0.5),
+        phi
+      });
     }
 
     return {
       results: [
+        { label: 'Large Jacket OD', value: d1.toFixed(3), unit: 'in' },
+        { label: 'Small Jacket OD', value: d2.toFixed(3), unit: 'in' },
         { label: 'Max True Length', value: Math.max(...baseOrdinates.map(o => o.value)).toFixed(3), unit: 'in' },
-        { label: 'Stretchout', value: (Math.PI * d1 + (params.lap || 2)).toFixed(2), unit: 'in' }
+        { label: 'Stretchout', value: (Math.PI * d1 + (params.lap ?? 2)).toFixed(2), unit: 'in' }
       ],
       ordinates: baseOrdinates,
       validation: { isFeasible: d1 >= d2, metrics: [] }
     };
   },
 
-  Inputs: ({ params, setParams }) => (
-    <div className="space-y-3 pb-24 animate-in fade-in duration-500">
-      <div className="bg-slate-900/50 backdrop-blur-md rounded-[32px] p-5 border border-white/5 shadow-xl">
-        <div className="flex items-center gap-2 mb-4">
-          <Box className="w-3 h-3 text-indigo-400" />
-          <span className="text-[9px] font-black text-white uppercase tracking-widest">Interface Boundary</span>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Large NPS</label>
-            <div className="relative">
-              <select 
-                value={PIPE_SIZES.find(s => Math.abs(s.ips - (params.mainDiameter - (params.insulationThickness||0)*2)) < 0.1)?.nominal || "Custom"} 
-                onChange={e => {
-                  const size = PIPE_SIZES.find(s => s.nominal === e.target.value); 
-                  if(size) setParams({...params, mainDiameter: size.ips + (params.insulationThickness||1.5)*2});
-                }} 
-                className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none appearance-none focus:border-indigo-500"
-              >
-                {PIPE_SIZES.filter(s => s.ips > 0).map(s => <option key={s.nominal} value={s.nominal}>{s.nominal}" NPS</option>)}
-              </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-500 pointer-events-none" />
-            </div>
-          </div>
-          <div className="space-y-1">
-            <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Small NPS</label>
-            <div className="relative">
-              <select 
-                value={PIPE_SIZES.find(s => Math.abs(s.ips - (params.branchDiameter - (params.insulationThickness||0)*2)) < 0.1)?.nominal || "Custom"} 
-                onChange={e => {
-                  const size = PIPE_SIZES.find(s => s.nominal === e.target.value); 
-                  if(size) setParams({...params, branchDiameter: size.ips + (params.insulationThickness||1.5)*2});
-                }} 
-                className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none appearance-none focus:border-orange-500"
-              >
-                {PIPE_SIZES.filter(s => s.ips > 0).map(s => <option key={s.nominal} value={s.nominal}>{s.nominal}" NPS</option>)}
-              </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-500 pointer-events-none" />
-            </div>
-          </div>
-        </div>
-      </div>
+  Inputs: ({ params, setParams, pipeSpecs }) => {
+    const rawD1 = params.mainDiameter || pipeSpecs.od || 8.625;
+    const rawD2 = params.branchDiameter || 4.5;
 
-      <div className="bg-slate-900/50 backdrop-blur-md rounded-[32px] p-5 border border-white/5 shadow-xl">
-        <div className="flex items-center gap-2 mb-4">
-          <Thermometer className="w-3 h-3 text-cyan-400" />
-          <span className="text-[9px] font-black text-white uppercase tracking-widest">Dimension Settings</span>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Height (in)</label>
-            <input type="number" value={params.height} onChange={e => setParams({...params, height: parseFloat(e.target.value)})} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
+    return (
+      <div className="space-y-3 pb-24 animate-in fade-in duration-500">
+        <div className="bg-slate-900/50 backdrop-blur-md rounded-[32px] p-5 border border-white/5 shadow-xl">
+          <div className="flex items-center gap-2 mb-4">
+            <Box className="w-3 h-3 text-indigo-400" />
+            <span className="text-[9px] font-black text-white uppercase tracking-widest">Interface Boundary</span>
           </div>
-          <div className="space-y-1">
-            <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Offset (X)</label>
-            <input type="number" value={params.offset} onChange={e => setParams({...params, offset: parseFloat(e.target.value)})} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Large NPS</label>
+              <div className="relative">
+                <select
+                  value={PIPE_SIZES.find(s => Math.abs(s.ips - rawD1) < 0.05)?.nominal || "8"}
+                  onChange={e => {
+                    const size = PIPE_SIZES.find(s => s.nominal === e.target.value);
+                    if (size) setParams({ ...params, mainDiameter: size.ips });
+                  }}
+                  className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none appearance-none focus:border-indigo-500"
+                >
+                  {PIPE_SIZES.filter(s => s.ips > 0).map(s => <option key={s.nominal} value={s.nominal}>{s.nominal}" NPS</option>)}
+                </select>
+                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-500 pointer-events-none" />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Small NPS</label>
+              <div className="relative">
+                <select
+                  value={PIPE_SIZES.find(s => Math.abs(s.ips - rawD2) < 0.05)?.nominal || "4"}
+                  onChange={e => {
+                    const size = PIPE_SIZES.find(s => s.nominal === e.target.value);
+                    if (size) setParams({ ...params, branchDiameter: size.ips });
+                  }}
+                  className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none appearance-none focus:border-orange-500"
+                >
+                  {PIPE_SIZES.filter(s => s.ips > 0).map(s => <option key={s.nominal} value={s.nominal}>{s.nominal}" NPS</option>)}
+                </select>
+                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-500 pointer-events-none" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-slate-900/50 backdrop-blur-md rounded-[32px] p-5 border border-white/5 shadow-xl">
+          <div className="flex items-center gap-2 mb-4">
+            <Thermometer className="w-3 h-3 text-cyan-400" />
+            <span className="text-[9px] font-black text-white uppercase tracking-widest">Dimension Settings</span>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div className="space-y-1">
+              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Height (in)</label>
+              <input type="number" value={params.height ?? 12} onChange={e => setParams({ ...params, height: parseFloat(e.target.value) || 0 })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Offset (X)</label>
+              <input type="number" value={params.offset ?? 0} onChange={e => setParams({ ...params, offset: parseFloat(e.target.value) || 0 })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Insul (in)</label>
+              <input type="number" step="0.5" value={params.insulationThickness ?? 1.5} onChange={e => setParams({ ...params, insulationThickness: parseFloat(e.target.value) || 0 })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
+            </div>
           </div>
         </div>
       </div>
-    </div>
-  ),
+    );
+  },
 
   Renderer: ({ view, params, ordinates }) => {
-    const d1 = params.mainDiameter || 10, h = params.height || 12;
-    const scale = 110 / Math.max(d1, h, 15);
+    const insul = params.insulationThickness ?? 1.5;
+    const d1 = (params.mainDiameter || 8.625) + insul * 2;
+    const d2 = (params.branchDiameter || 4.5) + insul * 2;
+    const h = params.height || 12;
+    const off = params.offset || 0;
+    const scale = 100 / Math.max(d1, h, 14);
+    const r1 = (d1 / 2) * scale;
+    const r2 = (d2 / 2) * scale;
+    const sh = h * scale;
+    const sOff = off * scale;
+
+    if (view === DraftView.ELEVATION) {
+      return (
+        <g transform="translate(0, 40)">
+          <line x1={-r1 - 20} y1={0} x2={r1 + 20} y2={0} stroke={COLORS.AXIS} strokeWidth="0.8" strokeDasharray="5 5" />
+          <MetalSheet d={`M ${-r1} 0 L ${r1} 0 L ${sOff + r2} ${-sh} L ${sOff - r2} ${-sh} Z`} />
+          <DimensionLine x1={-r1} y1={16} x2={r1} y2={16} label={`D1: ${d1.toFixed(2)}"`} />
+          <DimensionLine x1={sOff - r2} y1={-sh - 14} x2={sOff + r2} y2={-sh - 14} label={`D2: ${d2.toFixed(2)}"`} />
+          <text x={0} y={40} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Reducer Elevation</text>
+        </g>
+      );
+    }
+
+    if (view === DraftView.PROFILE) {
+      return (
+        <g transform="translate(0, 0)">
+          <circle cx={0} cy={0} r={r1} fill="none" stroke={COLORS.HEADER} strokeWidth="2" />
+          <circle cx={sOff} cy={0} r={r2} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" strokeDasharray="4 2" />
+          <line x1={-r1 - 15} y1={0} x2={r1 + 15} y2={0} stroke={COLORS.AXIS} strokeWidth="0.8" />
+          <line x1={0} y1={-r1 - 15} x2={0} y2={r1 + 15} stroke={COLORS.AXIS} strokeWidth="0.8" />
+          <text x={0} y={r1 + 24} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Top Plan View</text>
+        </g>
+      );
+    }
+
+    if (view === DraftView.GHOST) {
+      return (
+        <g transform="translate(0, 35)">
+          <ellipse cx={0} cy={0} rx={r1} ry={r1 * 0.32} fill="none" stroke={COLORS.HEADER} strokeWidth="2" />
+          <ellipse cx={sOff} cy={-sh} rx={r2} ry={r2 * 0.32} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
+          <line x1={-r1} y1={0} x2={sOff - r2} y2={-sh} stroke={COLORS.PROJECTION} strokeWidth="1.5" />
+          <line x1={r1} y1={0} x2={sOff + r2} y2={-sh} stroke={COLORS.PROJECTION} strokeWidth="1.5" />
+          <text x={0} y={32} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">3D Wireframe</text>
+        </g>
+      );
+    }
+
     if (view === DraftView.PATTERN) {
       const circWidth = 240;
       const sheetHeight = 110;
+      const maxVal = Math.max(...ordinates.map(o => o.value), 1);
       return (
         <g transform="translate(0, 50)">
-          <MetalSheet d={`M ${-circWidth/2} 0 L ${circWidth/2} 0 L ${circWidth/2} ${-sheetHeight} L ${-circWidth/2} ${-sheetHeight} Z`} />
-          <path 
+          <MetalSheet d={`M ${-circWidth / 2} 0 L ${circWidth / 2} 0 L ${circWidth / 2} ${-sheetHeight} L ${-circWidth / 2} ${-sheetHeight} Z`} />
+          <path
             d={ordinates.reduce((acc, o, i) => {
-              const x = (i / (ordinates.length - 1)) * circWidth - circWidth/2;
-              const y = -sheetHeight + (o.value * scale * 1.5);
+              const x = (i / Math.max(ordinates.length - 1, 1)) * circWidth - circWidth / 2;
+              const y = -(o.value / maxVal) * (sheetHeight * 0.85);
               return acc + (i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
-            }, "")} 
-            fill="none" stroke={COLORS.INTERSECT} strokeWidth="4" filter="url(#glow)"
+            }, "")}
+            fill="none" stroke={COLORS.INTERSECT} strokeWidth="3.5" filter="url(#glow)"
           />
+          <text x={0} y={24} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">Reducer Pattern</text>
         </g>
       );
     }
