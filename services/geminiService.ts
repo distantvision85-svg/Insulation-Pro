@@ -1,4 +1,4 @@
-const AI_PROXY_BASE = "https://gun-smith-studio-659234514529.us-west1.run.app";
+const AI_PROXY_BASE = "https://apps-backend-659234514529.us-west1.run.app";
 const AI_PROXY_URL = `${AI_PROXY_BASE}/api/ai/generate`;
 const AI_HEALTH_URL = `${AI_PROXY_BASE}/api/health`;
 const AUTH_STORAGE_KEY = "insulation_pro_proxy_auth";
