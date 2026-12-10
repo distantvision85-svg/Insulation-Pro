@@ -1,0 +1,7 @@
+{
+  "name": "Insulation Pro",
+  "description": "Professional field utility for heat and frost insulation mechanics. Draft fittings, calculate take-offs, and manage industrial projects.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

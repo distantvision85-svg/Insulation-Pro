@@ -1,0 +1,447 @@
+
+import React from 'react';
+import { LayoutModule } from '../LayoutModuleInterface';
+import { DraftView } from '../../../types';
+import { MetalSheet, FabLine, ProjectionLine, DimensionLine, CenterPunch } from '../DraftingPrimitives';
+import { DRAFTING_DATABASE } from '../DraftingDatabase';
+import { PIPE_SIZES } from '../../../constants';
+import { Box, ChevronDown, Ruler, Layers, Activity } from 'lucide-react';
+
+const COLORS = {
+  HEADER: "#475569",     
+  BRANCH_ARC: "#f97316", 
+  INTERSECT: "#3b82f6",  // Blue projection lines
+  PROJECTION: "#06b6d4", 
+  TEXT_ORANGE: "#f97316",
+  TEXT_CYAN: "#06b6d4",
+  AXIS: "rgba(255, 255, 255, 0.25)",
+  DIM: "#94a3b8",
+  SHEET: "rgba(255, 255, 255, 0.05)"
+};
+
+const PI_FIELD = 3.14159;
+
+export const UnifiedTeeModule: LayoutModule = {
+  type: 'tee',
+  label: 'Universal Saddle Tee',
+  procedure: DRAFTING_DATABASE['tee'],
+  
+  calculate: (params) => {
+    const mainOD = params.mainDiameter || 6.625;
+    const branchOD = params.branchDiameter || 4.5;
+    const insul = params.insulationThickness || 1.5;
+    const lap = params.lap || 2.0;
+    const ordCount = params.ordinateCount || 12; 
+
+    const fBranchOD = branchOD + (2 * insul);
+    const fHeaderOD = mainOD + (2 * insul);
+
+    const circumference = fBranchOD * PI_FIELD;
+    const mainR = fHeaderOD / 2;
+    const branchR = fBranchOD / 2;
+    
+    const safeBranchR = Math.min(branchR, mainR - 0.001);
+
+    let finalOrdinates = [];
+    for (let i = 0; i <= ordCount; i++) {
+      const phiRad = (i * 360 / ordCount) * Math.PI / 180;
+      const x = safeBranchR * Math.sin(phiRad); 
+      const ySurface = Math.sqrt(Math.max(0, mainR * mainR - x * x));
+      const h = mainR - ySurface;
+      
+      finalOrdinates.push({ 
+        index: i, 
+        label: i.toString(), 
+        value: h, 
+        phi: phiRad,
+        chordValue: (branchR * 2 * Math.sin(Math.PI / ordCount))
+      });
+    }
+
+    return { 
+      results: [
+        { label: 'Total Stretchout', value: (circumference + lap).toFixed(3), unit: 'in' },
+        { label: 'Insulated Branch OD', value: fBranchOD.toFixed(3), unit: 'in' },
+        { label: 'Insulated Header OD', value: fHeaderOD.toFixed(3), unit: 'in' },
+        { label: 'Max Saddle Depth', value: Math.max(...finalOrdinates.map(o => o.value)).toFixed(3), unit: 'in' }
+      ], 
+      ordinates: finalOrdinates,
+      validation: { isFeasible: fBranchOD <= fHeaderOD, metrics: [] }
+    };
+  },
+
+  Inputs: ({ params, setParams, pipeSpecs, onPipeSpecsChange }) => (
+    <div className="space-y-4 pb-24 animate-in fade-in duration-500">
+      <div className="bg-slate-900/80 backdrop-blur-md rounded-[32px] p-6 border border-white/5 shadow-2xl space-y-5">
+        <div className="flex items-center justify-between px-1">
+          <div className="flex items-center gap-2">
+            <Box className="w-4 h-4 text-indigo-400" />
+            <span className="text-[10px] font-black text-white uppercase tracking-widest">Pipe Dimensions</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Header (Main)</label>
+            <div className="relative">
+              <select 
+                value={PIPE_SIZES.find(s => Math.abs(s.ips - (params.mainDiameter || pipeSpecs.od)) < 0.01)?.nominal || "Custom"} 
+                onChange={e => {
+                  const size = PIPE_SIZES.find(s => s.nominal === e.target.value); 
+                  if(size) setParams({...params, mainDiameter: size.ips});
+                }} 
+                className="w-full h-12 bg-slate-800 rounded-2xl px-4 text-xs font-black text-white border border-white/5 outline-none appearance-none focus:border-indigo-500 transition-colors"
+              >
+                {PIPE_SIZES.filter(s => s.ips > 0).map(s => <option key={s.nominal} value={s.nominal}>{s.nominal}" NPS</option>)}
+              </select>
+              <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Branch (Tap)</label>
+            <div className="relative">
+              <select 
+                value={PIPE_SIZES.find(s => Math.abs(s.ips - (params.branchDiameter || pipeSpecs.od)) < 0.01)?.nominal || "Custom"} 
+                onChange={e => {
+                  const size = PIPE_SIZES.find(s => s.nominal === e.target.value); 
+                  if(size) setParams({...params, branchDiameter: size.ips});
+                }} 
+                className="w-full h-12 bg-slate-800 rounded-2xl px-4 text-xs font-black text-white border border-white/5 outline-none appearance-none focus:border-orange-500 transition-colors"
+              >
+                {PIPE_SIZES.filter(s => s.ips > 0).map(s => <option key={s.nominal} value={s.nominal}>{s.nominal}" NPS</option>)}
+              </select>
+              <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
+            </div>
+          </div>
+        </div>
+
+        <div className="p-4 bg-white/5 rounded-2xl border border-white/5 grid grid-cols-3 gap-4">
+            <div className="space-y-1">
+              <label className="text-[7px] font-black text-slate-400 uppercase">Insulation</label>
+              <input 
+                type="number" 
+                step="0.5"
+                value={params.insulationThickness || 1.5} 
+                onChange={e => setParams({...params, insulationThickness: parseFloat(e.target.value)})}
+                className="w-full bg-transparent text-center font-black text-white border-b border-white/20 pb-1 outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[7px] font-black text-slate-400 uppercase">Lap Size</label>
+              <input 
+                type="number" 
+                step="0.5"
+                value={params.lap || 2.0} 
+                onChange={e => setParams({...params, lap: parseFloat(e.target.value)})}
+                className="w-full bg-transparent text-center font-black text-white border-b border-white/20 pb-1 outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[7px] font-black text-slate-400 uppercase">Ordinates</label>
+              <select 
+                value={params.ordinateCount || 12} 
+                onChange={e => setParams({...params, ordinateCount: parseInt(e.target.value)})} 
+                className="w-full bg-slate-800 rounded-lg text-[10px] font-black text-white border-none outline-none"
+              >
+                <option value={12}>12 Pt</option>
+                <option value={16}>16 Pt</option>
+                <option value={24}>24 Pt</option>
+                <option value={32}>32 Pt</option>
+              </select>
+            </div>
+        </div>
+      </div>
+    </div>
+  ),
+
+  Renderer: ({ view, params, results, ordinates }) => {
+    const mainOD = params.mainDiameter || 6.625;
+    const branchOD = params.branchDiameter || 4.5;
+    const insul = params.insulationThickness || 1.5;
+    
+    const fBranchOD = branchOD + (2 * insul);
+    const fHeaderOD = mainOD + (2 * insul);
+    
+    const scale = 120 / Math.max(fHeaderOD, fBranchOD * 1.5, 12);
+    const rM = (fHeaderOD / 2) * scale;
+    const rB = (fBranchOD / 2) * scale;
+
+    const ordCount = params.ordinateCount || 12;
+    const quarter = ordCount / 4;
+
+    if (view === DraftView.PROFILE) {
+      const topArcY = -rM - 40; 
+      
+      return (
+        <g transform="translate(0, 30)">
+          <path d={`M ${-rM} 0 A ${rM} ${rM} 0 0 1 ${rM} 0`} fill="none" stroke={COLORS.HEADER} strokeWidth="2.5" />
+          <line x1={0} y1={-rM - 20} x2={0} y2={10} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="10 5" />
+          <line x1={-rM - 20} y1={0} x2={rM + 20} y2={0} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="10 5" />
+
+          <path d={`M ${-rB} ${topArcY} A ${rB} ${rB} 0 0 1 ${rB} ${topArcY}`} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="1" strokeDasharray="4 2" />
+          
+          {ordinates.slice(0, quarter + 1).map((o, i) => {
+            const x = rB * Math.sin(o.phi); 
+            const yIntersect = -Math.sqrt(Math.max(0, rM * rM - x * x));
+            // Profile: #1 is Top, #4 is Side
+            const label = i + 1;
+            
+            return (
+              <g key={o.index}>
+                <line x1={x} y1={topArcY} x2={x} y2={yIntersect} stroke={COLORS.INTERSECT} strokeWidth="0.8" strokeDasharray="3 2" />
+                <circle cx={x} cy={yIntersect} r="2" fill={COLORS.HEADER} stroke={COLORS.INTERSECT} />
+                <text x={x} y={topArcY - 8} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black">{label}</text>
+              </g>
+            );
+          })}
+          
+          <text x="0" y={30} textAnchor="middle" fontSize="10" fill={COLORS.HEADER} fontWeight="black" className="uppercase tracking-[0.2em]">Profile View</text>
+        </g>
+      );
+    }
+
+    if (view === DraftView.ELEVATION) {
+      const headerCenterY = 40;
+      const planCenterY = -rM - 80; 
+      const headerRightX = Math.max(rB * 2.2, rM * 2.5);
+
+      return (
+        <g transform="translate(0, 0)">
+           {/* --- Top Plan View (Resectioned for 1-2-3-4-3-2-1) --- */}
+           <g transform={`translate(0, ${planCenterY})`}>
+              <path d={`M ${-rB} 0 A ${rB} ${rB} 0 0 1 ${rB} 0`} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
+              <line x1={-rB - 15} y1={0} x2={rB + 15} y2={0} stroke={COLORS.AXIS} strokeWidth="1" />
+              
+              {ordinates.slice(0, quarter + 1).map((o, i) => {
+                 const xRight = rB * Math.sin(o.phi); 
+                 const xLeft = -xRight;
+                 const yTop = -rB * Math.cos(o.phi);
+                 
+                 // Sequence: 1-2-3-4-3-2-1 from Left to Right
+                 const label = (quarter + 1) - i;
+                 
+                 return (
+                   <React.Fragment key={`plan-radial-${o.index}`}>
+                      <line x1={0} y1={0} x2={xRight} y2={yTop} stroke={COLORS.BRANCH_ARC} strokeWidth="0.5" strokeDasharray="2 1" />
+                      
+                      <g>
+                        <text 
+                          x={xRight * 1.3} 
+                          y={yTop * 1.3 - 5} 
+                          textAnchor="middle" 
+                          fontSize="9" 
+                          fill={COLORS.TEXT_ORANGE} 
+                          fontWeight="black"
+                        >
+                          {label}
+                        </text>
+                        <circle cx={xRight} cy={yTop} r="1.5" fill={COLORS.TEXT_ORANGE} />
+                      </g>
+                      
+                      {xRight > 0.1 && (
+                        <g>
+                          <line x1={0} y1={0} x2={xLeft} y2={yTop} stroke={COLORS.BRANCH_ARC} strokeWidth="0.5" strokeDasharray="2 1" />
+                          <text 
+                            x={xLeft * 1.3} 
+                            y={yTop * 1.3 - 5} 
+                            textAnchor="middle" 
+                            fontSize="9" 
+                            fill={COLORS.TEXT_ORANGE} 
+                            fontWeight="black"
+                          >
+                            {label}
+                          </text>
+                          <circle cx={xLeft} cy={yTop} r="1.5" fill={COLORS.TEXT_ORANGE} />
+                        </g>
+                      )}
+                   </React.Fragment>
+                 );
+              })}
+           </g>
+
+           {/* --- Elevation Main View --- */}
+           <g transform={`translate(0, ${headerCenterY})`}>
+              <line x1={-headerRightX} y1={-rM} x2={headerRightX} y2={-rM} stroke={COLORS.HEADER} strokeWidth="2" />
+              <line x1={-headerRightX} y1={rM} x2={headerRightX} y2={rM} stroke={COLORS.HEADER} strokeWidth="2" />
+              <line x1={-headerRightX} y1={-rM} x2={-headerRightX} y2={rM} stroke={COLORS.HEADER} strokeWidth="2" />
+              
+              {/* Header Profile Arc on right, segmented with labels 1-4 */}
+              <path d={`M ${headerRightX} ${-rM} A ${rM} ${rM} 0 0 1 ${headerRightX} ${rM}`} fill="none" stroke={COLORS.HEADER} strokeWidth="2" />
+              {Array.from({ length: quarter + 1 }).map((_, i) => {
+                const stepPhi = (i * 90 / quarter) * Math.PI / 180;
+                // #1 is Top (y=-rM, label 1)
+                // #4 is Midline (y=0, label 4)
+                const segX = headerRightX + rM * Math.sin(stepPhi);
+                const segY = -rM * Math.cos(stepPhi);
+                
+                // Find corresponding Branch x-position for this label
+                // Label 1 (i=0) -> x = rB
+                // Label 4 (i=quarter) -> x = 0
+                const xCorresponding = rB * Math.sin((quarter - i) * (90/quarter) * Math.PI / 180);
+
+                return (
+                  <g key={`header-seg-${i}`}>
+                    {/* Radial lines for header profile */}
+                    <line x1={headerRightX} y1={0} x2={segX} y2={segY} stroke={COLORS.HEADER} strokeWidth="0.5" strokeDasharray="3 2" />
+                    
+                    {/* JOIN HEADER AND BRANCH ORDINATES */}
+                    {/* Horizontal projection specifically to the branch vertical line */}
+                    <line x1={segX} y1={segY} x2={xCorresponding} y2={segY} stroke={COLORS.INTERSECT} strokeWidth="0.8" strokeDasharray="4 2" />
+                    <line x1={segX} y1={segY} x2={-xCorresponding} y2={segY} stroke={COLORS.INTERSECT} strokeWidth="0.8" strokeDasharray="4 2" />
+
+                    {/* Extended horizontal lines across the rest of the header for symmetry/reference */}
+                    <line x1={-headerRightX} y1={segY} x2={-xCorresponding} y2={segY} stroke={COLORS.AXIS} strokeWidth="0.5" strokeDasharray="4 4" />
+
+                    {/* Labels 1-4 on the header arc */}
+                    <circle cx={segX} cy={segY} r="2" fill={COLORS.HEADER} stroke={COLORS.TEXT_ORANGE} strokeWidth="1" />
+                    <text 
+                      x={segX + (i === 0 ? 0 : 8)} 
+                      y={segY + (i === 0 ? -10 : 3)} 
+                      textAnchor={i === 0 ? "middle" : "start"} 
+                      fontSize="10" 
+                      fill={COLORS.TEXT_ORANGE} 
+                      fontWeight="black"
+                    >
+                      {i + 1}
+                    </text>
+                  </g>
+                );
+              })}
+
+              <line x1={headerRightX} y1={-rM} x2={headerRightX} y2={rM} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="4 2" />
+              <line x1={-headerRightX - 20} y1={0} x2={headerRightX + rM + 25} y2={0} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="10 5" />
+
+              {/* Branch Pipe Outer Lines */}
+              <line x1={-rB} y1={planCenterY - headerCenterY} x2={-rB} y2={-rM} stroke={COLORS.HEADER} strokeWidth="2" />
+              <line x1={rB} y1={planCenterY - headerCenterY} x2={rB} y2={-rM} stroke={COLORS.HEADER} strokeWidth="2" />
+
+              {/* Vertical Projected Ordinates joining Plan and Elevation views */}
+              {ordinates.slice(0, quarter + 1).map((o, i) => {
+                 const x = rB * Math.sin(o.phi); 
+                 const ySaddle = -rM + o.value;
+                 const yPlanPoint = planCenterY - headerCenterY - (rB * Math.cos(o.phi));
+                 const label = (quarter + 1) - i;
+
+                 return (
+                    <g key={`proj-extended-${o.index}`}>
+                       {/* Vertical line from Plan Arc point down to Saddle point */}
+                       <line x1={x} y1={yPlanPoint} x2={x} y2={ySaddle} stroke={COLORS.PROJECTION} strokeWidth="0.8" strokeDasharray="4 2" />
+                       <circle cx={x} cy={ySaddle} r="2.5" fill={COLORS.HEADER} stroke={COLORS.PROJECTION} strokeWidth="1.5" />
+                       <text x={x + 4} y={ySaddle - 4} fontSize="7" fill={COLORS.TEXT_CYAN} fontWeight="bold">{label}</text>
+                       
+                       {x > 0.1 && (
+                         <>
+                           <line x1={-x} y1={yPlanPoint} x2={-x} y2={ySaddle} stroke={COLORS.PROJECTION} strokeWidth="0.8" strokeDasharray="4 2" />
+                           <circle cx={-x} cy={ySaddle} r="2.5" fill={COLORS.HEADER} stroke={COLORS.PROJECTION} strokeWidth="1.5" />
+                           <text x={-x - 8} y={ySaddle - 4} fontSize="7" fill={COLORS.TEXT_CYAN} fontWeight="bold">{label}</text>
+                         </>
+                       )}
+                    </g>
+                 );
+              })}
+
+              {/* Saddle Intersection Curve */}
+              <path 
+                d={
+                  (() => {
+                    let path = "";
+                    for(let i=quarter; i>=0; i--) {
+                        const x = -rB * Math.sin(ordinates[i].phi);
+                        const y = -rM + ordinates[i].value;
+                        path += (path === "" ? `M ${x} ${y}` : ` L ${x} ${y}`);
+                    }
+                    for(let i=1; i<=quarter; i++) {
+                        const x = rB * Math.sin(ordinates[i].phi);
+                        const y = -rM + ordinates[i].value;
+                        path += ` L ${x} ${y}`;
+                    }
+                    return path;
+                  })()
+                }
+                fill="none" stroke={COLORS.TEXT_ORANGE} strokeWidth="3"
+              />
+              <text x={0} y={rM + 25} textAnchor="middle" fontSize="10" fill={COLORS.HEADER} fontWeight="black" className="uppercase tracking-[0.2em]">Elevation View</text>
+           </g>
+        </g>
+      );
+    }
+
+    if (view === DraftView.PATTERN) {
+      const circWidth = 260; 
+      const maxH = Math.max(...ordinates.map(o => o.value)) || 1;
+      const plotScale = 80 / (maxH || 1); 
+      const boxTop = -60;
+      const boxBottom = 60;
+      
+      const fullStretchout = parseFloat(results.find(r => r.label === 'Total Stretchout')?.value || "10");
+      const lapVal = params.lap || 2.0;
+      
+      const effectiveCirc = fullStretchout - lapVal;
+      const pxPerInch = circWidth / fullStretchout;
+      const circPx = effectiveCirc * pxPerInch;
+      const lapPx = lapVal * pxPerInch;
+
+      return (
+        <g transform="translate(0, 20)">
+          <rect x={-circWidth/2} y={boxTop} width={circWidth} height={120} fill={COLORS.SHEET} stroke={COLORS.HEADER} strokeWidth="1.5" />
+          <rect 
+             x={circWidth/2 - lapPx} 
+             y={boxTop} 
+             width={lapPx} 
+             height={120} 
+             fill="url(#gridPattern)" 
+             opacity="0.3"
+          />
+          <line x1={circWidth/2 - lapPx} y1={boxTop} x2={circWidth/2 - lapPx} y2={boxBottom} stroke={COLORS.HEADER} strokeWidth="1" strokeDasharray="4 2" />
+
+          {ordinates.map((o, i) => {
+            const x = (i / (ordinates.length - 1)) * circPx - circWidth/2;
+            const y = boxBottom - (o.value * plotScale);
+            
+            const cycle = i % ordCount;
+            let displayLabel;
+            if (cycle <= quarter) displayLabel = (quarter + 1) - cycle;
+            else if (cycle <= quarter * 2) displayLabel = cycle - quarter + 1;
+            else if (cycle <= quarter * 3) displayLabel = (quarter * 3 + 1) - cycle;
+            else displayLabel = cycle - (quarter * 3) + 1;
+
+            return (
+               <g key={i}>
+                 <line x1={x} y1={boxTop} x2={x} y2={boxBottom} stroke={COLORS.PROJECTION} strokeWidth="0.5" opacity={0.3} />
+                 <text x={x} y={boxTop - 10} textAnchor="middle" fontSize="8" fill={COLORS.TEXT_ORANGE} fontWeight="bold">{displayLabel}</text>
+                 <circle cx={x} cy={y} r="2" fill={COLORS.TEXT_ORANGE} />
+               </g>
+            );
+          })}
+
+          <path 
+            d={ordinates.reduce((acc, o, i) => {
+              const x = (i / (ordinates.length - 1)) * circPx - circWidth/2;
+              const y = boxBottom - (o.value * plotScale);
+              return acc + (i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
+            }, "")} 
+            fill="none" stroke={COLORS.TEXT_ORANGE} strokeWidth="3" filter="url(#glow)"
+          />
+
+          <text x={-circWidth/2 + 20} y={boxBottom + 20} fontSize="8" fill={COLORS.DIM} fontWeight="bold">STRETCHOUT: {fullStretchout}"</text>
+        </g>
+      );
+    }
+
+    if (view === DraftView.GHOST) {
+       const isoScale = 0.6;
+       return (
+         <g transform="translate(0, 20)">
+            <ellipse cx="0" cy="0" rx={rM} ry={rM * isoScale} fill="none" stroke={COLORS.HEADER} strokeWidth="1.5" />
+            <ellipse cx="0" cy="-60" rx={rB} ry={rB * isoScale} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
+            
+            <line x1={-rB} y1="-60" x2={-rB} y2={-10} stroke={COLORS.HEADER} strokeWidth="1" strokeDasharray="4 2" />
+            <line x1={rB} y1="-60" x2={rB} y2={-10} stroke={COLORS.HEADER} strokeWidth="1" strokeDasharray="4 2" />
+            <text x="0" y="40" textAnchor="middle" fontSize="10" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Wireframe Model</text>
+         </g>
+       );
+    }
+
+    return null;
+  }
+};

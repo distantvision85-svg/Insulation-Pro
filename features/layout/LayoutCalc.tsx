@@ -1,0 +1,558 @@
+
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { SubTab, DraftView, LayoutParams, Project, SavedItem, GlobalPipeSpecs, AppSettings, Ordinate } from '../../types';
+import SubTabNav from '../../components/SubTabNav';
+import { ICONS, PIPE_SIZES } from '../../constants';
+import { loadLayoutModule } from './modules/registry';
+import { LayoutModule } from './LayoutModuleInterface';
+import { DraftingDefs } from './DraftingPrimitives';
+import { reviewLayoutGeometry } from '../../services/geminiService';
+import { 
+  Maximize2, 
+  Save, 
+  ChevronDown, 
+  RefreshCw, 
+  Hash,
+  PenTool,
+  CheckCircle,
+  Settings2,
+  Compass,
+  Ruler,
+  Layers,
+  BookOpen,
+  Printer,
+  MousePointer2,
+  Settings,
+  X,
+  Plus,
+  Minus,
+  Eye,
+  Box,
+  Layout,
+  Activity,
+  Sparkles,
+  ShieldCheck,
+  Zap,
+  AlertTriangle,
+  Move
+} from 'lucide-react';
+
+interface LayoutCalcProps {
+  projects?: Project[];
+  onSave?: (projectId: string, item: Omit<SavedItem, 'id' | 'timestamp'>) => void;
+  initialParams?: LayoutParams;
+  pipeSpecs: GlobalPipeSpecs;
+  onPipeSpecsChange: (specs: Partial<GlobalPipeSpecs>) => void;
+  settings: AppSettings;
+}
+
+const STORAGE_KEY_PREFIX = 'insul_pro_layout_v4_';
+
+const FACTORY_DEFAULTS: Record<string, any> = {
+  'tee': { lap: 2, angle: 90, startNumber: 1, ordinateCount: 12, branchDiameter: 0, mainDiameter: 0 },
+  'bullhead-tee': { lap: 2, angle: 90, startNumber: 1, ordinateCount: 24 },
+  'gored-elbow': { radiusType: 'LR', numPieces: 4, angle: 90, lap: 2, startNumber: 7, ordinateCount: 24 },
+  'cone': { beadCrimpAllowance: 0.5 },
+  'reducer': { height: 12, offset: 0, ordinateCount: 24 },
+  'offset': { offset: 6, height: 12, ordinateCount: 24 },
+  'square-to-round': { sideLength: 10, sideWidth: 10, height: 12, offset: 0, ordinateCount: 24 },
+};
+
+const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], onSave, initialParams, pipeSpecs, onPipeSpecsChange, settings }) => {
+  const [activeSubTab, setActiveSubTab] = useState<SubTab>(SubTab.INPUT);
+  const [draftView, setDraftView] = useState<DraftView>(DraftView.ELEVATION);
+  const [showSaveDialog, setShowSaveDialog] = useState(false);
+  const [itemName, setItemName] = useState('');
+  const [selectedProjectId, setSelectedProjectId] = useState(projects[0]?.id || '');
+  const [activeModule, setActiveModule] = useState<LayoutModule | null>(null);
+
+  // Viewport State
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStartRef = useRef({ x: 0, y: 0, panX: 0, panY: 0 });
+
+  const [isImmersive, setIsImmersive] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [markedOrdinates, setMarkedOrdinates] = useState<Set<number>>(new Set());
+
+  // AI Auditor State
+  const [isAuditing, setIsAuditing] = useState(false);
+  const [auditReport, setAuditReport] = useState<any>(null);
+
+  const [params, setParams] = useState<LayoutParams>(() => {
+    if (initialParams) return initialParams;
+    const lastType = localStorage.getItem('insul_pro_last_type') || 'tee';
+    const savedWorking = localStorage.getItem(STORAGE_KEY_PREFIX + lastType);
+    if (savedWorking) return JSON.parse(savedWorking);
+    return { ...FACTORY_DEFAULTS[lastType], type: lastType };
+  });
+
+  useEffect(() => {
+    localStorage.setItem('insul_pro_last_type', params.type);
+    localStorage.setItem(STORAGE_KEY_PREFIX + params.type, JSON.stringify(params));
+  }, [params]);
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchModule = async () => {
+      try {
+        const mod = await loadLayoutModule(params.type);
+        if (isMounted) setActiveModule(mod);
+      } catch (error) { console.error(error); }
+    };
+    fetchModule();
+    return () => { isMounted = false; };
+  }, [params.type]);
+
+  const fullParams = useMemo(() => {
+    const thickness = pipeSpecs.thickness;
+    return {
+      ...params,
+      nominal: params.nominal || pipeSpecs.nominal,
+      material: params.material || pipeSpecs.material,
+      thickness: params.thickness || thickness,
+      // Use raw pipe OD for defaults (Layout Modules add insulation themselves)
+      mainDiameter: params.mainDiameter || pipeSpecs.od,
+      branchDiameter: params.branchDiameter || pipeSpecs.od
+    };
+  }, [params, pipeSpecs]);
+
+  const { results, ordinates, validation } = useMemo(() => {
+    if (!activeModule) return { results: [], ordinates: [], validation: { isFeasible: true, metrics: [] } };
+    return activeModule.calculate(fullParams);
+  }, [activeModule, fullParams]);
+
+  const runAudit = async () => {
+    setIsAuditing(true);
+    setAuditReport(null);
+    try {
+      const report = await reviewLayoutGeometry(
+        params.type,
+        JSON.stringify(fullParams),
+        JSON.stringify(results)
+      );
+      setAuditReport(report);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsAuditing(false);
+    }
+  };
+
+  const toggleMark = (idx: number) => {
+    const next = new Set(markedOrdinates);
+    if (next.has(idx)) next.delete(idx);
+    else next.add(idx);
+    setMarkedOrdinates(next);
+  };
+
+  // Dragging Logic
+  const startDrag = (clientX: number, clientY: number) => {
+    setIsDragging(true);
+    dragStartRef.current = { x: clientX, y: clientY, panX: pan.x, panY: pan.y };
+  };
+
+  const moveDrag = (clientX: number, clientY: number) => {
+    if (!isDragging) return;
+    const dx = clientX - dragStartRef.current.x;
+    const dy = clientY - dragStartRef.current.y;
+    setPan({
+      x: dragStartRef.current.panX + dx,
+      y: dragStartRef.current.panY + dy
+    });
+  };
+
+  const endDrag = () => {
+    setIsDragging(false);
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-slate-950 relative overflow-hidden">
+      <SubTabNav 
+        activeSubTab={activeSubTab} 
+        setActiveSubTab={setActiveSubTab} 
+        labels={{ 
+          [SubTab.INPUT]: 'Geometry', 
+          [SubTab.RESULTS]: 'Marking Guide', 
+          [SubTab.DRAWING]: 'Drafting Board',
+          [SubTab.PROCEDURE]: 'Standards',
+          [SubTab.ANALYSIS]: 'AI Audit'
+        }} 
+      />
+      
+      <div className="flex-1 relative overflow-hidden">
+        {activeSubTab === SubTab.INPUT && (
+          <div className="h-full overflow-y-auto p-4 space-y-6 pb-32 no-scrollbar animate-in fade-in">
+             <div className="bg-slate-900 p-6 rounded-[32px] border border-white/5 shadow-xl space-y-4">
+                <div className="flex items-center gap-2 px-1">
+                  <Compass className="w-4 h-4 text-indigo-500" />
+                  <label className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Layout Template</label>
+                </div>
+                <div className="relative">
+                  <select 
+                    value={params.type}
+                    onChange={(e) => {
+                      setParams({ ...FACTORY_DEFAULTS[e.target.value], type: e.target.value as any });
+                      setMarkedOrdinates(new Set());
+                    }}
+                    className="w-full bg-slate-800 border-2 border-white/5 rounded-2xl p-4 text-sm font-black text-white appearance-none outline-none focus:border-indigo-600 transition-all uppercase tracking-widest"
+                  >
+                    <option value="tee">90° Saddle Tee</option>
+                    <option value="gored-elbow">Gored Elbow</option>
+                    <option value="cone">Bevel Endcap</option>
+                    <option value="reducer">Eccentric Reducer</option>
+                    <option value="offset">Travel Offset</option>
+                    <option value="square-to-round">Square Transition</option>
+                  </select>
+                  <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+                </div>
+             </div>
+
+             {activeModule && <activeModule.Inputs params={params} setParams={setParams} pipeSpecs={pipeSpecs} onPipeSpecsChange={onPipeSpecsChange} />}
+          </div>
+        )}
+
+        {activeSubTab === SubTab.RESULTS && (
+          <div className="h-full overflow-y-auto p-4 space-y-4 pb-32 animate-in fade-in no-scrollbar bg-slate-950">
+             <div className="bg-indigo-600 rounded-[40px] p-8 text-white shadow-2xl relative overflow-hidden">
+                <div className="absolute bottom-0 right-0 p-4 opacity-20"><Ruler className="w-20 h-20" /></div>
+                <div className="relative z-10 space-y-6">
+                   <div className="flex justify-between items-start">
+                      <div>
+                         <h3 className="text-[10px] font-black uppercase tracking-widest opacity-80">Fabrication Blueprint</h3>
+                         <p className="text-2xl font-black uppercase tracking-tight">{params.type.replace(/-/g, ' ')}</p>
+                      </div>
+                      <PenTool className="w-6 h-6 opacity-40" />
+                   </div>
+                   <div className="grid grid-cols-2 gap-4">
+                      {results.map((res, i) => (
+                         <div key={i} className="bg-white/10 p-4 rounded-2xl backdrop-blur-md border border-white/10">
+                            <span className="block text-[8px] font-black uppercase tracking-widest opacity-60 mb-1">{res.label}</span>
+                            <span className="text-lg font-black tabular-nums">{res.value}<small className="text-[10px] ml-1 opacity-60 font-bold">{res.unit}</small></span>
+                         </div>
+                      ))}
+                   </div>
+                </div>
+             </div>
+
+             <div className="bg-slate-900 rounded-[40px] border border-white/5 overflow-hidden shadow-2xl">
+                <div className="bg-white/5 px-8 py-5 border-b border-white/5 flex justify-between items-center">
+                   <div className="flex items-center gap-2">
+                      <Hash className="w-4 h-4 text-indigo-400" />
+                      <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Marking Checklist</span>
+                   </div>
+                   <span className="text-[9px] font-black text-slate-500 uppercase tabular-nums">{markedOrdinates.size} / {ordinates.length} Marked</span>
+                </div>
+                <div className="divide-y divide-white/5">
+                  {ordinates.map((o, i) => (
+                    <button 
+                      key={i} 
+                      onClick={() => toggleMark(i)}
+                      className={`w-full px-8 py-5 flex justify-between items-center transition-all ${markedOrdinates.has(i) ? 'bg-emerald-500/10' : 'hover:bg-white/5 active:bg-indigo-500/10'}`}
+                    >
+                       <div className="flex items-center gap-4">
+                          <div className={`w-8 h-8 rounded-xl flex items-center justify-center border transition-all ${markedOrdinates.has(i) ? 'bg-emerald-500 border-emerald-400 text-white shadow-lg' : 'border-white/10 text-slate-500'}`}>
+                             {markedOrdinates.has(i) ? <CheckCircle className="w-4 h-4" /> : <span className="text-[10px] font-black">{o.label}</span>}
+                          </div>
+                          <div className="text-left">
+                            <span className={`block text-[11px] font-black uppercase tracking-widest ${markedOrdinates.has(i) ? 'text-slate-600 line-through' : 'text-slate-200'}`}>Point {o.label}</span>
+                            {o.chordValue && !markedOrdinates.has(i) && (
+                               <span className="text-[8px] font-bold text-indigo-400 uppercase tracking-widest">Divider Step: {o.chordValue.toFixed(settings.precision)}"</span>
+                            )}
+                          </div>
+                       </div>
+                       <div className="text-right">
+                          <span className={`text-xl font-black tabular-nums ${markedOrdinates.has(i) ? 'text-slate-700' : 'text-white'}`}>{o.value.toFixed(settings.precision)}"</span>
+                       </div>
+                    </button>
+                  ))}
+                </div>
+             </div>
+          </div>
+        )}
+
+        {/* AI AUDIT TAB */}
+        {activeSubTab === SubTab.ANALYSIS && (
+          <div className="h-full overflow-y-auto p-6 space-y-6 pb-32 animate-in fade-in no-scrollbar bg-slate-950">
+             {!auditReport ? (
+               <div className="bg-slate-900 border border-white/5 rounded-[48px] p-10 text-center space-y-6 shadow-2xl">
+                  <div className="w-24 h-24 bg-indigo-600/10 rounded-[40px] mx-auto flex items-center justify-center text-indigo-500">
+                    <Sparkles className={`w-12 h-12 ${isAuditing ? 'animate-pulse' : ''}`} />
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="text-xl font-black text-white uppercase tracking-tight">AI Layout Auditor</h3>
+                    <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-relaxed">Consult Gemini for a professional engineering review of your current geometry against SMACNA/MICA standards.</p>
+                  </div>
+                  <button 
+                    onClick={runAudit}
+                    disabled={isAuditing}
+                    className="w-full py-5 bg-indigo-600 text-white font-black rounded-3xl text-[10px] uppercase tracking-[0.2em] shadow-xl active:scale-95 disabled:opacity-50 transition-all"
+                  >
+                    {isAuditing ? 'Executing Technical Audit...' : 'Run Engineering Review'}
+                  </button>
+               </div>
+             ) : (
+               <div className="space-y-6 animate-in slide-in-from-bottom-8">
+                  <div className="bg-slate-900 border border-white/5 rounded-[40px] p-8 space-y-6 shadow-2xl">
+                    <div className="flex justify-between items-end">
+                       <div>
+                          <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Design Confidence</h4>
+                          <span className="text-4xl font-black text-white tabular-nums">{auditReport.confidenceScore}%</span>
+                       </div>
+                       <div className="text-right">
+                          <ShieldCheck className="w-10 h-10 text-emerald-500 opacity-40" />
+                       </div>
+                    </div>
+                    <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden">
+                       <div 
+                         className={`h-full transition-all duration-1000 ${auditReport.confidenceScore > 80 ? 'bg-emerald-500' : 'bg-amber-500'}`} 
+                         style={{ width: `${auditReport.confidenceScore}%` }}
+                       />
+                    </div>
+                  </div>
+
+                  <div className="bg-white p-8 rounded-[48px] space-y-8 shadow-2xl">
+                     <section className="space-y-3">
+                        <div className="flex items-center gap-3">
+                           <Activity className="w-4 h-4 text-indigo-600" />
+                           <h4 className="text-[10px] font-black text-slate-900 uppercase tracking-widest">Geometric Audit</h4>
+                        </div>
+                        <p className="text-xs font-bold text-slate-600 uppercase leading-relaxed">{auditReport.geometricAudit}</p>
+                     </section>
+
+                     <section className="space-y-4">
+                        <div className="flex items-center gap-3">
+                           <AlertTriangle className="w-4 h-4 text-amber-500" />
+                           <h4 className="text-[10px] font-black text-slate-900 uppercase tracking-widest">Fabrication Risks</h4>
+                        </div>
+                        <div className="space-y-2">
+                           {auditReport.fabricationRisks.map((risk: string, i: number) => (
+                             <div key={i} className="flex gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                                <span className="text-amber-500 font-black">!</span>
+                                <p className="text-[10px] font-bold text-slate-500 uppercase leading-snug">{risk}</p>
+                             </div>
+                           ))}
+                        </div>
+                     </section>
+
+                     <section className="space-y-4">
+                        <div className="flex items-center gap-3">
+                           <Zap className="w-4 h-4 text-indigo-600" />
+                           <h4 className="text-[10px] font-black text-slate-900 uppercase tracking-widest">Foreman's Tips</h4>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2">
+                           {auditReport.foremanTips.map((tip: string, i: number) => (
+                             <div key={i} className="bg-indigo-600/5 p-4 rounded-2xl border border-indigo-600/10 flex gap-3">
+                                <Sparkles className="w-3 h-3 text-indigo-600 shrink-0" />
+                                <p className="text-[10px] font-bold text-indigo-900 uppercase leading-snug">{tip}</p>
+                             </div>
+                           ))}
+                        </div>
+                     </section>
+
+                     <div className="pt-6 border-t border-slate-100">
+                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Compliance: {auditReport.standardCompliance}</p>
+                     </div>
+                  </div>
+
+                  <button 
+                    onClick={() => setAuditReport(null)}
+                    className="w-full py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest text-center"
+                  >
+                    Reset & Audit New Specs
+                  </button>
+               </div>
+             )}
+          </div>
+        )}
+
+        {/* DRAFTING BOARD TAB */}
+        {activeSubTab === SubTab.DRAWING && (
+          <div className="absolute inset-0 bg-slate-950 flex flex-col animate-in fade-in duration-700">
+            {/* Gear Icon (Settings Trigger) */}
+            <div className={`absolute top-6 right-6 z-[120] transition-opacity ${isImmersive ? 'opacity-0' : 'opacity-100'}`}>
+              <button 
+                onClick={() => setIsSettingsOpen(true)}
+                className="w-12 h-12 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-2xl active:scale-90 transition-all border border-indigo-400/30"
+              >
+                <Settings className="w-6 h-6 text-white" />
+              </button>
+            </div>
+
+            {/* Slide-out Settings Panel */}
+            <div className={`fixed inset-y-0 right-0 w-72 bg-slate-900/95 backdrop-blur-2xl z-[150] shadow-[-20px_0_60px_rgba(0,0,0,0.5)] border-l border-white/10 transition-transform duration-500 ease-in-out flex flex-col ${isSettingsOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+              <div className="p-8 flex justify-between items-center border-b border-white/5">
+                <div className="flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-indigo-400" />
+                  <h3 className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Drafting Controls</h3>
+                </div>
+                <button onClick={() => setIsSettingsOpen(false)} className="p-2 hover:bg-white/5 rounded-xl transition-colors">
+                  <X className="w-5 h-5 text-slate-500" />
+                </button>
+              </div>
+              
+              <div className="flex-1 overflow-y-auto p-8 space-y-10 no-scrollbar">
+                <div className="space-y-4">
+                  <h4 className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Perspective</h4>
+                  <div className="grid grid-cols-1 gap-2">
+                    {[
+                      { id: DraftView.ELEVATION, label: 'Elevation', icon: <Box className="w-4 h-4" /> },
+                      { id: DraftView.PROFILE, label: 'Profile', icon: <Layout className="w-4 h-4" /> },
+                      { id: DraftView.PATTERN, label: 'Flat Pattern', icon: <Layers className="w-4 h-4" /> },
+                      { id: DraftView.GHOST, label: 'X-Ray View', icon: <Eye className="w-4 h-4" /> }
+                    ].map(v => (
+                      <button 
+                        key={v.id} 
+                        onClick={() => { setDraftView(v.id); setIsSettingsOpen(false); }}
+                        className={`w-full p-4 rounded-2xl flex items-center gap-4 border transition-all ${draftView === v.id ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg shadow-indigo-900/40' : 'bg-slate-800 border-white/5 text-slate-400 hover:border-indigo-600/50'}`}
+                      >
+                        {v.icon}
+                        <span className="text-[11px] font-black uppercase tracking-widest">{v.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <h4 className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Viewport Tools</h4>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button onClick={() => { setPan({x:0,y:0}); setZoom(1); }} className="p-4 bg-slate-800 border border-white/5 rounded-2xl flex flex-col items-center gap-2 hover:border-indigo-600/50 transition-all text-slate-400">
+                      <RefreshCw className="w-4 h-4" />
+                      <span className="text-[8px] font-black uppercase tracking-widest">Reset View</span>
+                    </button>
+                    <button onClick={() => { setIsImmersive(!isImmersive); setIsSettingsOpen(false); }} className={`p-4 border rounded-2xl flex flex-col items-center gap-2 transition-all ${isImmersive ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-slate-800 border-white/5 text-slate-400'}`}>
+                      <Maximize2 className="w-4 h-4" />
+                      <span className="text-[8px] font-black uppercase tracking-widest">Focus Mode</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <h4 className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Canvas Zoom</h4>
+                  <div className="flex bg-slate-800 p-2 rounded-2xl border border-white/5 items-center justify-between">
+                    <button onClick={() => setZoom(z => Math.max(0.5, z - 0.2))} className="w-12 h-12 rounded-xl bg-slate-900 flex items-center justify-center text-white active:scale-90 transition-all"><Minus className="w-4 h-4" /></button>
+                    <span className="text-[10px] font-black text-white tabular-nums">{(zoom * 100).toFixed(0)}%</span>
+                    <button onClick={() => setZoom(z => Math.min(4, z + 0.2))} className="w-12 h-12 rounded-xl bg-slate-900 flex items-center justify-center text-white active:scale-90 transition-all"><Plus className="w-4 h-4" /></button>
+                  </div>
+                </div>
+
+                <div className="space-y-4 pt-6">
+                  <button onClick={() => { setShowSaveDialog(true); setIsSettingsOpen(false); }} className="w-full py-5 bg-emerald-600 text-white rounded-3xl font-black uppercase tracking-[0.2em] text-[10px] shadow-2xl flex items-center justify-center gap-3 active:scale-95 transition-all">
+                    <Save className="w-4 h-4" /> Save Blueprint
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-8 text-center opacity-20 border-t border-white/5">
+                <p className="text-[8px] font-black uppercase tracking-[0.4em]">IronMaster Advanced Engine</p>
+              </div>
+            </div>
+
+            {/* Drafting Canvas with Improved Drag/Pan */}
+            <div 
+              className={`flex-1 relative transition-all ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+              onMouseDown={e => startDrag(e.clientX, e.clientY)} 
+              onMouseMove={e => moveDrag(e.clientX, e.clientY)} 
+              onMouseUp={endDrag}
+              onMouseLeave={endDrag}
+              onTouchStart={e => {
+                const touch = e.touches[0];
+                startDrag(touch.clientX, touch.clientY);
+              }}
+              onTouchMove={e => {
+                const touch = e.touches[0];
+                moveDrag(touch.clientX, touch.clientY);
+              }}
+              onTouchEnd={endDrag}
+            >
+              <svg viewBox="-150 -150 300 300" className="w-full h-full select-none touch-none">
+                <DraftingDefs />
+                <rect x="-150" y="-150" width="300" height="300" fill="url(#gridPattern)" />
+                <g transform={`translate(${pan.x/zoom}, ${pan.y/zoom}) scale(${zoom})`}>
+                  {activeModule && (
+                    <activeModule.Renderer 
+                      view={draftView} 
+                      params={fullParams} 
+                      results={results} 
+                      ordinates={ordinates} 
+                    />
+                  )}
+                </g>
+              </svg>
+
+              {/* Minimal Status Bar */}
+              <div className={`absolute bottom-6 left-8 flex flex-col gap-1 pointer-events-none transition-opacity ${isImmersive ? 'opacity-20' : 'opacity-100'}`}>
+                <div className="flex items-center gap-3">
+                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]"></div>
+                  <span className="text-[9px] font-black text-white uppercase tracking-[0.3em]">Active Board</span>
+                </div>
+                <div className="flex gap-4">
+                  <span className="text-[10px] font-black text-slate-500 uppercase tabular-nums tracking-widest">
+                    {draftView}
+                  </span>
+                  <span className="text-[10px] font-black text-slate-700 uppercase tabular-nums">
+                    Zoom: {(zoom * 100).toFixed(0)}%
+                  </span>
+                </div>
+              </div>
+
+              {/* Pan Hint */}
+              {!isDragging && pan.x === 0 && pan.y === 0 && (
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none animate-pulse">
+                   <div className="bg-white/5 backdrop-blur-md px-6 py-3 rounded-full border border-white/10 flex items-center gap-3">
+                      <Move className="w-4 h-4 text-indigo-400" />
+                      <span className="text-[8px] font-black text-indigo-200 uppercase tracking-widest">Drag to move model</span>
+                   </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {activeSubTab === SubTab.PROCEDURE && activeModule && (
+           <div className="h-full overflow-y-auto p-6 space-y-6 pb-32 no-scrollbar animate-in fade-in">
+              <div className="bg-slate-900 p-6 rounded-[32px] border border-white/5 flex items-center gap-5 shadow-2xl">
+                 <div className="w-16 h-16 bg-indigo-600/10 rounded-2xl flex items-center justify-center text-indigo-400">
+                    <BookOpen className="w-8 h-8" />
+                 </div>
+                 <div>
+                    <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Authority Reference</h4>
+                    <p className="text-sm font-black text-white uppercase">{activeModule.procedure.authority || 'Industrial Standard'}</p>
+                    <p className="text-[9px] font-bold text-indigo-400 uppercase tracking-widest mt-1">{activeModule.procedure.standardReference}</p>
+                 </div>
+              </div>
+              {activeModule.procedure.steps.map((step, i) => (
+                <div key={i} className="bg-slate-900 rounded-[32px] p-8 border border-white/5 relative group overflow-hidden shadow-xl">
+                  <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                    <span className="text-6xl font-black text-white">{i + 1}</span>
+                  </div>
+                  <div className="relative z-10 space-y-3">
+                    <span className="px-3 py-1 bg-indigo-600/20 text-indigo-400 rounded-full text-[8px] font-black uppercase tracking-widest">{step.phase}</span>
+                    <h4 className="text-lg font-black text-white uppercase tracking-tight">{step.title}</h4>
+                    <p className="text-sm text-slate-400 font-bold leading-relaxed uppercase">{step.description}</p>
+                  </div>
+                </div>
+              ))}
+           </div>
+        )}
+      </div>
+
+      {showSaveDialog && (
+        <div className="fixed inset-0 bg-slate-950/90 backdrop-blur-xl z-[200] flex items-end sm:items-center justify-center p-4">
+          <div className="bg-slate-900 w-full max-w-sm rounded-[40px] p-8 space-y-6 border border-white/10 animate-in slide-in-from-bottom-20 shadow-2xl">
+             <h3 className="text-xl font-black text-white uppercase tracking-tight">Archive Specification</h3>
+             <input autoFocus value={itemName} onChange={e => setItemName(e.target.value)} placeholder="Blueprint ID (e.g. Unit 4 Main)" className="w-full bg-slate-800 border-2 border-white/5 rounded-2xl p-4 font-black text-white outline-none" />
+             <select value={selectedProjectId} onChange={e => setSelectedProjectId(e.target.value)} className="w-full bg-slate-800 border-2 border-white/5 rounded-2xl p-4 font-black text-slate-400 outline-none">
+               {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+             </select>
+             <button onClick={() => { if(onSave && itemName) onSave(selectedProjectId, { name: itemName, type: 'layout', parameters: fullParams, results, ordinates }); setShowSaveDialog(false); }} className="w-full py-5 bg-indigo-600 text-white rounded-3xl font-black uppercase tracking-widest text-xs shadow-xl active:scale-95 transition-all">Store In Project File</button>
+             <button onClick={() => setShowSaveDialog(false)} className="w-full text-[10px] font-black text-slate-500 uppercase tracking-widest py-2 text-center block">Discard Changes</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default LayoutCalc;
