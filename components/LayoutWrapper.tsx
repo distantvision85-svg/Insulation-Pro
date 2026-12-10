@@ -30,7 +30,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children, activeTab, setA
   };
 
   return (
-    <div className="flex flex-col h-screen max-w-md mx-auto bg-slate-950 overflow-hidden relative border-x border-white/5">
+    <div className="flex flex-col h-[100dvh] w-full bg-slate-950 overflow-hidden relative">
       {/* Sidebar Navigation Drawer */}
       <div
         className={`fixed inset-0 z-[200] transition-opacity duration-300 ${isMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
@@ -42,14 +42,14 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children, activeTab, setA
         <div
           className={`absolute inset-y-0 left-0 w-4/5 max-w-xs bg-slate-900 border-r border-white/10 shadow-2xl transition-transform duration-300 ease-out flex flex-col ${isMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
         >
-          <div className="p-8 pb-10 flex justify-between items-start border-b border-white/5 bg-slate-950/50">
+          <div className="p-6 pb-8 flex justify-between items-start border-b border-white/5 bg-slate-950/50">
             <div className="space-y-1">
               <h2 className="text-xl font-black text-white tracking-tighter uppercase leading-none">
                 INSULATION <span className="text-orange-500">PRO</span>
               </h2>
               <div className="flex items-center gap-2">
                 <HardHat className="w-3 h-3 text-slate-500" />
-                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Field Certified v2.6</p>
+                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Field Certified v2.7</p>
               </div>
             </div>
             <button onClick={() => setIsMenuOpen(false)} className="p-2 bg-white/5 rounded-xl text-slate-400">
@@ -57,7 +57,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children, activeTab, setA
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-6 space-y-2 no-scrollbar">
+          <div className="flex-1 overflow-y-auto p-5 space-y-2 no-scrollbar">
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
               return (
@@ -78,7 +78,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children, activeTab, setA
             })}
           </div>
 
-          <div className="p-8 bg-slate-950/50 border-t border-white/5 space-y-4">
+          <div className="p-6 bg-slate-950/50 border-t border-white/5 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Flame className="w-3 h-3 text-orange-500" />
@@ -103,15 +103,15 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children, activeTab, setA
       {/* Main Header */}
       <header
         style={!isHome ? { backgroundColor: themeColor } : undefined}
-        className={`shrink-0 z-50 transition-all duration-300 ${isHome ? 'bg-slate-950/0 absolute top-0 left-0 right-0' : 'text-white p-4 pt-8 border-b border-white/10 shadow-lg'}`}
+        className={`shrink-0 z-50 transition-all duration-300 pt-[env(safe-area-inset-top)] ${isHome ? 'bg-slate-950/0 absolute top-0 left-0 right-0' : 'text-white border-b border-white/10 shadow-lg'}`}
       >
-        <div className="flex items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-4">
+        <div className="w-full max-w-3xl mx-auto flex items-center justify-between px-4 sm:px-6 py-3">
+          <div className="flex items-center gap-3.5">
             <button
               onClick={() => setIsMenuOpen(true)}
-              className={`w-12 h-12 rounded-2xl flex items-center justify-center active:scale-90 transition-all border ${isHome ? 'bg-white/10 border-white/10 text-white backdrop-blur-md' : 'bg-white/10 border-white/10 text-slate-200'}`}
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center active:scale-90 transition-all border ${isHome ? 'bg-white/10 border-white/10 text-white backdrop-blur-md' : 'bg-white/10 border-white/10 text-slate-200'}`}
             >
-              <Menu className="w-6 h-6" />
+              <Menu className="w-5 h-5" />
             </button>
             {!isHome && (
               <div>
@@ -128,8 +128,10 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children, activeTab, setA
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto bg-slate-950 no-scrollbar relative">
-        {children}
+      <main className="flex-1 overflow-y-auto bg-slate-950 no-scrollbar relative pb-[env(safe-area-inset-bottom)]">
+        <div className="w-full max-w-3xl mx-auto min-h-full h-full">
+          {children}
+        </div>
       </main>
     </div>
   );
