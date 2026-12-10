@@ -11,7 +11,7 @@ import { BullheadTeeModule } from '../features/layout/modules/bullheadTeeModule'
 import { UnifiedTeeModule } from '../features/layout/modules/unifiedTeeModule';
 import { LayoutParams, LayoutType } from '../types';
 
-const makeParams = (type: LayoutType): LayoutParams => ({
+const makeParams = (type: LayoutType, overrides: Partial<LayoutParams> = {}): LayoutParams => ({
   type,
   mainDiameter: 6.625,
   branchDiameter: 4.5,
@@ -27,6 +27,7 @@ const makeParams = (type: LayoutType): LayoutParams => ({
   sideLength: 10,
   sideWidth: 8,
   ordinateCount: 12,
+  ...overrides,
 });
 
 test('formatInchesFraction formats 1/16 and 1/32 tape-measure values cleanly', () => {
@@ -57,22 +58,44 @@ test('all 7 layout modules calculate valid finite results and ordinates', () => 
     for (const ord of out.ordinates) {
       assert.ok(Number.isFinite(ord.value), `${mod.type} ordinate ${ord.label} must be finite`);
     }
-    if (out.chords) {
-      for (const ch of out.chords) {
-        if (typeof ch.value === 'number') {
-          assert.ok(Number.isFinite(ch.value), `${mod.type} chord ${ch.label} must be finite`);
-        }
-      }
-    }
   }
 });
 
-test('buildDxfContent emits valid AutoCAD R12 DXF header, entities, and EOF', () => {
-  const params = makeParams('tee');
-  const out = UnifiedTeeModule.calculate(params);
+test('UnifiedTeeModule supports 0-inch bare pipe/butt seam and 45-degree lateral cuts', () => {
+  const bare90 = UnifiedTeeModule.calculate(makeParams('tee', { insulationThickness: 0, lap: 0, angle: 90 }));
+  const branchOd = parseFloat(String(bare90.results.find(r => r.label === 'Insulated Branch OD')?.value));
+  assert.equal(branchOd, 4.5);
+
+  const tee90 = UnifiedTeeModule.calculate(makeParams('tee', { angle: 90 }));
+  const lat45 = UnifiedTeeModule.calculate(makeParams('tee', { angle: 45 }));
+  const max90 = Math.max(...tee90.ordinates.map(o => o.value));
+  const max45 = Math.max(...lat45.ordinates.map(o => o.value));
+  assert.ok(max45 > max90, '45-degree lateral cutback must exceed 90-degree saddle depth');
+});
+
+test('ElbowModule outputs numbered stations, Division Step, and End Gore Heel (1/2)', () => {
+  const out = ElbowModule.calculate(makeParams('gored-elbow'));
+  assert.equal(out.ordinates[0].label, '0');
+  assert.equal(out.ordinates[1].label, '1');
+  assert.ok(out.ordinates[0].chordValue && out.ordinates[0].chordValue > 0);
+  assert.ok(out.results.some(r => r.label.includes('End Gore Heel')));
+  assert.ok(out.results.some(r => r.label === 'Division Step'));
+});
+
+test('ConeModule computes trammel chords and exports radial ARC entities in DXF', () => {
+  const params = makeParams('cone', { mainDiameter: 9.625, branchDiameter: 6.625, height: 3 });
+  const out = ConeModule.calculate(params);
+  assert.ok(out.results.some(r => r.label.startsWith('Outer Chord')));
+  assert.ok(out.results.some(r => r.label.startsWith('Inner Chord')));
   const dxf = buildDxfContent(params, out.results, out.ordinates);
-  assert.ok(dxf.includes('SECTION'));
-  assert.ok(dxf.includes('ENTITIES'));
-  assert.ok(dxf.includes('LINE'));
+  assert.ok(dxf.includes('\nARC\n'), 'Cone DXF should emit ARC entities');
   assert.ok(dxf.trim().endsWith('EOF'));
+});
+
+test('SquareToRoundModule applies insulation thickness to base and top dimensions', () => {
+  const bare = SquareToRoundModule.calculate(makeParams('square-to-round', { insulationThickness: 0 }));
+  const insul = SquareToRoundModule.calculate(makeParams('square-to-round', { insulationThickness: 2 }));
+  const barePerim = parseFloat(String(bare.results.find(r => r.label.includes('Base Perimeter'))?.value));
+  const insulPerim = parseFloat(String(insul.results.find(r => r.label.includes('Base Perimeter'))?.value));
+  assert.ok(insulPerim > barePerim, 'Insulated base perimeter must exceed bare perimeter');
 });

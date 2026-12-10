@@ -27,137 +27,182 @@ export const UnifiedTeeModule: LayoutModule = {
   procedure: DRAFTING_DATABASE['tee'],
   
   calculate: (params) => {
-    const mainOD = params.mainDiameter || 6.625;
-    const branchOD = params.branchDiameter || 4.5;
-    const insul = params.insulationThickness || 1.5;
-    const lap = params.lap || 2.0;
-    const ordCount = params.ordinateCount || 12; 
+    const mainOD = params.mainDiameter ?? 6.625;
+    const branchOD = params.branchDiameter ?? 4.5;
+    const insul = Math.max(0, params.insulationThickness ?? 1.5);
+    const lap = Math.max(0, params.lap ?? 1.5);
+    const angleDeg = Math.min(90, Math.max(30, params.angle ?? 90));
+    const angleRad = (angleDeg * Math.PI) / 180;
+    const sinA = Math.sin(angleRad);
+    const cotA = Math.cos(angleRad) / sinA;
+    const ordCount = params.ordinateCount || 12;
 
     const fBranchOD = branchOD + (2 * insul);
     const fHeaderOD = mainOD + (2 * insul);
 
-    const circumference = fBranchOD * PI_FIELD;
+    const circumference = fBranchOD * Math.PI;
+    const divStep = circumference / ordCount;
     const mainR = fHeaderOD / 2;
     const branchR = fBranchOD / 2;
-    
     const safeBranchR = Math.min(branchR, mainR - 0.001);
 
-    let finalOrdinates = [];
+    const rawOrdinates: { index: number; label: string; value: number; phi: number; chordValue: number }[] = [];
     for (let i = 0; i <= ordCount; i++) {
-      const phiRad = (i * 360 / ordCount) * Math.PI / 180;
-      const x = safeBranchR * Math.sin(phiRad); 
+      const phiRad = ((i * 360) / ordCount) * (Math.PI / 180);
+      const x = safeBranchR * Math.sin(phiRad);
       const ySurface = Math.sqrt(Math.max(0, mainR * mainR - x * x));
-      const h = mainR - ySurface;
-      
-      finalOrdinates.push({ 
-        index: i, 
-        label: i.toString(), 
-        value: h, 
+      // True saddle/lateral cut height along branch axis (reduces to 90° saddle when cotA = 0)
+      const h = ((mainR - ySurface) / sinA) + (safeBranchR * (1 + Math.cos(phiRad)) * cotA);
+
+      rawOrdinates.push({
+        index: i,
+        label: i.toString(),
+        value: Math.max(0, h),
         phi: phiRad,
-        chordValue: (branchR * 2 * Math.sin(Math.PI / ordCount))
+        chordValue: divStep
       });
     }
 
-    return { 
+    const minOrd = Math.min(...rawOrdinates.map(o => o.value));
+    const finalOrdinates = rawOrdinates.map(o => ({ ...o, value: Math.max(0, o.value - minOrd) }));
+
+    return {
       results: [
         { label: 'Total Stretchout', value: (circumference + lap).toFixed(3), unit: 'in' },
+        { label: 'Division Step', value: divStep.toFixed(3), unit: 'in' },
         { label: 'Insulated Branch OD', value: fBranchOD.toFixed(3), unit: 'in' },
         { label: 'Insulated Header OD', value: fHeaderOD.toFixed(3), unit: 'in' },
-        { label: 'Max Saddle Depth', value: Math.max(...finalOrdinates.map(o => o.value)).toFixed(3), unit: 'in' }
-      ], 
+        { label: `${angleDeg}° Max Cutback`, value: Math.max(...finalOrdinates.map(o => o.value)).toFixed(3), unit: 'in' }
+      ],
       ordinates: finalOrdinates,
-      validation: { isFeasible: fBranchOD <= fHeaderOD, metrics: [] }
+      validation: {
+        isFeasible: fBranchOD <= fHeaderOD,
+        metrics: fBranchOD > fHeaderOD
+          ? [{ id: 'tee-ratio', label: 'Branch/Header', status: 'fail', message: 'Branch OD exceeds Header OD — use Bullhead Junction or reducing collar.' }]
+          : []
+      }
     };
   },
 
-  Inputs: ({ params, setParams, pipeSpecs, onPipeSpecsChange }) => (
-    <div className="space-y-4 pb-24 animate-in fade-in duration-500">
-      <div className="bg-slate-900/80 backdrop-blur-md rounded-[32px] p-6 border border-white/5 shadow-2xl space-y-5">
-        <div className="flex items-center justify-between px-1">
-          <div className="flex items-center gap-2">
-            <Box className="w-4 h-4 text-indigo-400" />
-            <span className="text-[10px] font-black text-white uppercase tracking-widest">Pipe Dimensions</span>
-          </div>
-        </div>
+  Inputs: ({ params, setParams, pipeSpecs }) => {
+    const isCopper = pipeSpecs.material.toLowerCase().includes('copper');
+    const getOd = (s: typeof PIPE_SIZES[number]) => (isCopper && s.cts > 0 ? s.cts : s.ips);
+    const availableSizes = PIPE_SIZES.filter(s => getOd(s) > 0);
+    const unitLabel = isCopper ? 'CTS' : 'NPS';
 
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Header (Main)</label>
-            <div className="relative">
-              <select 
-                value={PIPE_SIZES.find(s => Math.abs(s.ips - (params.mainDiameter || pipeSpecs.od)) < 0.01)?.nominal || "Custom"} 
-                onChange={e => {
-                  const size = PIPE_SIZES.find(s => s.nominal === e.target.value); 
-                  if(size) setParams({...params, mainDiameter: size.ips});
-                }} 
-                className="w-full h-12 bg-slate-800 rounded-2xl px-4 text-xs font-black text-white border border-white/5 outline-none appearance-none focus:border-indigo-500 transition-colors"
-              >
-                {PIPE_SIZES.filter(s => s.ips > 0).map(s => <option key={s.nominal} value={s.nominal}>{s.nominal}" NPS</option>)}
-              </select>
-              <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
+    return (
+      <div className="space-y-4 pb-24 animate-in fade-in duration-500">
+        <div className="bg-slate-900/80 backdrop-blur-md rounded-[32px] p-6 border border-white/5 shadow-2xl space-y-5">
+          <div className="flex items-center justify-between px-1">
+            <div className="flex items-center gap-2">
+              <Box className="w-4 h-4 text-indigo-400" />
+              <span className="text-[10px] font-black text-white uppercase tracking-widest">Pipe Dimensions ({unitLabel})</span>
             </div>
           </div>
-          <div className="space-y-2">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Branch (Tap)</label>
-            <div className="relative">
-              <select 
-                value={PIPE_SIZES.find(s => Math.abs(s.ips - (params.branchDiameter || pipeSpecs.od)) < 0.01)?.nominal || "Custom"} 
-                onChange={e => {
-                  const size = PIPE_SIZES.find(s => s.nominal === e.target.value); 
-                  if(size) setParams({...params, branchDiameter: size.ips});
-                }} 
-                className="w-full h-12 bg-slate-800 rounded-2xl px-4 text-xs font-black text-white border border-white/5 outline-none appearance-none focus:border-orange-500 transition-colors"
-              >
-                {PIPE_SIZES.filter(s => s.ips > 0).map(s => <option key={s.nominal} value={s.nominal}>{s.nominal}" NPS</option>)}
-              </select>
-              <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Header (Main)</label>
+              <div className="relative">
+                <select
+                  value={availableSizes.find(s => Math.abs(getOd(s) - (params.mainDiameter ?? pipeSpecs.od)) < 0.02)?.nominal || availableSizes[0]?.nominal}
+                  onChange={e => {
+                    const size = availableSizes.find(s => s.nominal === e.target.value);
+                    if (size) setParams({ ...params, mainDiameter: getOd(size) });
+                  }}
+                  className="w-full h-12 bg-slate-800 rounded-2xl px-4 pr-9 text-xs font-black text-white border border-white/5 outline-none appearance-none focus:border-indigo-500 transition-colors"
+                >
+                  {availableSizes.map(s => <option key={s.nominal} value={s.nominal}>{s.nominal}" {unitLabel}</option>)}
+                </select>
+                <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Branch (Tap)</label>
+              <div className="relative">
+                <select
+                  value={availableSizes.find(s => Math.abs(getOd(s) - (params.branchDiameter ?? pipeSpecs.od)) < 0.02)?.nominal || availableSizes[0]?.nominal}
+                  onChange={e => {
+                    const size = availableSizes.find(s => s.nominal === e.target.value);
+                    if (size) setParams({ ...params, branchDiameter: getOd(size) });
+                  }}
+                  className="w-full h-12 bg-slate-800 rounded-2xl px-4 pr-9 text-xs font-black text-white border border-white/5 outline-none appearance-none focus:border-orange-500 transition-colors"
+                >
+                  {availableSizes.map(s => <option key={s.nominal} value={s.nominal}>{s.nominal}" {unitLabel}</option>)}
+                </select>
+                <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="p-4 bg-white/5 rounded-2xl border border-white/5 grid grid-cols-3 gap-4">
+          <div className="p-4 bg-white/5 rounded-2xl border border-white/5 grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-400 uppercase">Insulation</label>
-              <input 
-                type="number" 
+              <label className="text-[7px] font-black text-slate-400 uppercase">Branch Angle</label>
+              <div className="relative">
+                <select
+                  value={params.angle ?? 90}
+                  onChange={e => setParams({ ...params, angle: parseInt(e.target.value, 10) })}
+                  className="w-full bg-slate-800 rounded-lg px-2 py-1.5 pr-6 text-[10px] font-black text-white border border-white/10 outline-none appearance-none"
+                >
+                  {[90, 60, 45, 30].map(a => <option key={a} value={a}>{a}° {a === 90 ? 'Tee' : 'Lat'}</option>)}
+                </select>
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-400 pointer-events-none" />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="text-[7px] font-black text-slate-400 uppercase">Insulation (in)</label>
+              <input
+                type="number"
+                min="0"
                 step="0.5"
-                value={params.insulationThickness || 1.5} 
-                onChange={e => setParams({...params, insulationThickness: parseFloat(e.target.value)})}
+                value={params.insulationThickness ?? 1.5}
+                onChange={e => {
+                  const v = parseFloat(e.target.value);
+                  setParams({ ...params, insulationThickness: Number.isFinite(v) ? Math.max(0, v) : 0 });
+                }}
                 className="w-full bg-transparent text-center font-black text-white border-b border-white/20 pb-1 outline-none focus:border-indigo-500"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-400 uppercase">Lap Size</label>
-              <input 
-                type="number" 
+              <label className="text-[7px] font-black text-slate-400 uppercase">Lap Size (in)</label>
+              <input
+                type="number"
+                min="0"
                 step="0.5"
-                value={params.lap || 2.0} 
-                onChange={e => setParams({...params, lap: parseFloat(e.target.value)})}
+                value={params.lap ?? 1.5}
+                onChange={e => {
+                  const v = parseFloat(e.target.value);
+                  setParams({ ...params, lap: Number.isFinite(v) ? Math.max(0, v) : 0 });
+                }}
                 className="w-full bg-transparent text-center font-black text-white border-b border-white/20 pb-1 outline-none focus:border-indigo-500"
               />
             </div>
             <div className="space-y-1">
               <label className="text-[7px] font-black text-slate-400 uppercase">Ordinates</label>
-              <select 
-                value={params.ordinateCount || 12} 
-                onChange={e => setParams({...params, ordinateCount: parseInt(e.target.value)})} 
-                className="w-full bg-slate-800 rounded-lg text-[10px] font-black text-white border-none outline-none"
-              >
-                <option value={12}>12 Pt</option>
-                <option value={16}>16 Pt</option>
-                <option value={24}>24 Pt</option>
-                <option value={32}>32 Pt</option>
-              </select>
+              <div className="relative">
+                <select
+                  value={params.ordinateCount || 12}
+                  onChange={e => setParams({ ...params, ordinateCount: parseInt(e.target.value, 10) })}
+                  className="w-full bg-slate-800 rounded-lg px-2 py-1.5 pr-6 text-[10px] font-black text-white border border-white/10 outline-none appearance-none"
+                >
+                  <option value={12}>12 Pt</option>
+                  <option value={16}>16 Pt</option>
+                  <option value={24}>24 Pt</option>
+                  <option value={32}>32 Pt</option>
+                </select>
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-400 pointer-events-none" />
+              </div>
             </div>
+          </div>
         </div>
       </div>
-    </div>
-  ),
+    );
+  },
 
   Renderer: ({ view, params, results, ordinates }) => {
     const mainOD = params.mainDiameter || 6.625;
     const branchOD = params.branchDiameter || 4.5;
-    const insul = params.insulationThickness || 1.5;
+    const insul = params.insulationThickness ?? 1.5;
     
     const fBranchOD = branchOD + (2 * insul);
     const fHeaderOD = mainOD + (2 * insul);

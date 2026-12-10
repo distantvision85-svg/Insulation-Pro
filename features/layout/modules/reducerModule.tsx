@@ -34,6 +34,7 @@ export const ReducerModule: LayoutModule = {
     const r2 = d2 / 2;
     const ordCount = params.ordinateCount || 24;
 
+    const divStep = (Math.PI * d1) / ordCount;
     const baseOrdinates = [];
     for (let i = 0; i <= ordCount; i++) {
       const phi = ((i * 360) / ordCount) * (Math.PI / 180);
@@ -44,7 +45,8 @@ export const ReducerModule: LayoutModule = {
         index: i,
         label: `${i}`,
         value: trueLen + (params.beadCrimpAllowance ?? 0.5),
-        phi
+        phi,
+        chordValue: divStep
       });
     }
 
@@ -53,7 +55,8 @@ export const ReducerModule: LayoutModule = {
         { label: 'Large Jacket OD', value: d1.toFixed(3), unit: 'in' },
         { label: 'Small Jacket OD', value: d2.toFixed(3), unit: 'in' },
         { label: 'Max True Length', value: Math.max(...baseOrdinates.map(o => o.value)).toFixed(3), unit: 'in' },
-        { label: 'Stretchout', value: (Math.PI * d1 + (params.lap ?? 2)).toFixed(2), unit: 'in' }
+        { label: 'Division Step', value: divStep.toFixed(3), unit: 'in' },
+        { label: 'Stretchout', value: (Math.PI * d1 + (params.lap ?? 1.5)).toFixed(2), unit: 'in' }
       ],
       ordinates: baseOrdinates,
       validation: { isFeasible: d1 >= d2, metrics: [] }

@@ -40,6 +40,7 @@ export const BullheadTeeModule: LayoutModule = {
     const ordCount = params.ordinateCount || 24;
     const lap = params.lap ?? 2;
 
+    const divStep = (Math.PI * branchOD) / ordCount;
     const ordinates = [];
     for (let i = 0; i <= ordCount; i++) {
       const phi = ((i * 360) / ordCount) * (Math.PI / 180);
@@ -47,7 +48,13 @@ export const BullheadTeeModule: LayoutModule = {
       const safeX = Math.min(mainR - 0.001, Math.abs(x));
       const h = mainR - Math.sqrt(Math.max(0, mainR * mainR - safeX * safeX));
 
-      ordinates.push({ index: i, label: `${i + 1}`, value: h + (params.beadCrimpAllowance ?? 0.5), phi });
+      ordinates.push({
+        index: i,
+        label: `${i}`,
+        value: h + (params.beadCrimpAllowance ?? 0.5),
+        phi,
+        chordValue: divStep
+      });
     }
 
     return {
@@ -55,13 +62,21 @@ export const BullheadTeeModule: LayoutModule = {
         { label: 'Bull Branch OD (Insulated)', value: branchOD.toFixed(3), unit: 'in' },
         { label: 'Header Run OD (Insulated)', value: mainOD.toFixed(3), unit: 'in' },
         { label: 'Saddle Depth (Max)', value: Math.max(...ordinates.map(o => o.value)).toFixed(3), unit: 'in' },
+        { label: 'Division Step', value: divStep.toFixed(3), unit: 'in' },
         { label: 'Fabrication Stretchout', value: (Math.PI * branchOD + lap).toFixed(2), unit: 'in' }
       ],
       ordinates,
       validation: {
         isFeasible: true,
         metrics: [
-          { id: 'ratio', label: 'Flow Geometry', status: branchOD > mainOD ? 'pass' : 'warn', message: 'Standard bullheads utilize larger branches for distribution.' }
+          {
+            id: 'ratio',
+            label: 'Flow Geometry',
+            status: branchOD > mainOD ? 'warn' : 'pass',
+            message: branchOD > mainOD
+              ? 'Branch OD exceeds Header OD — mitered transition collar or reducing tee required at outer cheeks.'
+              : 'Branch fits within Header OD for direct saddle intersection.'
+          }
         ]
       }
     };
@@ -111,9 +126,12 @@ export const BullheadTeeModule: LayoutModule = {
         <div className="grid grid-cols-2 gap-3 pt-2">
           <div className="space-y-1">
             <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Lap Allowance</label>
-            <select value={params.lap ?? 2} onChange={e => setParams({ ...params, lap: parseFloat(e.target.value) })} className="w-full bg-slate-800 p-3 rounded-2xl font-black text-white border border-white/5 text-[10px]">
-              {[1, 1.5, 2, 2.5, 3].map(v => <option key={v} value={v}>{v.toFixed(1)}" Lap</option>)}
-            </select>
+            <div className="relative">
+              <select value={params.lap ?? 1.5} onChange={e => setParams({ ...params, lap: parseFloat(e.target.value) })} className="w-full bg-slate-800 p-3 pr-8 rounded-2xl font-black text-white border border-white/5 text-[10px] appearance-none outline-none">
+                {[0, 1, 1.5, 2, 2.5, 3].map(v => <option key={v} value={v}>{v.toFixed(1)}" Lap</option>)}
+              </select>
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
+            </div>
           </div>
           <div className="space-y-1">
             <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Insulation (in)</label>

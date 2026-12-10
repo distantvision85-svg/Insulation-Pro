@@ -51,13 +51,23 @@ export const ConeModule: LayoutModule = {
     const circ = Math.PI * d1;
     const patternAngle = largeR > 0 ? (circ / largeR) * (180 / Math.PI) : 0;
     const lapAngle = largeR > 0 ? (lap / largeR) * (180 / Math.PI) : 0;
+    const totalAngleDeg = patternAngle + lapAngle;
+    // For angles > 180°, step off half-arc chord twice with trammels
+    const chordAngleDeg = totalAngleDeg > 180 ? totalAngleDeg / 2 : totalAngleDeg;
+    const chordAngleRad = (chordAngleDeg * Math.PI) / 180;
+    const outerRadius = largeR + bead;
+    const outerChord = 2 * outerRadius * Math.sin(chordAngleRad / 2);
+    const innerChord = 2 * smallR * Math.sin(chordAngleRad / 2);
+    const chordSuffix = totalAngleDeg > 180 ? ' (½ Arc ×2)' : '';
 
     return {
       results: [
         { label: 'True Slant Height', value: slant.toFixed(3), unit: 'in' },
-        { label: 'Pattern Radius (R)', value: (largeR + bead).toFixed(3), unit: 'in' },
+        { label: 'Pattern Radius (R)', value: outerRadius.toFixed(3), unit: 'in' },
         { label: 'Pattern Radius (r)', value: smallR.toFixed(3), unit: 'in' },
-        { label: 'Radial Arc Angle', value: (patternAngle + lapAngle).toFixed(1), unit: 'deg' }
+        { label: 'Radial Arc Angle', value: totalAngleDeg.toFixed(1), unit: 'deg' },
+        { label: `Outer Chord${chordSuffix}`, value: outerChord.toFixed(3), unit: 'in' },
+        { label: `Inner Chord${chordSuffix}`, value: innerChord.toFixed(3), unit: 'in' }
       ],
       ordinates: [],
       validation: {

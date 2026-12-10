@@ -28,13 +28,15 @@ export const SquareToRoundModule: LayoutModule = {
   },
 
   calculate: (params) => {
-    const baseW = params.sideLength || 10;
-    const baseL = params.sideWidth || 10;
-    const topD = params.branchDiameter || 6;
-    const h = params.height || 12;
+    const insul = Math.max(0, params.insulationThickness ?? 0);
+    const baseW = (params.sideLength || 10) + (2 * insul);
+    const baseL = (params.sideWidth || 10) + (2 * insul);
+    const topD = (params.branchDiameter || 6) + (2 * insul);
+    const h = Math.max(0.5, params.height || 12);
     const offX = params.offset || 0;
     const r = topD / 2;
     const ordCount = 12;
+    const divStep = (Math.PI * topD) / ordCount;
     const ordinates = [];
 
     // Quadrant-accurate corner mapping: Q1 (+W/2,+L/2), Q2 (-W/2,+L/2), Q3 (-W/2,-L/2), Q4 (+W/2,-L/2)
@@ -45,14 +47,15 @@ export const SquareToRoundModule: LayoutModule = {
       const cx = Math.cos(phi) >= -1e-9 ? baseW / 2 : -baseW / 2;
       const cy = Math.sin(phi) >= -1e-9 ? baseL / 2 : -baseL / 2;
       const trueLen = Math.sqrt(Math.pow(cx - tx, 2) + Math.pow(cy - ty, 2) + Math.pow(h, 2));
-      ordinates.push({ index: i, label: i.toString(), value: trueLen, phi });
+      ordinates.push({ index: i, label: i.toString(), value: trueLen, phi, chordValue: divStep });
     }
 
     return {
       results: [
         { label: 'Max Corner-Point TL', value: Math.max(...ordinates.map(o => o.value)).toFixed(3), unit: 'in' },
         { label: 'Min Corner-Point TL', value: Math.min(...ordinates.map(o => o.value)).toFixed(3), unit: 'in' },
-        { label: 'Base Perimeter', value: (baseW * 2 + baseL * 2).toFixed(2), unit: 'in' },
+        { label: 'Top Arc Step', value: divStep.toFixed(3), unit: 'in' },
+        { label: 'Base Perimeter (Insul)', value: (baseW * 2 + baseL * 2).toFixed(2), unit: 'in' },
         { label: 'Top Circumference', value: (Math.PI * topD).toFixed(2), unit: 'in' }
       ],
       ordinates,
@@ -83,14 +86,18 @@ export const SquareToRoundModule: LayoutModule = {
           <Layers className="w-4 h-4 text-cyan-400" />
           <label className="text-[10px] font-black text-white uppercase tracking-widest">Top Interface</label>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-3">
           <div className="space-y-1">
             <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Top OD</label>
-            <input type="number" value={params.branchDiameter ?? 6} onChange={e => setParams({ ...params, branchDiameter: parseFloat(e.target.value) || 0 })} className="w-full bg-slate-800 p-4 rounded-2xl text-white border border-white/5 outline-none" />
+            <input type="number" value={params.branchDiameter ?? 6} onChange={e => setParams({ ...params, branchDiameter: parseFloat(e.target.value) || 0 })} className="w-full bg-slate-800 p-3 rounded-2xl text-white border border-white/5 outline-none" />
           </div>
           <div className="space-y-1">
             <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Height</label>
-            <input type="number" value={params.height ?? 12} onChange={e => setParams({ ...params, height: parseFloat(e.target.value) || 0 })} className="w-full bg-slate-800 p-4 rounded-2xl text-white border border-white/5 outline-none" />
+            <input type="number" value={params.height ?? 12} onChange={e => setParams({ ...params, height: parseFloat(e.target.value) || 0 })} className="w-full bg-slate-800 p-3 rounded-2xl text-white border border-white/5 outline-none" />
+          </div>
+          <div className="space-y-1">
+            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insul (in)</label>
+            <input type="number" min="0" step="0.5" value={params.insulationThickness ?? 0} onChange={e => { const v = parseFloat(e.target.value); setParams({ ...params, insulationThickness: Number.isFinite(v) ? Math.max(0, v) : 0 }); }} className="w-full bg-slate-800 p-3 rounded-2xl text-white border border-white/5 outline-none" />
           </div>
         </div>
       </div>

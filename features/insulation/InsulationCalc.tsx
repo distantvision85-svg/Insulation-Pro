@@ -4,7 +4,7 @@ import SubTabNav from '../../components/SubTabNav';
 import { ICONS, PIPE_SYSTEMS, INSULATION_TYPES, JACKET_TYPES, PIPE_SIZES, FITTING_CHARTS } from '../../constants';
 import { formatResultValue } from '../../utils/units';
 import { useWakeLock } from '../../hooks/useWakeLock';
-import { Scroll, PackageCheck, Plus, Minus, Wrench } from 'lucide-react';
+import { Scroll, PackageCheck, Plus, Minus, Wrench , ChevronDown } from 'lucide-react';
 
 interface InsulationCalcProps {
   projects?: Project[];
@@ -49,12 +49,12 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
     thickness: 1.5,
     length: 100,
     layerCount: 1,
-    overlap: 2,
+    overlap: settings.defaultLap ?? 1.5,
     rollWidth: 36,
     pipeSystem: PIPE_SYSTEMS[0],
     insulationType: INSULATION_TYPES[0],
     jacketType: JACKET_TYPES[0],
-    lapLength: 2,
+    lapLength: settings.defaultLap ?? 1.5,
     hemLength: 0.5,
     elbowRadius: 'LR',
     customRadius: 12,
@@ -93,15 +93,18 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
   );
 
   const results = useMemo<CalculationResult[]>(() => {
+    const gauge = settings.jacketGauge ?? 0.016;
     const jacketOD = fullData.pipeOD + (fullData.thickness * 2 * fullData.layerCount);
     const circumference = Math.PI * jacketOD;
-    const cutLength = circumference + fullData.overlap;
-    const surfaceArea = (circumference * fullData.length) / 12;
+    // Include sheet-metal bend/thickness stretchout allowance (approx 6x gauge)
+    const cutLength = circumference + fullData.overlap + (gauge * 6);
+    const netSurfaceArea = (circumference * fullData.length) / 12;
 
-    const endLap = 2;
-    const effectiveWidth = (fullData.rollWidth - endLap) / 12;
+    const endLap = fullData.lapLength ?? settings.defaultLap ?? 1.5;
+    const effectiveWidth = Math.max(0.5, (fullData.rollWidth - endLap) / 12);
     const piecesNeeded = Math.ceil(fullData.length / effectiveWidth);
     const rollLinearFeet = (piecesNeeded * cutLength) / 12;
+    const rolls100Ft = rollLinearFeet / 100;
 
     const jacketSize = lookupFittingSize('SAFETYJACS');
 
@@ -110,11 +113,13 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
       { label: 'Jacket Size', value: jacketSize || '---', unit: '#' },
       { label: 'Circumference', value: circumference.toFixed(settings.precision), unit: 'in' },
       { label: 'Fabrication Cut', value: cutLength.toFixed(settings.precision), unit: 'in' },
-      { label: 'Total Area', value: surfaceArea.toFixed(2), unit: 'sq ft' },
-      { label: 'Metal Rolls Req.', value: rollLinearFeet.toFixed(1), unit: 'lin ft' },
+      { label: 'Net Surface Area', value: netSurfaceArea.toFixed(2), unit: 'sq ft' },
+      { label: '3-ft Sheets Req.', value: piecesNeeded, unit: 'sheets' },
+      { label: 'Roll Lin. Ft', value: rollLinearFeet.toFixed(1), unit: 'lin ft' },
+      { label: '36"×100\' Rolls', value: rolls100Ft.toFixed(2), unit: 'rolls' },
       { label: 'Counted Fittings', value: totalFittings, unit: 'pcs' }
     ];
-  }, [fullData, settings.precision, totalFittings]);
+  }, [fullData, settings.precision, settings.jacketGauge, settings.defaultLap, totalFittings]);
 
   const handleSave = () => {
     if (onSave && selectedProjectId && itemName) {
@@ -325,9 +330,12 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
 const SelectField = ({ label, value, options, onChange, displayMap }: any) => (
   <div className="flex-1">
     <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 px-1">{label}</label>
-    <select value={value} onChange={(e) => onChange(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold text-slate-700 outline-none appearance-none shadow-sm">
-      {options.map((opt: any) => <option key={opt} value={opt}>{displayMap?.[opt] || opt + (typeof opt === 'number' ? '"' : '')}</option>)}
-    </select>
+    <div className="relative">
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 pr-9 font-bold text-slate-700 outline-none appearance-none shadow-sm">
+        {options.map((opt: any) => <option key={opt} value={opt}>{displayMap?.[opt] || opt + (typeof opt === 'number' ? '"' : '')}</option>)}
+      </select>
+      <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+    </div>
   </div>
 );
 

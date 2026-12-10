@@ -13,15 +13,28 @@ function extractStretchoutInches(params: LayoutParams, results: CalculationResul
   return Math.max(6, Math.PI * od + lap);
 }
 
+function extractConeGeometry(results: CalculationResult[]): { largeR: number; smallR: number; angleDeg: number } | null {
+  let largeR = 0;
+  let smallR = 0;
+  let angleDeg = 0;
+  for (const r of results) {
+    const n = typeof r.value === 'number' ? r.value : parseFloat(String(r.value));
+    if (isNaN(n)) continue;
+    if (/Pattern Radius \(R\)/i.test(r.label)) largeR = n;
+    else if (/Pattern Radius \(r\)/i.test(r.label)) smallR = n;
+    else if (/Radial Arc Angle/i.test(r.label)) angleDeg = n;
+  }
+  if (largeR > 0 && angleDeg > 0) {
+    return { largeR, smallR: Math.max(0, smallR), angleDeg: Math.min(359, angleDeg) };
+  }
+  return null;
+}
+
 export function buildDxfContent(
   params: LayoutParams,
   results: CalculationResult[],
   ordinates: Ordinate[]
 ): string {
-  const stretchout = extractStretchoutInches(params, results, ordinates);
-  const lap = params.lap ?? 1.5;
-  const bodyWidth = Math.max(1, stretchout - lap);
-  const maxOrd = ordinates.length > 0 ? Math.max(...ordinates.map((o) => o.value), 1) : 6;
   const lines: string[] = [
     '0', 'SECTION',
     '2', 'HEADER',
@@ -39,6 +52,46 @@ export function buildDxfContent(
       '11', x2.toFixed(4), '21', y2.toFixed(4), '31', '0.0'
     );
   };
+
+  const addArc = (cx: number, cy: number, radius: number, startDeg: number, endDeg: number, layer = 'OUTLINE') => {
+    lines.push(
+      '0', 'ARC',
+      '8', layer,
+      '10', cx.toFixed(4), '20', cy.toFixed(4), '30', '0.0',
+      '40', radius.toFixed(4),
+      '50', startDeg.toFixed(4),
+      '51', endDeg.toFixed(4)
+    );
+  };
+
+  // Radial arc sector export for cones / bevel endcaps
+  if (params.type === 'cone') {
+    const cone = extractConeGeometry(results);
+    if (cone) {
+      const { largeR, smallR, angleDeg } = cone;
+      const rad = (angleDeg * Math.PI) / 180;
+      addArc(0, 0, largeR, 0, angleDeg, 'OUTLINE');
+      if (smallR > 0.05) {
+        addArc(0, 0, smallR, 0, angleDeg, 'OUTLINE');
+      }
+      // Radial seam edges at 0 deg and angleDeg
+      addLine(smallR, 0, largeR, 0, 'OUTLINE');
+      addLine(
+        smallR * Math.cos(rad),
+        smallR * Math.sin(rad),
+        largeR * Math.cos(rad),
+        largeR * Math.sin(rad),
+        'OUTLINE'
+      );
+      lines.push('0', 'ENDSEC', '0', 'EOF');
+      return lines.join('\n') + '\n';
+    }
+  }
+
+  const stretchout = extractStretchoutInches(params, results, ordinates);
+  const lap = params.lap ?? 1.5;
+  const bodyWidth = Math.max(1, stretchout - lap);
+  const maxOrd = ordinates.length > 0 ? Math.max(...ordinates.map((o) => o.value), 1) : 6;
 
   // Baseline + lap seam line
   addLine(0, 0, stretchout, 0, 'OUTLINE');
@@ -58,11 +111,9 @@ export function buildDxfContent(
         addLine(prevX, prevY, x, y, 'OUTLINE');
       }
     }
-    // Top lap tab
     const endY = ordinates[ordinates.length - 1].value;
     addLine(bodyWidth, endY, stretchout, endY, 'OUTLINE');
   } else {
-    // Rectangular blank fallback for radial/cone specs
     addLine(0, 0, 0, maxOrd, 'OUTLINE');
     addLine(0, maxOrd, stretchout, maxOrd, 'OUTLINE');
   }
@@ -111,59 +162,106 @@ export function printPattern1to1(
   const win = window.open('', '_blank');
   if (!win) return;
 
-  const stretchout = extractStretchoutInches(params, results, ordinates);
-  const lap = params.lap ?? 1.5;
-  const bodyWidth = Math.max(1, stretchout - lap);
-  const maxOrd = ordinates.length > 0 ? Math.max(...ordinates.map((o) => o.value), 1) : 4;
-
-  // Tile into 7.25" x 9.25" printable Letter tiles with 0.25" overlap markers
   const tileW = 7.25;
   const tileH = 9.25;
-  const cols = Math.max(1, Math.ceil(stretchout / tileW));
-  const rows = Math.max(1, Math.ceil((maxOrd + 0.5) / tileH));
+  const lap = params.lap ?? 1.5;
+  const cone = params.type === 'cone' ? extractConeGeometry(results) : null;
+  const isTriangulation = params.type === 'square-to-round';
 
-  let pathD = '';
-  if (ordinates.length >= 2) {
-    const step = bodyWidth / (ordinates.length - 1);
-    const pts = ordinates.map((o, i) => `${(i * step).toFixed(4)},${(maxOrd - o.value).toFixed(4)}`);
-    pathD = `M 0,${maxOrd.toFixed(4)} L ${pts.join(' L ')} L ${stretchout.toFixed(4)},${(maxOrd - ordinates[ordinates.length - 1].value).toFixed(4)} L ${stretchout.toFixed(4)},${maxOrd.toFixed(4)} Z`;
+  let patternW = 0;
+  let patternH = 0;
+  let svgInner = '';
+  let stretchoutLabel = '';
+
+  if (cone) {
+    const { largeR, smallR, angleDeg } = cone;
+    const rad = (angleDeg * Math.PI) / 180;
+    const largeArc = angleDeg > 180 ? 1 : 0;
+    // Place apex at (cx, cy) so entire sector fits in positive coordinates
+    const cx = largeR + 0.25;
+    const cy = largeR + 0.25;
+    const x1o = cx + largeR;
+    const y1o = cy;
+    const x2o = cx + largeR * Math.cos(rad);
+    const y2o = cy + largeR * Math.sin(rad);
+    const x1i = cx + smallR;
+    const y1i = cy;
+    const x2i = cx + smallR * Math.cos(rad);
+    const y2i = cy + smallR * Math.sin(rad);
+
+    patternW = largeR * 2 + 0.5;
+    patternH = largeR * 2 + 0.5;
+    stretchoutLabel = `Radial Arc: R=${largeR.toFixed(3)}", r=${smallR.toFixed(3)}", θ=${angleDeg.toFixed(1)}°`;
+    const sectorPath = smallR > 0.05
+      ? `M ${x1o.toFixed(4)},${y1o.toFixed(4)} A ${largeR.toFixed(4)},${largeR.toFixed(4)} 0 ${largeArc},1 ${x2o.toFixed(4)},${y2o.toFixed(4)} L ${x2i.toFixed(4)},${y2i.toFixed(4)} A ${smallR.toFixed(4)},${smallR.toFixed(4)} 0 ${largeArc},0 ${x1i.toFixed(4)},${y1i.toFixed(4)} Z`
+      : `M ${cx.toFixed(4)},${cy.toFixed(4)} L ${x1o.toFixed(4)},${y1o.toFixed(4)} A ${largeR.toFixed(4)},${largeR.toFixed(4)} 0 ${largeArc},1 ${x2o.toFixed(4)},${y2o.toFixed(4)} Z`;
+    svgInner = `
+      <circle cx="${cx.toFixed(4)}" cy="${cy.toFixed(4)}" r="0.06" fill="#ea580c" />
+      <line x1="${cx.toFixed(4)}" y1="${cy.toFixed(4)}" x2="${x1o.toFixed(4)}" y2="${y1o.toFixed(4)}" stroke="#94a3b8" stroke-width="0.015" stroke-dasharray="0.08,0.06" />
+      <line x1="${cx.toFixed(4)}" y1="${cy.toFixed(4)}" x2="${x2o.toFixed(4)}" y2="${y2o.toFixed(4)}" stroke="#94a3b8" stroke-width="0.015" stroke-dasharray="0.08,0.06" />
+      <path d="${sectorPath}" fill="none" stroke="#0f172a" stroke-width="0.03" />
+    `;
   } else {
-    pathD = `M 0,0 L ${stretchout.toFixed(4)},0 L ${stretchout.toFixed(4)},${maxOrd.toFixed(4)} L 0,${maxOrd.toFixed(4)} Z`;
+    const stretchout = extractStretchoutInches(params, results, ordinates);
+    const bodyWidth = Math.max(1, stretchout - lap);
+    const maxOrd = ordinates.length > 0 ? Math.max(...ordinates.map((o) => o.value), 1) : 4;
+    patternW = stretchout;
+    patternH = maxOrd + 0.5;
+    stretchoutLabel = `Stretchout: ${stretchout.toFixed(3)}"`;
+
+    let pathD = '';
+    if (ordinates.length >= 2) {
+      const step = bodyWidth / (ordinates.length - 1);
+      const pts = ordinates.map((o, i) => `${(i * step).toFixed(4)},${(maxOrd - o.value).toFixed(4)}`);
+      pathD = `M 0,${maxOrd.toFixed(4)} L ${pts.join(' L ')} L ${stretchout.toFixed(4)},${(maxOrd - ordinates[ordinates.length - 1].value).toFixed(4)} L ${stretchout.toFixed(4)},${maxOrd.toFixed(4)} Z`;
+    } else {
+      pathD = `M 0,0 L ${stretchout.toFixed(4)},0 L ${stretchout.toFixed(4)},${maxOrd.toFixed(4)} L 0,${maxOrd.toFixed(4)} Z`;
+    }
+
+    const ordGridLines = ordinates.length >= 2
+      ? ordinates.map((o, i) => {
+          const x = ((bodyWidth / (ordinates.length - 1)) * i).toFixed(4);
+          const yTop = (maxOrd - o.value).toFixed(4);
+          return `<line x1="${x}" y1="${yTop}" x2="${x}" y2="${maxOrd.toFixed(4)}" stroke="#64748b" stroke-width="0.015" stroke-dasharray="0.06,0.06" />`;
+        }).join('')
+      : '';
+
+    svgInner = `
+      ${ordGridLines}
+      <line x1="${bodyWidth.toFixed(4)}" y1="0" x2="${bodyWidth.toFixed(4)}" y2="${maxOrd.toFixed(4)}" stroke="#ea580c" stroke-width="0.02" stroke-dasharray="0.12,0.08" />
+      <path d="${pathD}" fill="none" stroke="#0f172a" stroke-width="0.03" />
+    `;
   }
 
-  const ordGridLines = ordinates.length >= 2
-    ? ordinates.map((o, i) => {
-        const x = ((bodyWidth / (ordinates.length - 1)) * i).toFixed(4);
-        const yTop = (maxOrd - o.value).toFixed(4);
-        return `<line x1="${x}" y1="${yTop}" x2="${x}" y2="${maxOrd.toFixed(4)}" stroke="#64748b" stroke-width="0.015" stroke-dasharray="0.06,0.06" />`;
-      }).join('')
-    : '';
+  const cols = Math.max(1, Math.ceil(patternW / tileW));
+  const rows = Math.max(1, Math.ceil(patternH / tileH));
 
   const tilesHtml: string[] = [];
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const vx = (c * tileW).toFixed(4);
-      const vy = (r * tileH).toFixed(4);
-      tilesHtml.push(`
-        <div class="tile-page">
-          <div class="tile-header">
-            <span><strong>${params.type.toUpperCase()}</strong> — 1:1 Full-Scale Template (Sheet R${r + 1}-C${c + 1} of ${rows}×${cols})</span>
-            <span>Lap: ${lap}" | Gauge: ${settings.jacketGauge ?? 0.016}"</span>
+  if (!isTriangulation) {
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const vx = (c * tileW).toFixed(4);
+        const vy = (r * tileH).toFixed(4);
+        tilesHtml.push(`
+          <div class="tile-page">
+            <div class="tile-header">
+              <span><strong>${params.type.toUpperCase()}</strong> — 1:1 Full-Scale Template (Sheet R${r + 1}-C${c + 1} of ${rows}×${cols})</span>
+              <span>Lap: ${lap}" | Gauge: ${settings.jacketGauge ?? 0.016}"</span>
+            </div>
+            <svg width="${tileW}in" height="${tileH}in" viewBox="${vx} ${vy} ${tileW} ${tileH}" xmlns="http://www.w3.org/2000/svg" class="tile-svg">
+              <rect x="${vx}" y="${vy}" width="${tileW}" height="${tileH}" fill="none" stroke="#cbd5e1" stroke-width="0.01" stroke-dasharray="0.1,0.1" />
+              ${svgInner}
+            </svg>
           </div>
-          <svg width="${tileW}in" height="${tileH}in" viewBox="${vx} ${vy} ${tileW} ${tileH}" xmlns="http://www.w3.org/2000/svg" class="tile-svg">
-            <rect x="${vx}" y="${vy}" width="${tileW}" height="${tileH}" fill="none" stroke="#cbd5e1" stroke-width="0.01" stroke-dasharray="0.1,0.1" />
-            ${ordGridLines}
-            <line x1="${bodyWidth.toFixed(4)}" y1="0" x2="${bodyWidth.toFixed(4)}" y2="${maxOrd.toFixed(4)}" stroke="#ea580c" stroke-width="0.02" stroke-dasharray="0.12,0.08" />
-            <path d="${pathD}" fill="none" stroke="#0f172a" stroke-width="0.03" />
-          </svg>
-        </div>
-      `);
+        `);
+      }
     }
   }
 
   const ordRows = ordinates.map((o) => {
     const fmt = formatLength(o.value, settings.unitSystem, settings.precision, settings.imperialDisplay);
-    return `<tr><td>Point ${o.label}</td><td><strong>${fmt.value} ${fmt.unit}</strong></td></tr>`;
+    const stepFmt = o.chordValue ? formatLength(o.chordValue, settings.unitSystem, settings.precision, settings.imperialDisplay) : null;
+    return `<tr><td>Point ${o.label}</td><td><strong>${fmt.value} ${fmt.unit}</strong></td><td>${stepFmt ? `${stepFmt.value} ${stepFmt.unit}` : '—'}</td></tr>`;
   }).join('');
 
   const summaryRows = results.map((r) => {
@@ -182,6 +280,7 @@ export function printPattern1to1(
     .summary-page { page-break-after: always; }
     .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px; }
     .cal-box { width: 1in; height: 1in; border: 2px solid #0f172a; display: flex; align-items: center; justify-content: center; font-size: 9pt; font-weight: 700; text-align: center; }
+    .notice { background: #fff7ed; border: 1px solid #fb923c; padding: 8px 10px; border-radius: 6px; font-size: 9.5pt; margin-bottom: 12px; }
     .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
     .kv { border: 1px solid #cbd5e1; padding: 8px 10px; border-radius: 6px; display: flex; justify-content: space-between; font-size: 10pt; }
     table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
@@ -201,13 +300,14 @@ export function printPattern1to1(
     <div class="header">
       <div>
         <h1 style="margin:0;font-size:18pt;">INSULATION PRO — SHOP CUT SHEET</h1>
-        <p style="margin:4px 0 0;font-size:10pt;color:#475569;">Fitting: <strong>${params.type.toUpperCase()}</strong> | Pipe: ${params.nominal || ''}" (${params.material || 'IPS'}) | Stretchout: ${stretchout.toFixed(3)}"</p>
+        <p style="margin:4px 0 0;font-size:10pt;color:#475569;">Fitting: <strong>${params.type.toUpperCase()}</strong> | Pipe: ${params.nominal || ''}" (${params.material || 'IPS'}) | ${stretchoutLabel}</p>
         <p style="margin:4px 0 0;font-size:9pt;color:#64748b;">Print at <strong>100% / Actual Size</strong> (do not Fit to Page). Verify the 1" × 1" calibration square before cutting.</p>
       </div>
       <div class="cal-box">1.00" × 1.00"<br/>CAL CHECK</div>
     </div>
+    ${isTriangulation ? '<div class="notice"><strong>Triangulation Layout:</strong> Values below are true corner-to-point diagonal lengths. Swing arcs with trammels/dividers from base corners using the Top Arc Step between round divisions.</div>' : ''}
     <div class="grid">${summaryRows}</div>
-    ${ordinates.length > 0 ? `<table><thead><tr><th>Station</th><th>Cutback Ordinate</th></tr></thead><tbody>${ordRows}</tbody></table>` : ''}
+    ${ordinates.length > 0 ? `<table><thead><tr><th>Station</th><th>${isTriangulation ? 'True Length' : 'Cutback Ordinate'}</th><th>Divider Step</th></tr></thead><tbody>${ordRows}</tbody></table>` : ''}
   </div>
   ${tilesHtml.join('')}
 </body>

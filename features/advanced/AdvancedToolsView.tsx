@@ -253,10 +253,11 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({ pipeSpecs }) => {
                     <select
                       value={selectedPipeSize}
                       onChange={e => setSelectedPipeSize(e.target.value)}
-                      className="w-full bg-white/15 border border-white/20 rounded-xl p-3 text-white font-bold text-xs outline-none"
+                      style={{ colorScheme: 'dark' }}
+                      className="w-full bg-slate-900/90 border border-white/25 rounded-xl p-3 text-white font-bold text-xs outline-none"
                     >
                       {PIPE_SIZES.filter(s => s.ips > 0).map(s => (
-                        <option key={s.nominal} value={s.nominal} className="text-slate-900">{s.nominal}" NPS</option>
+                        <option key={s.nominal} value={s.nominal} className="bg-slate-900 text-white">{s.nominal}" NPS</option>
                       ))}
                     </select>
                   </div>
@@ -265,10 +266,11 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({ pipeSpecs }) => {
                     <select
                       value={selectedMaterial}
                       onChange={e => setSelectedMaterial(e.target.value)}
-                      className="w-full bg-white/15 border border-white/20 rounded-xl p-3 text-white font-bold text-xs outline-none"
+                      style={{ colorScheme: 'dark' }}
+                      className="w-full bg-slate-900/90 border border-white/25 rounded-xl p-3 text-white font-bold text-xs outline-none"
                     >
                       {INSULATION_TYPES.map(m => (
-                        <option key={m} value={m} className="text-slate-900">{m}</option>
+                        <option key={m} value={m} className="bg-slate-900 text-white">{m}</option>
                       ))}
                     </select>
                   </div>

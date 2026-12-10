@@ -41,11 +41,12 @@ export const OffsetModule: LayoutModule = {
     const r = fOD / 2;
 
     // Baseline-shifted so throat ordinate = 0 (no negative measurements on sheet metal)
+    const divStep = (Math.PI * fOD) / ordCount;
     const ordinates = [];
     for (let i = 0; i <= ordCount; i++) {
       const phi = ((i * 360) / ordCount) * (Math.PI / 180);
       const y = r * (1 + Math.cos(phi)) * tanMiter;
-      ordinates.push({ index: i, label: `${i + 1}`, value: Math.max(0, y), phi });
+      ordinates.push({ index: i, label: `${i}`, value: Math.max(0, y), phi, chordValue: divStep });
     }
 
     return {
@@ -53,7 +54,8 @@ export const OffsetModule: LayoutModule = {
         { label: 'Travel Center', value: hyp.toFixed(3), unit: 'in' },
         { label: 'Miter Angle', value: miterAngle.toFixed(2), unit: 'deg' },
         { label: 'Max Cutback', value: (2 * r * tanMiter).toFixed(3), unit: 'in' },
-        { label: 'Stretchout', value: (Math.PI * fOD + (params.lap ?? 2)).toFixed(2), unit: 'in' }
+        { label: 'Division Step', value: divStep.toFixed(3), unit: 'in' },
+        { label: 'Stretchout', value: (Math.PI * fOD + (params.lap ?? 1.5)).toFixed(2), unit: 'in' }
       ],
       ordinates,
       validation: { isFeasible: true, metrics: [] }

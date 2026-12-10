@@ -57,6 +57,7 @@ export const ElbowModule: LayoutModule = {
     const ordCount = params.ordinateCount || 24;
 
     const centerlineWidth = 2 * clr * tanMiter;
+    const divStep = circumference / ordCount;
     const ordinates = [];
 
     for (let i = 0; i <= ordCount; i++) {
@@ -67,21 +68,25 @@ export const ElbowModule: LayoutModule = {
 
       ordinates.push({
         index: i,
-        label: phiDeg.toFixed(0),
+        label: `${i}`,
         value: fullWidth + bead,
-        phi: phiRad
+        phi: phiRad,
+        chordValue: divStep
       });
     }
 
     const heelWidth = ordinates[0].value;
+    const endGoreHeel = ((heelWidth - bead) / 2) + bead;
     const throatWidth = ordinates[Math.floor(ordCount / 2)].value;
 
     return {
       results: [
         { label: 'Elbow Centerline Rad', value: clr.toFixed(3), unit: 'in' },
         { label: 'Full Gore Heel', value: heelWidth.toFixed(3), unit: 'in' },
+        { label: 'End Gore Heel (½)', value: endGoreHeel.toFixed(3), unit: 'in' },
         { label: 'Full Gore Throat', value: throatWidth.toFixed(3), unit: 'in' },
         { label: 'Miter Angle', value: miterAngleDeg.toFixed(2), unit: 'deg' },
+        { label: 'Division Step', value: divStep.toFixed(3), unit: 'in' },
         { label: 'Stretchout (+Lap)', value: (circumference + lap).toFixed(3), unit: 'in' }
       ],
       ordinates,
