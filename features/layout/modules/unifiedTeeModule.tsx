@@ -339,41 +339,36 @@ export const UnifiedTeeModule: LayoutModule = {
               <line x1={-headerRightX} y1={rM} x2={headerRightX} y2={rM} stroke={COLORS.HEADER} strokeWidth="2" />
               <line x1={-headerRightX} y1={-rM} x2={-headerRightX} y2={rM} stroke={COLORS.HEADER} strokeWidth="2" />
               
-              {/* Header Profile Arc on right, segmented with labels 1-4 */}
+              {/* Header Profile Arc on right, segmented with labels 1-4 projected at exact branch depths */}
               <path d={`M ${headerRightX} ${-rM} A ${rM} ${rM} 0 0 1 ${headerRightX} ${rM}`} fill="none" stroke={COLORS.HEADER} strokeWidth="2" />
               {Array.from({ length: quarter + 1 }).map((_, i) => {
-                const stepPhi = (i * 90 / quarter) * Math.PI / 180;
-                // #1 is Top (y=-rM, label 1)
-                // #4 is Midline (y=0, label 4)
-                const segX = headerRightX + rM * Math.sin(stepPhi);
-                const segY = -rM * Math.cos(stepPhi);
-                
-                // Find corresponding Branch x-position for this label
-                // Label 1 (i=0) -> x = rB
-                // Label 4 (i=quarter) -> x = 0
-                const xCorresponding = rB * Math.sin((quarter - i) * (90/quarter) * Math.PI / 180);
+                // Label 1 (i=0) is crown (z=0, x=±rB); Label 4 (i=quarter) is deepest point (z=rB, x=0)
+                const planPhi = ((quarter - i) * 90 / quarter) * Math.PI / 180;
+                const zDepth = Math.min(rM, rB * Math.cos(planPhi));
+                const segX = headerRightX + zDepth;
+                const segY = -Math.sqrt(Math.max(0, rM * rM - zDepth * zDepth));
+                const xCorresponding = rB * Math.sin(planPhi);
 
                 return (
                   <g key={`header-seg-${i}`}>
                     {/* Radial lines for header profile */}
                     <line x1={headerRightX} y1={0} x2={segX} y2={segY} stroke={COLORS.HEADER} strokeWidth="0.5" strokeDasharray="3 2" />
-                    
-                    {/* JOIN HEADER AND BRANCH ORDINATES */}
-                    {/* Horizontal projection specifically to the branch vertical line */}
-                    <line x1={segX} y1={segY} x2={xCorresponding} y2={segY} stroke={COLORS.INTERSECT} strokeWidth="0.8" strokeDasharray="4 2" />
-                    <line x1={segX} y1={segY} x2={-xCorresponding} y2={segY} stroke={COLORS.INTERSECT} strokeWidth="0.8" strokeDasharray="4 2" />
 
-                    {/* Extended horizontal lines across the rest of the header for symmetry/reference */}
+                    {/* JOIN HEADER AND BRANCH ORDINATES (1->1, 2->2, 3->3, 4->4) */}
+                    <line x1={segX} y1={segY} x2={xCorresponding} y2={segY} stroke={COLORS.INTERSECT} strokeWidth="0.9" strokeDasharray="4 2" />
+                    <line x1={segX} y1={segY} x2={-xCorresponding} y2={segY} stroke={COLORS.INTERSECT} strokeWidth="0.9" strokeDasharray="4 2" />
+
+                    {/* Extended reference line */}
                     <line x1={-headerRightX} y1={segY} x2={-xCorresponding} y2={segY} stroke={COLORS.AXIS} strokeWidth="0.5" strokeDasharray="4 4" />
 
                     {/* Labels 1-4 on the header arc */}
-                    <circle cx={segX} cy={segY} r="2" fill={COLORS.HEADER} stroke={COLORS.TEXT_ORANGE} strokeWidth="1" />
-                    <text 
-                      x={segX + (i === 0 ? 0 : 8)} 
-                      y={segY + (i === 0 ? -10 : 3)} 
-                      textAnchor={i === 0 ? "middle" : "start"} 
-                      fontSize="10" 
-                      fill={COLORS.TEXT_ORANGE} 
+                    <circle cx={segX} cy={segY} r="2.2" fill={COLORS.HEADER} stroke={COLORS.TEXT_ORANGE} strokeWidth="1.2" />
+                    <text
+                      x={segX + (i === 0 ? 0 : 8)}
+                      y={segY + (i === 0 ? -10 : 3)}
+                      textAnchor={i === 0 ? "middle" : "start"}
+                      fontSize="10"
+                      fill={COLORS.TEXT_ORANGE}
                       fontWeight="black"
                     >
                       {i + 1}
@@ -391,18 +386,19 @@ export const UnifiedTeeModule: LayoutModule = {
 
               {/* Vertical Projected Ordinates joining Plan and Elevation views */}
               {ordinates.slice(0, quarter + 1).map((o, i) => {
-                 const x = rB * Math.sin(o.phi); 
-                 const ySaddle = -rM + o.value;
+                 const x = rB * Math.sin(o.phi);
+                 const zDepth = Math.min(rM, rB * Math.cos(o.phi));
+                 const ySaddle = -Math.sqrt(Math.max(0, rM * rM - zDepth * zDepth));
                  const yPlanPoint = planCenterY - headerCenterY - (rB * Math.cos(o.phi));
                  const label = (quarter + 1) - i;
 
                  return (
                     <g key={`proj-extended-${o.index}`}>
-                       {/* Vertical line from Plan Arc point down to Saddle point */}
+                       {/* Vertical line from Plan Arc point down to exact Elevation Saddle intersection */}
                        <line x1={x} y1={yPlanPoint} x2={x} y2={ySaddle} stroke={COLORS.PROJECTION} strokeWidth="0.8" strokeDasharray="4 2" />
                        <circle cx={x} cy={ySaddle} r="2.5" fill={COLORS.HEADER} stroke={COLORS.PROJECTION} strokeWidth="1.5" />
                        <text x={x + 4} y={ySaddle - 4} fontSize="7" fill={COLORS.TEXT_CYAN} fontWeight="bold">{label}</text>
-                       
+
                        {x > 0.1 && (
                          <>
                            <line x1={-x} y1={yPlanPoint} x2={-x} y2={ySaddle} stroke={COLORS.PROJECTION} strokeWidth="0.8" strokeDasharray="4 2" />
@@ -414,20 +410,24 @@ export const UnifiedTeeModule: LayoutModule = {
                  );
               })}
 
-              {/* Saddle Intersection Curve */}
-              <path 
+              {/* Exact Saddle Intersection Curve (forms sharp 90° V-point at 4-4 when branch = header) */}
+              <path
                 d={
                   (() => {
                     let path = "";
-                    for(let i=quarter; i>=0; i--) {
-                        const x = -rB * Math.sin(ordinates[i].phi);
-                        const y = -rM + ordinates[i].value;
-                        path += (path === "" ? `M ${x} ${y}` : ` L ${x} ${y}`);
+                    for (let i = quarter; i >= 0; i--) {
+                      const phi = ordinates[i].phi;
+                      const x = -rB * Math.sin(phi);
+                      const zDepth = Math.min(rM, rB * Math.cos(phi));
+                      const y = -Math.sqrt(Math.max(0, rM * rM - zDepth * zDepth));
+                      path += (path === "" ? `M ${x} ${y}` : ` L ${x} ${y}`);
                     }
-                    for(let i=1; i<=quarter; i++) {
-                        const x = rB * Math.sin(ordinates[i].phi);
-                        const y = -rM + ordinates[i].value;
-                        path += ` L ${x} ${y}`;
+                    for (let i = 1; i <= quarter; i++) {
+                      const phi = ordinates[i].phi;
+                      const x = rB * Math.sin(phi);
+                      const zDepth = Math.min(rM, rB * Math.cos(phi));
+                      const y = -Math.sqrt(Math.max(0, rM * rM - zDepth * zDepth));
+                      path += ` L ${x} ${y}`;
                     }
                     return path;
                   })()

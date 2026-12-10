@@ -1,4 +1,4 @@
-const CACHE_NAME = 'insulation-pro-v2.9.1';
+const CACHE_NAME = 'insulation-pro-v2.9.2';
 const CORE_ASSETS = [
   './',
   './index.html',
