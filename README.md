@@ -4,7 +4,7 @@ Field utility for Heat & Frost Insulation mechanics: sheet-metal fitting layout 
 
 ## Live App & Stack
 
-- **Frontend:** React 19 + TypeScript + Vite 6 + compiled Tailwind CSS on GitHub Pages (`https://distantvision85-svg.github.io/insulation-pro-web/`)
+- **Frontend:** React 19 + TypeScript + Vite 6 + compiled Tailwind CSS on GitHub Pages (`https://distantvision85-svg.github.io/Insulation-Pro/`)
 - **Offline Support:** Lightweight service worker (`public/sw.js`)
 - **AI Backend Proxy:** Shared Cloud Run endpoint (`https://apps-backend-659234514529.us-west1.run.app/api/ai/generate`), authenticated via Basic Auth configured in **Station Config**
 
