@@ -6,6 +6,8 @@ export const LAYOUT_LIST = [
   { type: 'tee', label: 'Universal Tee (Saddle/Lateral)' },
   { type: 'bullhead-tee', label: 'Bullhead Junction' },
   { type: 'cone', label: '45° Bevel Endcap' },
+  { type: 'endcap-1pc', label: '1-PC End Cap (Blind)' },
+  { type: 'endcap-2pc', label: '2-PC End Cap (Split)' },
   { type: 'reducer', label: 'Eccentric Reducer' },
   { type: 'offset', label: 'Offset Pipe' },
   { type: 'square-to-round', label: 'Square to Round' },
@@ -25,6 +27,10 @@ export const loadLayoutModule = async (type: string): Promise<LayoutModule> => {
       return (await import('./bullheadTeeModule')).BullheadTeeModule;
     case 'cone':
       return (await import('./coneModule')).ConeModule;
+    case 'endcap-1pc':
+      return (await import('./endCapModule')).EndCap1PcModule;
+    case 'endcap-2pc':
+      return (await import('./endCapModule')).EndCap2PcModule;
     case 'gored-elbow':
       return (await import('./elbowModule')).ElbowModule;
     case 'reducer':

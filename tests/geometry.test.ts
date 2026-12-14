@@ -13,6 +13,7 @@ import { SquareToRoundModule } from '../features/layout/modules/squareToRoundMod
 import { ReducerModule } from '../features/layout/modules/reducerModule';
 import { BullheadTeeModule } from '../features/layout/modules/bullheadTeeModule';
 import { UnifiedTeeModule } from '../features/layout/modules/unifiedTeeModule';
+import { EndCap1PcModule, EndCap2PcModule } from '../features/layout/modules/endCapModule';
 import { LayoutParams, LayoutType } from '../types';
 
 const makeParams = (type: LayoutType, overrides: Partial<LayoutParams> = {}): LayoutParams => ({
@@ -43,7 +44,7 @@ test('formatInchesFraction formats 1/16 and 1/32 tape-measure values cleanly', (
   assert.deepEqual(formatLength(4.5, 'metric', 1, 'fraction16'), { value: '114.3', unit: 'mm' });
 });
 
-test('all 7 layout modules calculate valid finite results and ordinates', () => {
+test('all 9 layout modules calculate valid finite results and ordinates', () => {
   const modules = [
     ElbowModule,
     ConeModule,
@@ -52,6 +53,8 @@ test('all 7 layout modules calculate valid finite results and ordinates', () => 
     ReducerModule,
     BullheadTeeModule,
     UnifiedTeeModule,
+    EndCap1PcModule,
+    EndCap2PcModule,
   ];
 
   for (const mod of modules) {
@@ -204,4 +207,23 @@ test('getTakeOffSizing returns exact SafetyJacs, Ell-Jacs, and Zeston 2000 sizin
   const pvc = getTakeOffSizing('6', 1.5, 1, 'PVC');
   assert.equal(pvc.fittings.find(f => f.id === '90lr')?.sizeNumber, '6x1-1/2');
   assert.equal(pvc.fittings.find(f => f.id === 'tee')?.sizeNumber, '#19');
+});
+
+test('EndCap1PcModule and EndCap2PcModule compute exact radii and export clean DXF geometry', () => {
+  const p1 = makeParams('endcap-1pc', { mainDiameter: 6.625, insulationThickness: 1.5, beadCrimpAllowance: 0.75 });
+  const o1 = EndCap1PcModule.calculate(p1);
+  assert.equal(o1.results.find(r => r.label === 'Jacket OD (Bend Ø)')?.value, '9.625');
+  assert.equal(o1.results.find(r => r.label === 'Outer Cut Ø (Blank)')?.value, '11.125');
+  const dxf1 = buildDxfContent(p1, o1.results, o1.ordinates);
+  assert.ok(dxf1.includes('\nCIRCLE\n'), '1-PC End Cap DXF should emit CIRCLE entities');
+  assert.ok(dxf1.includes('FOLD_LINE'));
+
+  const p2 = makeParams('endcap-2pc', { mainDiameter: 6.625, insulationThickness: 1.5, beadCrimpAllowance: 0.75, lap: 1.0 });
+  const o2 = EndCap2PcModule.calculate(p2);
+  assert.equal(o2.results.find(r => r.label === 'Pipe Hole OD (Cutout)')?.value, '6.625');
+  assert.equal(o2.results.find(r => r.label === 'Outer Cut Radius (R)')?.value, '5.563');
+  assert.equal(o2.results.find(r => r.label === 'Half Blank (W × H)')?.value, '6.56 × 11.13');
+  const dxf2 = buildDxfContent(p2, o2.results, o2.ordinates);
+  assert.ok(dxf2.includes('\nARC\n'), '2-PC End Cap DXF should emit ARC entities');
+  assert.ok(dxf2.includes('SEAM_ALLOWANCE'));
 });

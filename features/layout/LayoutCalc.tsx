@@ -57,6 +57,8 @@ const FACTORY_DEFAULTS: Record<string, any> = {
   'bullhead-tee': { lap: 2, angle: 90, startNumber: 1, ordinateCount: 24, mainNominal: '6', branchNominal: '8', insulationThickness: 1.5 },
   'gored-elbow': { radiusType: 'LR', numPieces: 4, angle: 90, lap: 2, startNumber: 7, ordinateCount: 24 },
   'cone': { beadCrimpAllowance: 0.5, lap: 2, height: 3, insulationThickness: 1.5 },
+  'endcap-1pc': { mainDiameter: 6.625, insulationThickness: 1.5, beadCrimpAllowance: 0.75 },
+  'endcap-2pc': { mainDiameter: 6.625, insulationThickness: 1.5, beadCrimpAllowance: 0.75, lap: 1.0 },
   'reducer': { height: 12, offset: 0, ordinateCount: 24, mainDiameter: 8.625, branchDiameter: 4.5, insulationThickness: 1.5 },
   'offset': { offset: 6, height: 12, ordinateCount: 24, insulationThickness: 1.5 },
   'square-to-round': { sideLength: 10, sideWidth: 10, height: 12, offset: 0, branchDiameter: 6, ordinateCount: 12 },

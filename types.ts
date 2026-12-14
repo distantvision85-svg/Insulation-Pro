@@ -35,7 +35,7 @@ export enum ProjectSubTab {
 
 export type PipeSchedule = '40' | '80' | '160' | 'STD' | 'XS';
 
-export type LayoutType = 'cone' | 'tee' | 'reducer' | 'offset' | 'square-to-round' | 'bullhead-tee' | 'gored-elbow';
+export type LayoutType = 'cone' | 'tee' | 'reducer' | 'offset' | 'square-to-round' | 'bullhead-tee' | 'gored-elbow' | 'endcap-1pc' | 'endcap-2pc';
 
 export interface GlobalPipeSpecs {
   nominal: string;
