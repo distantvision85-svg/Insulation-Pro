@@ -187,7 +187,7 @@ const App: React.FC = () => {
         const sizeMap = PIPE_SIZES.find(s => s.nominal === next.nominal);
         if (sizeMap) {
           const isCopper = next.material.toLowerCase().includes('copper');
-          next.od = isCopper ? sizeMap.cts : sizeMap.ips;
+          next.od = (isCopper && sizeMap.cts > 0) ? sizeMap.cts : sizeMap.ips;
         }
       }
       return next;

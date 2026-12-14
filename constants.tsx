@@ -51,14 +51,23 @@ export const PIPE_SIZES = [
   { nominal: "1/2", ips: 0.840, cts: 0.625, sch40: 0.109, sch80: 0.147 },
   { nominal: "3/4", ips: 1.050, cts: 0.875, sch40: 0.113, sch80: 0.154 },
   { nominal: "1", ips: 1.315, cts: 1.125, sch40: 0.133, sch80: 0.179 },
+  { nominal: "1-1/4", ips: 1.660, cts: 1.375, sch40: 0.140, sch80: 0.191 },
   { nominal: "1-1/2", ips: 1.900, cts: 1.625, sch40: 0.145, sch80: 0.200 },
   { nominal: "2", ips: 2.375, cts: 2.125, sch40: 0.154, sch80: 0.218 },
+  { nominal: "2-1/2", ips: 2.875, cts: 2.625, sch40: 0.203, sch80: 0.276 },
   { nominal: "3", ips: 3.500, cts: 3.125, sch40: 0.216, sch80: 0.300 },
+  { nominal: "3-1/2", ips: 4.000, cts: 3.625, sch40: 0.226, sch80: 0.318 },
   { nominal: "4", ips: 4.500, cts: 4.125, sch40: 0.237, sch80: 0.337 },
+  { nominal: "5", ips: 5.563, cts: 5.125, sch40: 0.258, sch80: 0.375 },
   { nominal: "6", ips: 6.625, cts: 6.125, sch40: 0.280, sch80: 0.432 },
   { nominal: "8", ips: 8.625, cts: 8.125, sch40: 0.322, sch80: 0.500 },
   { nominal: "10", ips: 10.750, cts: 10.125, sch40: 0.365, sch80: 0.500 },
   { nominal: "12", ips: 12.750, cts: 12.125, sch40: 0.406, sch80: 0.500 },
+  { nominal: "14", ips: 14.000, cts: 0, sch40: 0.438, sch80: 0.750 },
+  { nominal: "16", ips: 16.000, cts: 0, sch40: 0.500, sch80: 0.844 },
+  { nominal: "18", ips: 18.000, cts: 0, sch40: 0.562, sch80: 0.938 },
+  { nominal: "20", ips: 20.000, cts: 0, sch40: 0.594, sch80: 1.031 },
+  { nominal: "24", ips: 24.000, cts: 0, sch40: 0.688, sch80: 1.219 },
   { nominal: "Custom", ips: 0, cts: 0, sch40: 0, sch80: 0 }
 ];
 

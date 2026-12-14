@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatInchesFraction, formatLength } from '../utils/units';
+import { formatInchesFraction, formatLength, parseNominalInches } from '../utils/units';
+import { PIPE_SIZES } from '../constants';
 import { buildDxfContent } from '../utils/patternExport';
 import { unfoldReducerPattern, unfoldSquareToRoundPattern } from '../utils/triangulation';
 import { ElbowModule } from '../features/layout/modules/elbowModule';
@@ -153,4 +154,17 @@ test('ConeModule outer and inner arc lengths match exact insulation and pipe per
   assert.ok(Math.abs(innerArc - Math.PI * d2) < 1e-2, `Inner arc ${innerArc} != π*D2 (${Math.PI * d2})`);
   assert.ok(Math.abs(bigR * angleRad - Math.PI * d1) < 0.05, `R*θ ${bigR * angleRad} != π*D1 (${Math.PI * d1})`);
   assert.ok(Math.abs(smallR * angleRad - Math.PI * d2) < 0.05, `r*θ ${smallR * angleRad} != π*D2 (${Math.PI * d2})`);
+});
+
+test('PIPE_SIZES includes 1-1/4, 2-1/2, 3-1/2, 5 and large industrial NPS with exact ASTM C585 ODs', () => {
+  const byNom = Object.fromEntries(PIPE_SIZES.map(s => [s.nominal, s]));
+  assert.equal(byNom['1-1/4']?.ips, 1.660);
+  assert.equal(byNom['1-1/4']?.cts, 1.375);
+  assert.equal(byNom['2-1/2']?.ips, 2.875);
+  assert.equal(byNom['3-1/2']?.ips, 4.000);
+  assert.equal(byNom['5']?.ips, 5.563);
+  assert.equal(byNom['14']?.ips, 14.000);
+  assert.equal(byNom['24']?.ips, 24.000);
+  assert.equal(parseNominalInches('1-1/4'), 1.25);
+  assert.equal(parseNominalInches('2-1/2'), 2.5);
 });

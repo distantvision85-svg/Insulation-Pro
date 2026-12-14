@@ -163,7 +163,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
                 <SelectField label="Jacket Material" value={data.jacketType} options={JACKET_TYPES} onChange={(v: string) => setData({ ...data, jacketType: v })} />
                 <div className="grid grid-cols-2 gap-4">
                   <SelectField label="Lap (in)" value={data.overlap} options={OVERLAP_OPTIONS} onChange={(v: string) => setData({ ...data, overlap: parseFloat(v) })} />
-                  <SelectField label="Layers" value={data.layerCount} options={[1, 2]} onChange={(v: string) => setData({ ...data, layerCount: parseInt(v, 10) })} />
+                  <SelectField label="Insulation Layers" value={data.layerCount} options={[1, 2]} displayMap={{ "1": "1 Layer", "2": "2 Layers" }} onChange={(v: string) => setData({ ...data, layerCount: parseInt(v, 10) })} />
                 </div>
               </div>
             </section>
