@@ -29,6 +29,7 @@ const COMMON_FITTINGS = [
   { id: 'valve', label: 'Globe/Gate Valve' },
   { id: 'bevel', label: 'Bevel' },
   { id: 'endcap', label: 'End Cap' },
+  { id: 'endcap2pc', label: '2-Pc End Cap' },
 ];
 
 const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, pipeSpecs, onPipeSpecsChange, settings }) => {

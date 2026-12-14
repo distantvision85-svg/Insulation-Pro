@@ -192,6 +192,7 @@ test('getTakeOffSizing returns exact SafetyJacs, Ell-Jacs, and Zeston 2000 sizin
   assert.equal(metal.fittings.find(f => f.id === '90sr')?.sizeNumber, '#8');
   assert.equal(metal.fittings.find(f => f.id === '45elbow')?.sizeNumber, '#5');
   assert.equal(metal.fittings.find(f => f.id === 'tee')?.sizeNumber, '#5');
+  assert.equal(metal.fittings.find(f => f.id === 'endcap2pc')?.sizeNumber, '#5');
 
   // Double-layer 1.5" = 3" effective total thickness on 6" pipe
   const dbl = getTakeOffSizing('6', 1.5, 2, 'Stainless Steel');
