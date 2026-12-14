@@ -1,6 +1,7 @@
-import { Vec3, buildWireframeScene, ptsToPath } from '../../utils/wireframe3d';
+import React, { createContext, useContext } from 'react';
+import { Vec3, OrbitAngles, DEFAULT_ORBIT, buildWireframeScene, ptsToPath } from '../../utils/wireframe3d';
 
-import React from 'react';
+export const WireframeOrbitContext = createContext<OrbitAngles>(DEFAULT_ORBIT);
 
 export const DraftingDefs: React.FC = () => (
   <defs>
@@ -137,9 +138,10 @@ export const Wireframe3D: React.FC<{
   title: string;
   subtitle?: string;
 }> = ({ rawLines, title, subtitle }) => {
-  const { lines, height } = buildWireframeScene(rawLines, 230, 155);
+  const orbit = useContext(WireframeOrbitContext);
+  const { lines, height } = buildWireframeScene(rawLines, 210, 175, orbit);
   return (
-    <g transform="translate(0, -4)">
+    <g transform="translate(0, -10)">
       {lines.map((l, idx) => (
         <path
           key={idx}
@@ -151,11 +153,11 @@ export const Wireframe3D: React.FC<{
           opacity={l.opacity ?? 0.9}
         />
       ))}
-      <text x={0} y={height / 2 + 18} textAnchor="middle" fontSize="9" fill="#f97316" fontWeight="black" className="uppercase tracking-[0.2em]">
+      <text x={0} y={height / 2 + 16} textAnchor="middle" fontSize="9" fill="#f97316" fontWeight="black" className="uppercase tracking-[0.2em]">
         {title}
       </text>
       {subtitle && (
-        <text x={0} y={height / 2 + 30} textAnchor="middle" fontSize="7.5" fill="#94a3b8" fontWeight="bold">
+        <text x={0} y={height / 2 + 28} textAnchor="middle" fontSize="7.5" fill="#94a3b8" fontWeight="bold">
           {subtitle}
         </text>
       )}

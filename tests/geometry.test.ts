@@ -4,6 +4,7 @@ import { formatInchesFraction, formatLength, parseNominalInches } from '../utils
 import { PIPE_SIZES } from '../constants';
 import { buildDxfContent } from '../utils/patternExport';
 import { unfoldReducerPattern, unfoldSquareToRoundPattern } from '../utils/triangulation';
+import { buildWireframeScene, circleXZ } from '../utils/wireframe3d';
 import { ElbowModule } from '../features/layout/modules/elbowModule';
 import { ConeModule } from '../features/layout/modules/coneModule';
 import { OffsetModule } from '../features/layout/modules/offsetModule';
@@ -167,4 +168,18 @@ test('PIPE_SIZES includes 1-1/4, 2-1/2, 3-1/2, 5 and large industrial NPS with e
   assert.equal(byNom['24']?.ips, 24.000);
   assert.equal(parseNominalInches('1-1/4'), 1.25);
   assert.equal(parseNominalInches('2-1/2'), 2.5);
+});
+
+test('buildWireframeScene rotates 3D models smoothly with constant bounding-sphere scale', () => {
+  const raw = [
+    { pts3: circleXZ(0, 0, 0, 5, 16), closed: true, stroke: '#fff' },
+    { pts3: circleXZ(0, 10, 0, 3, 16), closed: true, stroke: '#f97316' },
+  ];
+  const s1 = buildWireframeScene(raw, 210, 175, { yaw: 0, pitch: 20 });
+  const s2 = buildWireframeScene(raw, 210, 175, { yaw: 120, pitch: 45 });
+  assert.equal(s1.lines.length, 2);
+  assert.equal(s2.lines.length, 2);
+  assert.ok(Math.abs(s1.width - s2.width) < 1e-6);
+  assert.ok(Math.abs(s1.height - s2.height) < 1e-6);
+  assert.ok(Math.hypot(s1.lines[0].pts[0].x - s2.lines[0].pts[0].x, s1.lines[0].pts[0].y - s2.lines[0].pts[0].y) > 1);
 });

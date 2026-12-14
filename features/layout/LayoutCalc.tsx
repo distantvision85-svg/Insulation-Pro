@@ -3,7 +3,8 @@ import { SubTab, DraftView, LayoutParams, Project, SavedItem, GlobalPipeSpecs, A
 import SubTabNav from '../../components/SubTabNav';
 import { LAYOUT_LIST, loadLayoutModule } from './modules/registry';
 import { LayoutModule } from './LayoutModuleInterface';
-import { DraftingDefs } from './DraftingPrimitives';
+import { DraftingDefs, WireframeOrbitContext } from './DraftingPrimitives';
+import { DEFAULT_ORBIT, OrbitAngles } from '../../utils/wireframe3d';
 import { reviewLayoutGeometry } from '../../services/geminiService';
 import { formatLength, formatResultValue } from '../../utils/units';
 import { useWakeLock } from '../../hooks/useWakeLock';
@@ -34,7 +35,10 @@ import {
   AlertTriangle,
   Move,
   Printer,
-  Download
+  Download,
+  RotateCw,
+  Pause,
+  Play
 } from 'lucide-react';
 
 interface LayoutCalcProps {
@@ -69,8 +73,11 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], onSave, initialP
   // Viewport State
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
+  const [orbit, setOrbit] = useState<OrbitAngles>(DEFAULT_ORBIT);
+  const [autoSpin, setAutoSpin] = useState(false);
+  const [hasRotated, setHasRotated] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const dragStartRef = useRef({ x: 0, y: 0, panX: 0, panY: 0 });
+  const dragStartRef = useRef({ x: 0, y: 0, panX: 0, panY: 0, yaw: DEFAULT_ORBIT.yaw, pitch: DEFAULT_ORBIT.pitch });
   const svgRef = useRef<SVGSVGElement | null>(null);
   useWakeLock(settings.wakeLock !== false);
 
@@ -179,15 +186,44 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], onSave, initialP
     setMarkedOrdinates(next);
   };
 
+  useEffect(() => {
+    if (draftView !== DraftView.GHOST || !autoSpin || isDragging) return;
+    let rafId = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      setOrbit(prev => ({ ...prev, yaw: (prev.yaw + dt * 26) % 360 }));
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [draftView, autoSpin, isDragging]);
+
   const startDrag = (clientX: number, clientY: number) => {
     setIsDragging(true);
-    dragStartRef.current = { x: clientX, y: clientY, panX: pan.x, panY: pan.y };
+    dragStartRef.current = {
+      x: clientX,
+      y: clientY,
+      panX: pan.x,
+      panY: pan.y,
+      yaw: orbit.yaw,
+      pitch: orbit.pitch
+    };
   };
 
   const moveDrag = (clientX: number, clientY: number) => {
     if (!isDragging) return;
     const dx = clientX - dragStartRef.current.x;
     const dy = clientY - dragStartRef.current.y;
+    if (draftView === DraftView.GHOST) {
+      setHasRotated(true);
+      setOrbit({
+        yaw: ((dragStartRef.current.yaw + dx * 0.65) % 360 + 360) % 360,
+        pitch: Math.max(-85, Math.min(85, dragStartRef.current.pitch + dy * 0.55))
+      });
+      return;
+    }
     setPan({
       x: dragStartRef.current.panX + dx,
       y: dragStartRef.current.panY + dy
@@ -481,7 +517,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], onSave, initialP
                 <div className="space-y-4">
                   <h4 className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Viewport Tools</h4>
                   <div className="grid grid-cols-2 gap-2">
-                    <button onClick={() => { setPan({ x: 0, y: 0 }); setZoom(1); }} className="p-4 bg-slate-800 border border-white/5 rounded-2xl flex flex-col items-center gap-2 hover:border-indigo-600/50 transition-all text-slate-400">
+                    <button onClick={() => { setPan({ x: 0, y: 0 }); setZoom(1); setOrbit(DEFAULT_ORBIT); setAutoSpin(false); }} className="p-4 bg-slate-800 border border-white/5 rounded-2xl flex flex-col items-center gap-2 hover:border-indigo-600/50 transition-all text-slate-400">
                       <RefreshCw className="w-4 h-4" />
                       <span className="text-[8px] font-black uppercase tracking-widest">Reset View</span>
                     </button>
@@ -554,12 +590,14 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], onSave, initialP
                 )}
                 <g transform={`translate(${pan.x / zoom}, ${pan.y / zoom}) scale(${zoom})`}>
                   {activeModule && (
-                    <activeModule.Renderer
-                      view={draftView}
-                      params={fullParams}
-                      results={results}
-                      ordinates={ordinates}
-                    />
+                    <WireframeOrbitContext.Provider value={orbit}>
+                      <activeModule.Renderer
+                        view={draftView}
+                        params={fullParams}
+                        results={results}
+                        ordinates={ordinates}
+                      />
+                    </WireframeOrbitContext.Provider>
                   )}
                 </g>
               </svg>
@@ -575,11 +613,42 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], onSave, initialP
                 </div>
               </div>
 
-              {!isDragging && pan.x === 0 && pan.y === 0 && (
+              {draftView === DraftView.GHOST && (
+                <div
+                  className="absolute bottom-6 right-6 flex items-center gap-2 z-20"
+                  onMouseDown={e => e.stopPropagation()}
+                  onTouchStart={e => e.stopPropagation()}
+                >
+                  <span className="hidden sm:inline-block px-3 py-2 rounded-xl bg-slate-900/80 backdrop-blur-md border border-white/10 text-[9px] font-black text-slate-400 uppercase tabular-nums tracking-wider">
+                    Y:{Math.round(orbit.yaw)}° P:{Math.round(orbit.pitch)}°
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => { setAutoSpin(s => !s); setHasRotated(true); }}
+                    className={`px-3.5 py-2.5 rounded-xl border flex items-center gap-2 text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 ${autoSpin ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg shadow-indigo-900/40' : 'bg-slate-900/85 backdrop-blur-md border-white/10 text-slate-300 hover:border-indigo-500/50'}`}
+                    title="Toggle 3D Auto-Spin"
+                  >
+                    {autoSpin ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                    <span>{autoSpin ? 'Spinning' : 'Spin'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setOrbit(DEFAULT_ORBIT); setAutoSpin(false); }}
+                    className="p-2.5 rounded-xl bg-slate-900/85 backdrop-blur-md border border-white/10 text-slate-300 hover:border-indigo-500/50 transition-all active:scale-95"
+                    title="Reset 3D Angle"
+                  >
+                    <RotateCw className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
+              {!isDragging && ((draftView === DraftView.GHOST && !hasRotated) || (draftView !== DraftView.GHOST && pan.x === 0 && pan.y === 0)) && (
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none animate-pulse">
                   <div className="bg-white/5 backdrop-blur-md px-6 py-3 rounded-full border border-white/10 flex items-center gap-3">
-                    <Move className="w-4 h-4 text-indigo-400" />
-                    <span className="text-[8px] font-black text-indigo-200 uppercase tracking-widest">Drag to move model</span>
+                    {draftView === DraftView.GHOST ? <RotateCw className="w-4 h-4 text-orange-400" /> : <Move className="w-4 h-4 text-indigo-400" />}
+                    <span className="text-[8px] font-black text-indigo-200 uppercase tracking-widest">
+                      {draftView === DraftView.GHOST ? 'Drag to rotate 3D model' : 'Drag to move model'}
+                    </span>
                   </div>
                 </div>
               )}
