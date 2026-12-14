@@ -5,6 +5,7 @@ import { PIPE_SIZES } from '../constants';
 import { buildDxfContent } from '../utils/patternExport';
 import { unfoldReducerPattern, unfoldSquareToRoundPattern } from '../utils/triangulation';
 import { buildWireframeScene, circleXZ } from '../utils/wireframe3d';
+import { getTakeOffSizing } from '../utils/fittingSizing';
 import { ElbowModule } from '../features/layout/modules/elbowModule';
 import { ConeModule } from '../features/layout/modules/coneModule';
 import { OffsetModule } from '../features/layout/modules/offsetModule';
@@ -182,4 +183,24 @@ test('buildWireframeScene rotates 3D models smoothly with constant bounding-sphe
   assert.ok(Math.abs(s1.width - s2.width) < 1e-6);
   assert.ok(Math.abs(s1.height - s2.height) < 1e-6);
   assert.ok(Math.hypot(s1.lines[0].pts[0].x - s2.lines[0].pts[0].x, s1.lines[0].pts[0].y - s2.lines[0].pts[0].y) > 1);
+});
+
+test('getTakeOffSizing returns exact SafetyJacs, Ell-Jacs, and Zeston 2000 sizing numbers', () => {
+  const metal = getTakeOffSizing('1-1/4', 1.5, 1, 'Aluminum (Smooth)');
+  assert.equal(metal.jacketSize, '#5');
+  assert.equal(metal.fittings.find(f => f.id === '90lr')?.sizeNumber, '#9');
+  assert.equal(metal.fittings.find(f => f.id === '90sr')?.sizeNumber, '#8');
+  assert.equal(metal.fittings.find(f => f.id === '45elbow')?.sizeNumber, '#5');
+  assert.equal(metal.fittings.find(f => f.id === 'tee')?.sizeNumber, '#5');
+
+  // Double-layer 1.5" = 3" effective total thickness on 6" pipe
+  const dbl = getTakeOffSizing('6', 1.5, 2, 'Stainless Steel');
+  assert.equal(dbl.effectiveThickness, 3);
+  assert.equal(dbl.jacketSize, '#13');
+  assert.equal(dbl.fittings.find(f => f.id === '90lr')?.sizeNumber, '#44');
+
+  // PVC switches to Zeston 2000 chart
+  const pvc = getTakeOffSizing('6', 1.5, 1, 'PVC');
+  assert.equal(pvc.fittings.find(f => f.id === '90lr')?.sizeNumber, '6x1-1/2');
+  assert.equal(pvc.fittings.find(f => f.id === 'tee')?.sizeNumber, '#19');
 });

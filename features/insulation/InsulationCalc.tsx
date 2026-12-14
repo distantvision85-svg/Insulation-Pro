@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { SubTab, InsulationData, CalculationResult, Project, SavedItem, GlobalPipeSpecs, AppSettings } from '../../types';
 import SubTabNav from '../../components/SubTabNav';
-import { ICONS, PIPE_SYSTEMS, INSULATION_TYPES, JACKET_TYPES, PIPE_SIZES, FITTING_CHARTS } from '../../constants';
+import { ICONS, PIPE_SYSTEMS, INSULATION_TYPES, JACKET_TYPES, PIPE_SIZES } from '../../constants';
+import { getTakeOffSizing } from '../../utils/fittingSizing';
 import { formatResultValue } from '../../utils/units';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { Scroll, PackageCheck, Plus, Minus, Wrench , ChevronDown } from 'lucide-react';
@@ -68,14 +69,10 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
     pipeMaterial: pipeSpecs.material
   };
 
-  const lookupFittingSize = (chartName: string) => {
-    const chart = FITTING_CHARTS[chartName];
-    if (!chart) return null;
-    const nps = fullData.nominalSize;
-    const thick = fullData.thickness.toString();
-    if (chart[nps] && chart[nps][thick]) return chart[nps][thick];
-    return "N/A";
-  };
+  const sizing = useMemo(
+    () => getTakeOffSizing(fullData.nominalSize, fullData.thickness, fullData.layerCount, fullData.jacketType),
+    [fullData.nominalSize, fullData.thickness, fullData.layerCount, fullData.jacketType]
+  );
 
   const updateFittingCount = (id: string, delta: number) => {
     setData(prev => ({
@@ -106,11 +103,9 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
     const rollLinearFeet = (piecesNeeded * cutLength) / 12;
     const rolls100Ft = rollLinearFeet / 100;
 
-    const jacketSize = lookupFittingSize('SAFETYJACS');
-
     return [
       { label: 'Jacket OD', value: jacketOD.toFixed(settings.precision), unit: 'in' },
-      { label: 'Jacket Size', value: jacketSize || '---', unit: '#' },
+      { label: 'Jacket Size', value: sizing.jacketSize, unit: sizing.jacketStandard },
       { label: 'Circumference', value: circumference.toFixed(settings.precision), unit: 'in' },
       { label: 'Fabrication Cut', value: cutLength.toFixed(settings.precision), unit: 'in' },
       { label: 'Net Surface Area', value: netSurfaceArea.toFixed(2), unit: 'sq ft' },
@@ -119,7 +114,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
       { label: '36"×100\' Rolls', value: rolls100Ft.toFixed(2), unit: 'rolls' },
       { label: 'Counted Fittings', value: totalFittings, unit: 'pcs' }
     ];
-  }, [fullData, settings.precision, settings.jacketGauge, settings.defaultLap, totalFittings]);
+  }, [fullData, settings.precision, settings.jacketGauge, settings.defaultLap, totalFittings, sizing]);
 
   const handleSave = () => {
     if (onSave && selectedProjectId && itemName) {
@@ -187,9 +182,17 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
             <div className="space-y-2.5">
               {COMMON_FITTINGS.map(fitting => {
                 const count = data.fittings[fitting.id] || 0;
+                const fitSize = sizing.fittings.find(f => f.id === fitting.id);
                 return (
                   <div key={fitting.id} className="bg-white p-4 rounded-2xl border border-slate-200 flex items-center justify-between shadow-sm">
-                    <span className="text-xs font-black text-slate-800 uppercase tracking-wide">{fitting.label}</span>
+                    <div>
+                      <span className="text-xs font-black text-slate-800 uppercase tracking-wide block">{fitting.label}</span>
+                      {fitSize && (
+                        <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">
+                          Size {fitSize.sizeNumber} · {fitSize.standard}
+                        </span>
+                      )}
+                    </div>
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => updateFittingCount(fitting.id, -1)}
@@ -232,13 +235,61 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
               })}
             </div>
 
+            <div className="bg-white p-5 rounded-[32px] border border-slate-200 shadow-sm space-y-3">
+              <div className="flex items-center justify-between px-1">
+                <div>
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-800">Jacket & Fitting Sizing #s</h4>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                    {pipeSpecs.nominal}" NPS × {sizing.effectiveThickness}" Total Insul
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 text-[9px] font-black uppercase tracking-wider">
+                  {sizing.jacketStandard}
+                </span>
+              </div>
+
+              <div className="divide-y divide-slate-100">
+                <div className="py-2.5 flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-black text-slate-800 uppercase block">Straight Pipe Jacket</span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase">Cut & Roll · Fab Straps</span>
+                  </div>
+                  <span className="px-3 py-1 rounded-xl bg-indigo-600 text-white text-xs font-black tabular-nums">
+                    {sizing.jacketSize}
+                  </span>
+                </div>
+
+                {sizing.fittings.map(fit => {
+                  const qty = data.fittings[fit.id] || 0;
+                  return (
+                    <div key={fit.id} className="py-2.5 flex items-center justify-between gap-2">
+                      <div>
+                        <span className="text-xs font-black text-slate-800 uppercase block">{fit.label}</span>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase">{fit.standard}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {qty > 0 && (
+                          <span className="px-2 py-0.5 rounded-lg bg-orange-100 text-orange-700 text-[10px] font-black tabular-nums">
+                            ×{qty}
+                          </span>
+                        )}
+                        <span className="px-3 py-1 rounded-xl bg-slate-100 text-slate-900 text-xs font-black tabular-nums">
+                          {fit.sizeNumber}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="p-6 bg-slate-900 rounded-[32px] text-white shadow-xl space-y-3">
               <div className="flex items-center gap-2">
                 <PackageCheck className="w-4 h-4 text-emerald-400" />
                 <h4 className="text-[10px] font-black uppercase tracking-widest text-emerald-400">Procurement Summary</h4>
               </div>
               <p className="text-xs font-bold leading-relaxed opacity-80 uppercase">
-                This system requires {results.find(r => r.label.includes('Rolls'))?.value} linear feet of {data.rollWidth}" {data.jacketType} jacketing, {results.find(r => r.label === 'Total Area')?.value} sq ft surface area, and {totalFittings} counted fittings.
+                This system requires {results.find(r => r.label === 'Roll Lin. Ft')?.value} linear feet ({results.find(r => r.label.includes('Rolls'))?.value} rolls) of {data.rollWidth}" {data.jacketType} jacketing (Size {sizing.jacketSize}), {results.find(r => r.label === 'Net Surface Area')?.value} sq ft surface area, and {totalFittings} counted fittings.
               </p>
             </div>
 
