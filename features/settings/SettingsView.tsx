@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { AppSettings, ImperialDisplay, Project } from '../../types';
+import { AppSettings, FeatureFlags, ImperialDisplay, Project } from '../../types';
 import {
   hasProxyAuth,
   setProxyAuth,
@@ -279,6 +279,43 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       </section>
 
       <section className="space-y-3">
+        <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Feature Visibility</h2>
+        <div className="bg-slate-900 rounded-3xl border border-white/10 divide-y divide-white/5 overflow-hidden shadow-xl">
+          {([
+            { key: 'bomTab', label: 'BOM / Shop Tab', desc: 'Consolidated Size # order sheet & CSV export' },
+            { key: 'costingTab', label: 'Costing Lab Tab', desc: 'Labor rate & budget estimation inside jobs' },
+            { key: 'journalTab', label: 'Field Journal Tab', desc: 'Project activity log & field notes' },
+            { key: 'specPresets', label: 'Job Spec Presets', desc: 'Default thickness & jacket spec per job' },
+            { key: 'sizingNumbers', label: 'Jacket & Fitting Sizing #s', desc: 'SafetyJacs, Ell-Jacs & Zeston chart in Take-Off' },
+            { key: 'layoutLab', label: 'Fitting Drafting (Layout Lab)', desc: 'Sheet-metal layout patterns & 3D X-Ray' },
+            { key: 'thermalAi', label: 'Thermal AI Advisor', desc: 'AI thermal calculator & tech library' },
+          ] as { key: keyof FeatureFlags; label: string; desc: string }[]).map((item) => {
+            const enabled = settings.features?.[item.key] !== false;
+            return (
+              <div key={item.key} className="p-4 flex justify-between items-center gap-3">
+                <div>
+                  <span className="block font-bold text-sm text-slate-200">{item.label}</span>
+                  <span className="text-[10px] font-semibold text-slate-500">{item.desc}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSettings({
+                      ...settings,
+                      features: { ...(settings.features || {}), [item.key]: !enabled },
+                    })
+                  }
+                  className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${enabled ? 'bg-orange-600' : 'bg-slate-700'}`}
+                >
+                  <div className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${enabled ? 'translate-x-6' : 'translate-x-0'}`} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="space-y-3">
         <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Offline Data Backup</h2>
         <div className="bg-slate-900 rounded-3xl border border-white/10 p-5 space-y-4 shadow-xl">
           <p className="text-[11px] font-semibold text-slate-400 leading-snug">
@@ -317,7 +354,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       <div className="pt-4 text-center space-y-1.5">
         <div className="inline-flex items-center gap-1.5 text-emerald-400">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v2.15.0</span>
+          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v2.16.0</span>
         </div>
         <p className="text-[10px] text-slate-500 uppercase tracking-widest">SMACNA / MICA / ASTM C585 Field Utility</p>
       </div>

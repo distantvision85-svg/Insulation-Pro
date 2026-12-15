@@ -1,5 +1,5 @@
 import React from 'react';
-import { Tab, Project, GlobalPipeSpecs } from '../../types';
+import { Tab, Project, GlobalPipeSpecs, FeatureFlags } from '../../types';
 import {
   Briefcase,
   Settings,
@@ -15,9 +15,10 @@ interface CoverPageProps {
   onNavigate: (tab: Tab) => void;
   projects: Project[];
   pipeSpecs: GlobalPipeSpecs;
+  features?: Partial<FeatureFlags>;
 }
 
-const CoverPage: React.FC<CoverPageProps> = ({ onNavigate, projects, pipeSpecs }) => {
+const CoverPage: React.FC<CoverPageProps> = ({ onNavigate, projects, pipeSpecs, features }) => {
   const activeJobs = projects.filter(p => p.status === 'active').length;
 
   return (
@@ -53,20 +54,24 @@ const CoverPage: React.FC<CoverPageProps> = ({ onNavigate, projects, pipeSpecs }
             variant="blue"
             onClick={() => onNavigate(Tab.INSULATION)}
           />
-          <LauncherCard
-            icon={<Scissors className="w-6 h-6 sm:w-7 sm:h-7" />}
-            title="Fabricator"
-            subText="Fitting Drafting"
-            variant="orange"
-            onClick={() => onNavigate(Tab.LAYOUT)}
-          />
-          <LauncherCard
-            icon={<Zap className="w-6 h-6 sm:w-7 sm:h-7" />}
-            title="Thermal AI"
-            subText="Tech Library"
-            variant="slate"
-            onClick={() => onNavigate(Tab.ADVANCED)}
-          />
+          {features?.layoutLab !== false && (
+            <LauncherCard
+              icon={<Scissors className="w-6 h-6 sm:w-7 sm:h-7" />}
+              title="Fabricator"
+              subText="Fitting Drafting"
+              variant="orange"
+              onClick={() => onNavigate(Tab.LAYOUT)}
+            />
+          )}
+          {features?.thermalAi !== false && (
+            <LauncherCard
+              icon={<Zap className="w-6 h-6 sm:w-7 sm:h-7" />}
+              title="Thermal AI"
+              subText="Tech Library"
+              variant="slate"
+              onClick={() => onNavigate(Tab.ADVANCED)}
+            />
+          )}
         </div>
 
         {/* Current Station Metrics */}

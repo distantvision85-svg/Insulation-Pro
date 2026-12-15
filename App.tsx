@@ -138,6 +138,15 @@ const App: React.FC = () => {
     }
   }, [settings]);
 
+  useEffect(() => {
+    if (
+      (activeTab === Tab.LAYOUT && settings.features?.layoutLab === false) ||
+      (activeTab === Tab.ADVANCED && settings.features?.thermalAi === false)
+    ) {
+      setActiveTab(Tab.HOME);
+    }
+  }, [activeTab, settings.features?.layoutLab, settings.features?.thermalAi]);
+
   const showToast = (message: string, undo?: () => void) => {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     setToast({ message, undo });
@@ -351,6 +360,7 @@ const App: React.FC = () => {
       projects={projects}
       activeProjectId={resolvedActiveProjectId}
       onSelectActiveProject={handleSelectActiveProject}
+      features={settings.features}
     >
       <div className="h-full relative">
         {activeTab === Tab.HOME && (
@@ -358,6 +368,7 @@ const App: React.FC = () => {
             onNavigate={setActiveTab}
             projects={projects}
             pipeSpecs={globalPipeSpecs}
+            features={settings.features}
           />
         )}
         {activeTab === Tab.PROJECTS && (
@@ -374,6 +385,7 @@ const App: React.FC = () => {
             onAddLog={(id, msg) => addLog(id, msg)}
             onOpenInDrafting={handleOpenLayoutInDrafting}
             onOpenTakeOff={handleOpenTakeOffInLab}
+            features={settings.features}
           />
         )}
         {activeTab === Tab.INSULATION && (

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Project,
   ProjectSubTab,
@@ -6,7 +6,8 @@ import {
   ProjectSpecPreset,
   LayoutParams,
   SavedItem,
-  InsulationData
+  InsulationData,
+  FeatureFlags
 } from '../../types';
 import { JACKET_TYPES, PIPE_SYSTEMS, INSULATION_TYPES } from '../../constants';
 import { developProjectSpec } from '../../services/geminiService';
@@ -53,6 +54,7 @@ interface ProjectListProps {
   onAddLog?: (projectId: string, message: string) => void;
   onOpenInDrafting?: (params: LayoutParams) => void;
   onOpenTakeOff?: (projectId: string, item: SavedItem) => void;
+  features?: Partial<FeatureFlags>;
 }
 
 const THICKNESS_PRESETS = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0];
@@ -69,7 +71,8 @@ const ProjectList: React.FC<ProjectListProps> = ({
   onUpdatePreset,
   onAddLog,
   onOpenInDrafting,
-  onOpenTakeOff
+  onOpenTakeOff,
+  features
 }) => {
   const [navStack, setNavStack] = useState<{
     mode: 'list' | 'project' | 'item';
@@ -78,6 +81,16 @@ const ProjectList: React.FC<ProjectListProps> = ({
   }>({ mode: 'list' });
 
   const [activeProjectTab, setActiveProjectTab] = useState<ProjectSubTab>(ProjectSubTab.MATERIALS);
+
+  useEffect(() => {
+    if (
+      (activeProjectTab === ProjectSubTab.BOM && features?.bomTab === false) ||
+      (activeProjectTab === ProjectSubTab.DEVELOP && features?.costingTab === false) ||
+      (activeProjectTab === ProjectSubTab.LOGS && features?.journalTab === false)
+    ) {
+      setActiveProjectTab(ProjectSubTab.MATERIALS);
+    }
+  }, [activeProjectTab, features?.bomTab, features?.costingTab, features?.journalTab]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
   const [newProjectClient, setNewProjectClient] = useState('');
@@ -452,11 +465,11 @@ const ProjectList: React.FC<ProjectListProps> = ({
           </div>
           <div className="flex px-4 overflow-x-auto no-scrollbar gap-1">
             {[
-              { id: ProjectSubTab.MATERIALS, label: 'Take-off', icon: <Layers className="w-3.5 h-3.5" /> },
-              { id: ProjectSubTab.BOM, label: 'BOM / Shop', icon: <ShoppingBag className="w-3.5 h-3.5" /> },
-              { id: ProjectSubTab.DEVELOP, label: 'Costing Lab', icon: <Calculator className="w-3.5 h-3.5" /> },
-              { id: ProjectSubTab.LOGS, label: 'Journal', icon: <FileText className="w-3.5 h-3.5" /> }
-            ].map(tab => (
+              { id: ProjectSubTab.MATERIALS, label: 'Take-off', icon: <Layers className="w-3.5 h-3.5" />, enabled: true },
+              { id: ProjectSubTab.BOM, label: 'BOM / Shop', icon: <ShoppingBag className="w-3.5 h-3.5" />, enabled: features?.bomTab !== false },
+              { id: ProjectSubTab.DEVELOP, label: 'Costing Lab', icon: <Calculator className="w-3.5 h-3.5" />, enabled: features?.costingTab !== false },
+              { id: ProjectSubTab.LOGS, label: 'Journal', icon: <FileText className="w-3.5 h-3.5" />, enabled: features?.journalTab !== false }
+            ].filter(t => t.enabled).map(tab => (
               <button key={tab.id} onClick={() => setActiveProjectTab(tab.id)} className={`flex-none flex items-center gap-2 px-5 py-4 text-[10px] font-black uppercase tracking-widest transition-all border-b-4 ${activeProjectTab === tab.id ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400'}`}>
                 {tab.icon} {tab.label}
               </button>
@@ -554,6 +567,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
           {activeProjectTab === ProjectSubTab.MATERIALS && (
             <div className="space-y-3 animate-in fade-in">
               {/* Project Spec Preset Card */}
+              {features?.specPresets !== false && (
               <div className="bg-white rounded-[28px] border border-slate-200 p-4 shadow-sm space-y-3">
                 <button
                   type="button"
@@ -625,6 +639,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                   </div>
                 )}
               </div>
+              )}
 
               {p.items.length === 0 ? (
                 <div className="text-center py-20 opacity-35 uppercase text-[10px] font-black tracking-widest flex flex-col items-center gap-4">

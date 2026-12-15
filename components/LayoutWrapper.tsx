@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Project, Tab } from '../types';
+import { FeatureFlags, Project, Tab } from '../types';
 import { ICONS } from '../constants';
 import {
   Home,
@@ -25,6 +25,7 @@ interface LayoutWrapperProps {
   projects?: Project[];
   activeProjectId?: string;
   onSelectActiveProject?: (projectId: string) => void;
+  features?: Partial<FeatureFlags>;
 }
 
 const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
@@ -35,7 +36,8 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
   themeColor = '#0f172a',
   projects = [],
   activeProjectId,
-  onSelectActiveProject
+  onSelectActiveProject,
+  features
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProjectPickerOpen, setIsProjectPickerOpen] = useState(false);
@@ -45,13 +47,13 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
   const activeProject = activeProjects.find(p => p.id === activeProjectId) || activeProjects[0];
 
   const navItems = [
-    { id: Tab.HOME, label: 'Field Station', icon: <Home className="w-5 h-5" /> },
-    { id: Tab.PROJECTS, label: 'Job Dashboard', icon: ICONS.PROJECTS },
-    { id: Tab.INSULATION, label: 'Take-off Lab', icon: ICONS.INSULATION },
-    { id: Tab.LAYOUT, label: 'Fitting Drafting', icon: ICONS.LAYOUT },
-    { id: Tab.ADVANCED, label: 'Thermal AI Advisor', icon: ICONS.ADVANCED },
-    { id: Tab.SETTINGS, label: 'Station Config', icon: ICONS.SETTINGS },
-  ];
+    { id: Tab.HOME, label: 'Field Station', icon: <Home className="w-5 h-5" />, enabled: true },
+    { id: Tab.PROJECTS, label: 'Job Dashboard', icon: ICONS.PROJECTS, enabled: true },
+    { id: Tab.INSULATION, label: 'Take-off Lab', icon: ICONS.INSULATION, enabled: true },
+    { id: Tab.LAYOUT, label: 'Fitting Drafting', icon: ICONS.LAYOUT, enabled: features?.layoutLab !== false },
+    { id: Tab.ADVANCED, label: 'Thermal AI Advisor', icon: ICONS.ADVANCED, enabled: features?.thermalAi !== false },
+    { id: Tab.SETTINGS, label: 'Station Config', icon: ICONS.SETTINGS, enabled: true },
+  ].filter(item => item.enabled);
 
   const handleNav = (tab: Tab) => {
     setActiveTab(tab);
@@ -78,7 +80,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
               </h2>
               <div className="flex items-center gap-2">
                 <HardHat className="w-3 h-3 text-slate-500" />
-                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Field Certified v2.15</p>
+                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Field Certified v2.16</p>
               </div>
             </div>
             <button onClick={() => setIsMenuOpen(false)} className="p-2 bg-white/5 rounded-xl text-slate-400">

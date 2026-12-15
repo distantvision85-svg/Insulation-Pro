@@ -159,6 +159,16 @@ export interface Project {
 
 export type ImperialDisplay = 'decimal' | 'fraction16' | 'fraction32';
 
+export interface FeatureFlags {
+  bomTab: boolean;
+  costingTab: boolean;
+  journalTab: boolean;
+  specPresets: boolean;
+  sizingNumbers: boolean;
+  layoutLab: boolean;
+  thermalAi: boolean;
+}
+
 export interface AppSettings {
   unitSystem: 'imperial' | 'metric';
   imperialDisplay?: ImperialDisplay;
@@ -169,6 +179,7 @@ export interface AppSettings {
   wakeLock?: boolean;
   defaultLap?: number;
   jacketGauge?: number;
+  features?: Partial<FeatureFlags>;
 }
 
 export interface CalculationResult {

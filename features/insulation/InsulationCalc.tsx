@@ -490,6 +490,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
               })}
             </div>
 
+            {settings.features?.sizingNumbers !== false && (
             <div className="bg-white p-5 rounded-[32px] border border-slate-200 shadow-sm space-y-3">
               <div className="flex items-center justify-between px-1">
                 <div>
@@ -537,6 +538,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                 })}
               </div>
             </div>
+            )}
 
             <div className="p-6 bg-slate-900 rounded-[32px] text-white shadow-xl space-y-3">
               <div className="flex items-center gap-2">

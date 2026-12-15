@@ -34,6 +34,16 @@ export const ICONS = {
   ADVISOR: <Zap className="w-5 h-5" />
 };
 
+export const DEFAULT_FEATURES = {
+  bomTab: true,
+  costingTab: true,
+  journalTab: true,
+  specPresets: true,
+  sizingNumbers: true,
+  layoutLab: true,
+  thermalAi: true,
+};
+
 export const DEFAULT_SETTINGS: AppSettings = {
   unitSystem: 'imperial',
   imperialDisplay: 'decimal',
@@ -43,7 +53,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   hapticFeedback: false,
   wakeLock: true,
   defaultLap: 1.5,
-  jacketGauge: 0.016
+  jacketGauge: 0.016,
+  features: { ...DEFAULT_FEATURES },
 };
 
 // Standard ASTM C585-10 Pipe ODs
