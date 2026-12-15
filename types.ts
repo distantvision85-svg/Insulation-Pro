@@ -35,7 +35,7 @@ export enum ProjectSubTab {
 
 export type PipeSchedule = '40' | '80' | '160' | 'STD' | 'XS';
 
-export type LayoutType = 'cone' | 'tee' | 'reducer' | 'offset' | 'square-to-round' | 'bullhead-tee' | 'gored-elbow' | 'endcap-1pc' | 'endcap-2pc' | 'valve-box';
+export type LayoutType = 'cone' | 'tee' | 'reducer' | 'offset' | 'square-to-round' | 'bullhead-tee' | 'gored-elbow' | 'endcap-1pc' | 'endcap-2pc' | 'valve-box' | 'vessel-head';
 
 export interface GlobalPipeSpecs {
   nominal: string;
@@ -114,6 +114,7 @@ export interface SavedItem {
   name: string;
   type: 'insulation' | 'layout';
   timestamp: number;
+  photoId?: string;
   parameters: any;
   results: CalculationResult[];
   ordinates?: Ordinate[];
@@ -221,4 +222,6 @@ export interface LayoutParams {
   boltPullClearance?: number;
   bonnetHeight?: number;
   manufacturer?: string;
+  vesselMode?: 'tank-head' | 'rect-duct';
+  headProfile?: '2to1-ellipsoidal' | 'hemispherical' | 'flat';
 }

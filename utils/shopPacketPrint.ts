@@ -1,0 +1,187 @@
+import { Project } from '../types';
+import { computeProjectBom } from './projectBom';
+
+function esc(str: string | number | undefined): string {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
+ * Generates a print-ready HTML shop packet (BOM Cover Sheet + 2-up Blanket Cut Cards
+ * with optional field data-plate thumbnails and embossed stainless tag strip).
+ */
+export function buildShopCutPacketHtml(
+  project: Project,
+  photosById: Record<string, string> = {}
+): string {
+  const bom = computeProjectBom(project);
+  const itemPhotoById = new Map<string, string>();
+  for (const it of project.items) {
+    if (it.photoId && photosById[it.photoId]) {
+      itemPhotoById.set(it.id, photosById[it.photoId]);
+    }
+  }
+
+  const jacketRows = bom.jacketLines
+    .map(
+      (j) => `
+      <tr>
+        <td><strong>${esc(j.jacketSize)}</strong></td>
+        <td>${esc(j.jacketStandard)}</td>
+        <td>${esc(j.jacketType)} (${j.rollWidth}")</td>
+        <td class="num">${j.pipeFt.toFixed(0)} ft</td>
+        <td class="num"><strong>${j.rollLinFt.toFixed(1)} ft</strong></td>
+        <td class="num">${Math.round(j.sheets)}</td>
+      </tr>`
+    )
+    .join('');
+
+  const fittingRows = bom.fittingLines
+    .map(
+      (f) => `
+      <tr>
+        <td>${esc(f.label)}</td>
+        <td>${esc(f.standard)}</td>
+        <td><strong>${esc(f.sizeNumber)}</strong></td>
+        <td class="num"><strong>×${f.qty}</strong></td>
+      </tr>`
+    )
+    .join('');
+
+  const blanketCards = bom.blanketSchedule
+    .map((b) => {
+      const thumb = itemPhotoById.get(b.itemId);
+      const ssTag = `${b.tag} | ${b.nominal}" ${b.pressureClass}# ${b.bodyMaterial} | ${b.insulationThickness}" ${b.recommendedInsulation.toUpperCase()}`;
+      return `
+      <div class="cut-card">
+        <div class="card-head">
+          <div>
+            <div class="tag-pill">${esc(b.tag)}</div>
+            <h3>${esc(b.nominal)}" ${b.pressureClass}# ${esc(b.componentLabel)}</h3>
+            <div class="sub">${esc(b.manufacturer)} • Body: ${esc(b.bodyMaterial)} • Insul: ${b.insulationThickness.toFixed(1)}" ${esc(b.recommendedInsulation)}</div>
+          </div>
+          ${thumb ? `<img class="plate-thumb" src="${esc(thumb)}" alt="${esc(b.tag)} plate" />` : ''}
+        </div>
+        <div class="spec-grid">
+          <div class="spec-box"><label>Box OD × Length</label><span>${b.boxOD.toFixed(2)}" Ø × ${b.boxLength.toFixed(2)}" L</span></div>
+          <div class="spec-box"><label>Wrapper Cut (πD+Lap)</label><span>${(Math.PI * b.boxOD + 1.5).toFixed(2)}" × ${b.boxLength.toFixed(2)}"</span></div>
+          <div class="spec-box"><label>Bonnet Height (C-Top)</label><span>${b.bonnetHeight > 0 ? `${b.bonnetHeight.toFixed(2)}"` : 'N/A (No Bonnet)'}</span></div>
+          <div class="spec-box"><label>Stem / Yoke Cutout</label><span>${b.stemCutoutDiameter > 0 ? `${b.stemCutoutDiameter.toFixed(2)}" Ø` : 'Closed / None'}</span></div>
+          <div class="spec-box"><label>Blanket Area</label><span>${b.blanketSqFt.toFixed(2)} sq ft</span></div>
+          <div class="spec-box"><label>Fasteners</label><span>${b.dRingStraps} D-Ring / Lace Straps</span></div>
+        </div>
+        <div class="ss-tag">
+          <span class="ss-label">EMBOSSED 304 SS BLANKET TAG:</span>
+          <code>${esc(ssTag)}</code>
+        </div>
+      </div>`;
+    })
+    .join('');
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>${esc(project.name)} — Shop Cut Packet</title>
+<style>
+  @page { size: letter; margin: 0.45in; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 0; font-size: 11px; line-height: 1.35; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; background: #0f172a; color: #fff; padding: 10px 16px; margin-bottom: 16px; border-radius: 8px; }
+  .toolbar button { background: #ea580c; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 800; cursor: pointer; text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; }
+  @media print { .toolbar { display: none; } }
+  header { border-bottom: 3px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: flex-end; }
+  h1 { margin: 0; font-size: 20px; text-transform: uppercase; letter-spacing: -0.02em; }
+  .meta { font-size: 10px; color: #475569; text-transform: uppercase; font-weight: 700; }
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 14px; }
+  .kpi { border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 8px; background: #f8fafc; }
+  .kpi label { display: block; font-size: 8px; font-weight: 800; color: #64748b; text-transform: uppercase; }
+  .kpi strong { font-size: 14px; color: #0f172a; }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; background: #0f172a; color: #fff; padding: 5px 10px; border-radius: 5px; margin: 14px 0 8px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+  th, td { border-bottom: 1px solid #e2e8f0; padding: 5px 6px; text-align: left; }
+  th { font-size: 9px; text-transform: uppercase; color: #64748b; font-weight: 800; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .page-break { page-break-before: always; }
+  .cards-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .cut-card { border: 2px solid #0f172a; border-radius: 10px; padding: 12px; page-break-inside: avoid; background: #fff; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border-bottom: 1px solid #cbd5e1; padding-bottom: 8px; margin-bottom: 8px; }
+  .tag-pill { display: inline-block; background: #ea580c; color: #fff; font-weight: 900; font-size: 11px; padding: 2px 8px; border-radius: 4px; text-transform: uppercase; margin-bottom: 3px; }
+  .cut-card h3 { margin: 0; font-size: 14px; text-transform: uppercase; }
+  .sub { font-size: 10px; color: #475569; font-weight: 700; margin-top: 2px; }
+  .plate-thumb { width: 78px; height: 78px; object-fit: cover; border-radius: 6px; border: 1.5px solid #94a3b8; flex-shrink: 0; }
+  .spec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .spec-box { border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 8px; background: #f8fafc; }
+  .spec-box label { display: block; font-size: 8px; font-weight: 800; color: #64748b; text-transform: uppercase; }
+  .spec-box span { font-size: 11px; font-weight: 800; color: #0f172a; }
+  .ss-tag { border: 1.5px dashed #334155; background: #f1f5f9; padding: 6px 10px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .ss-label { font-size: 8px; font-weight: 900; color: #475569; }
+  .ss-tag code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; font-weight: 800; color: #0f172a; }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <span><strong>INSULATION PRO</strong> — Shop Fabrication &amp; Blanket Cut Packet</span>
+    <button onclick="window.print()">Print / Save PDF</button>
+  </div>
+
+  <header>
+    <div>
+      <h1>${esc(project.name)}</h1>
+      <div class="meta">Client: ${esc(project.client)} • Location: ${esc(project.location)}</div>
+    </div>
+    <div class="meta" style="text-align:right;">
+      Printed: ${esc(new Date().toLocaleDateString())}<br/>
+      Items: ${bom.itemCount} • Blanket Tags: ${bom.blanketSchedule.length}
+    </div>
+  </header>
+
+  <div class="kpi-row">
+    <div class="kpi"><label>Jacket Area</label><strong>${bom.totalSqFt.toFixed(1)} sq ft</strong></div>
+    <div class="kpi"><label>Roll Stock</label><strong>${bom.totalRollFt.toFixed(1)} lin ft</strong></div>
+    <div class="kpi"><label>1/2" Banding</label><strong>${bom.totalBandFt.toFixed(0)} ft</strong></div>
+    <div class="kpi"><label>Wing Seals / Screws</label><strong>${bom.totalWingSeals} / ${bom.totalScrews}</strong></div>
+    <div class="kpi"><label>Blankets / Straps</label><strong>${bom.totalBlanketSqFt.toFixed(1)} ft² / ${bom.totalBlanketStraps}</strong></div>
+  </div>
+
+  ${
+    bom.jacketLines.length > 0
+      ? `<h2>Straight Pipe Jackets by Size #</h2>
+         <table><thead><tr><th>Size #</th><th>Standard</th><th>Material</th><th class="num">Pipe Run</th><th class="num">Roll Stock</th><th class="num">Sheets</th></tr></thead><tbody>${jacketRows}</tbody></table>`
+      : ''
+  }
+
+  ${
+    bom.fittingLines.length > 0
+      ? `<h2>Consolidated Fitting Order Sheet</h2>
+         <table><thead><tr><th>Fitting</th><th>Chart / Standard</th><th>Size #</th><th class="num">Qty</th></tr></thead><tbody>${fittingRows}</tbody></table>`
+      : ''
+  }
+
+  ${
+    bom.blanketSchedule.length > 0
+      ? `<div class="page-break"></div>
+         <h2>Removable Blanket Cut Cards &amp; Embossed SS Tag Schedule (${bom.blanketSchedule.length} Tags)</h2>
+         <div class="cards-grid">${blanketCards}</div>`
+      : ''
+  }
+</body>
+</html>`;
+}
+
+export function printShopCutPacket(
+  project: Project,
+  photosById: Record<string, string> = {}
+): boolean {
+  if (typeof window === 'undefined') return false;
+  const html = buildShopCutPacketHtml(project, photosById);
+  const win = window.open('', '_blank', 'width=900,height=1050');
+  if (!win) return false;
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+  return true;
+}

@@ -2,6 +2,7 @@ import { AppSettings, CalculationResult, LayoutParams, Ordinate } from '../types
 import { formatLength, formatResultValue } from './units';
 import { Pt2D, TriangulatedPattern, unfoldReducerPattern, unfoldSquareToRoundPattern } from './triangulation';
 import { calculateValveBoxSpec, CatalogComponentType, PressureClass } from './pipingCatalog';
+import { calculateRectDuctSpec, calculateTankHeadSpec, HeadProfileType } from './vesselCalc';
 
 function extractStretchoutInches(params: LayoutParams, results: CalculationResult[], ordinates: Ordinate[]): number {
   for (const r of results) {
@@ -217,6 +218,53 @@ export function buildDxfContent(
     addArc(cx, cy, spec.endDiscCutOD / 2, 270, 90, 'OUTLINE');
     addArc(cx, cy, spec.boxOD / 2, 270, 90, 'FOLD_LINE');
     addArc(cx, cy, spec.pipeJacketOD / 2, 270, 90, 'OUTLINE');
+    lines.push('0', 'ENDSEC', '0', 'EOF');
+    return lines.join('\n') + '\n';
+  }
+
+  // 2e. Tank Head Gore or Rectangular Duct Wrapper
+  if (params.type === 'vessel-head') {
+    if (params.vesselMode === 'rect-duct') {
+      const duct = calculateRectDuctSpec({
+        width: Number(params.sideWidth ?? 24),
+        height: Number(params.sideLength ?? 18),
+        lengthFt: Number(params.height ?? 10),
+        insulationThickness: Number(params.insulationThickness ?? params.thickness ?? 2.0),
+        cornerAllowance: Number(params.lap ?? 1.0),
+      });
+      const w = duct.stretchoutWidth;
+      const h = 36;
+      addLine(0, 0, w, 0, 'OUTLINE');
+      addLine(w, 0, w, h, 'OUTLINE');
+      addLine(w, h, 0, h, 'OUTLINE');
+      addLine(0, h, 0, 0, 'OUTLINE');
+      const b1 = duct.insulatedWidth;
+      const b2 = duct.insulatedWidth + duct.insulatedHeight;
+      const b3 = 2 * duct.insulatedWidth + duct.insulatedHeight;
+      addLine(b1, 0, b1, h, 'FOLD_LINE');
+      addLine(b2, 0, b2, h, 'FOLD_LINE');
+      addLine(b3, 0, b3, h, 'FOLD_LINE');
+      lines.push('0', 'ENDSEC', '0', 'EOF');
+      return lines.join('\n') + '\n';
+    }
+    const head = calculateTankHeadSpec({
+      bareDiameter: Number(params.mainDiameter ?? 48),
+      insulationThickness: Number(params.insulationThickness ?? params.thickness ?? 2.0),
+      headProfile: (params.headProfile as HeadProfileType) || '2to1-ellipsoidal',
+      shellLengthFt: Number(params.height ?? 10),
+      numGores: Number(params.numPieces ?? 12),
+      lapAllowance: Number(params.lap ?? 1.5),
+      stationCount: 12,
+    });
+    addLine(0, 0, 0, head.meridianLength, 'FOLD_LINE');
+    for (let i = 0; i < head.stations.length - 1; i++) {
+      const a = head.stations[i];
+      const b = head.stations[i + 1];
+      addLine(-a.halfWidth, a.arcFromBase, -b.halfWidth, b.arcFromBase, 'OUTLINE');
+      addLine(a.halfWidth, a.arcFromBase, b.halfWidth, b.arcFromBase, 'OUTLINE');
+    }
+    const base = head.stations[0];
+    if (base) addLine(-base.halfWidth, 0, base.halfWidth, 0, 'OUTLINE');
     lines.push('0', 'ENDSEC', '0', 'EOF');
     return lines.join('\n') + '\n';
   }

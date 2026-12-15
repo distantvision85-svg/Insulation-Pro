@@ -9,6 +9,7 @@ export const LAYOUT_LIST = [
   { type: 'endcap-1pc', label: '1-PC End Cap (Blind)' },
   { type: 'endcap-2pc', label: '2-PC End Cap (Split)' },
   { type: 'valve-box', label: 'Valve / Flange Box (ASME)' },
+  { type: 'vessel-head', label: 'Tank Head / Rect. Duct' },
   { type: 'reducer', label: 'Eccentric Reducer' },
   { type: 'offset', label: 'Offset Pipe' },
   { type: 'square-to-round', label: 'Square to Round' },
@@ -34,6 +35,8 @@ export const loadLayoutModule = async (type: string): Promise<LayoutModule> => {
       return (await import('./endCapModule')).EndCap2PcModule;
     case 'valve-box':
       return (await import('./valveBoxModule')).ValveBoxModule;
+    case 'vessel-head':
+      return (await import('./vesselHeadModule')).VesselHeadModule;
     case 'gored-elbow':
       return (await import('./elbowModule')).ElbowModule;
     case 'reducer':

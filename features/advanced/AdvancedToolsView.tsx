@@ -9,6 +9,7 @@ import {
   searchTechnicalLibrary
 } from '../../services/geminiService';
 import { calculateOfflineThermal } from '../../utils/thermalCalc';
+import { compressBase64Thumbnail, savePhotoThumbnail } from '../../utils/photoStore';
 import {
   CatalogComponentType,
   COMPONENT_LABELS,
@@ -36,7 +37,10 @@ import {
   Flame,
   ScanLine,
   Scissors,
-  Save
+  Save,
+  Plus,
+  Trash2,
+  ListChecks
 } from 'lucide-react';
 
 interface AdvancedToolsProps {
@@ -44,7 +48,22 @@ interface AdvancedToolsProps {
   settings: AppSettings;
   activeProject?: Project | null;
   onSaveToProject?: (projectId: string, item: Omit<SavedItem, 'id' | 'timestamp'>) => void;
+  onBatchSaveToProject?: (projectId: string, items: Omit<SavedItem, 'id' | 'timestamp'>[]) => void;
   onOpenInDrafting?: (params: LayoutParams) => void;
+}
+
+interface WalkdownQueueEntry {
+  id: string;
+  plateRecord: DataPlateRecord;
+  insulThk: number;
+  photoDataUrl?: string;
+}
+
+function incrementTagLabel(tag: string): string {
+  const m = (tag || '').trim().match(/^(.*?)(\d+)$/);
+  if (!m) return tag ? `${tag}-2` : 'V-102';
+  const nextNum = String(parseInt(m[2], 10) + 1).padStart(m[2].length, '0');
+  return `${m[1]}${nextNum}`;
 }
 
 const THICKNESS_STEPS = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0];
@@ -53,6 +72,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
   pipeSpecs,
   activeProject = null,
   onSaveToProject,
+  onBatchSaveToProject,
   onOpenInDrafting
 }) => {
   const [loading, setLoading] = useState(false);
@@ -82,6 +102,8 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
     ratingText: '',
   });
   const [plateInsulThk, setPlateInsulThk] = useState(1.5);
+  const [platePhotoDataUrl, setPlatePhotoDataUrl] = useState<string | null>(null);
+  const [walkdownQueue, setWalkdownQueue] = useState<WalkdownQueueEntry[]>([]);
 
   // Labor estimation state
   const [laborData, setLaborData] = useState<any>(null);
@@ -212,6 +234,8 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
     setErrorMsg(null);
     try {
       if (scanMode === 'dataplate') {
+        const thumb = await compressBase64Thumbnail(base64);
+        setPlatePhotoDataUrl(thumb);
         const res = await scanDataPlatePhoto(base64);
         const normalizedNom = normalizeNominalFromPlate(res?.nominal);
         const cls: PressureClass =
@@ -296,43 +320,96 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
     setActiveTab('thermal');
   };
 
-  const handleLogPlateToProject = () => {
-    if (!onSaveToProject || !activeProject?.id) return;
-    const tagPrefix = plateRecord.tag ? `${plateRecord.tag} • ` : '';
-    const mfg = plateRecord.manufacturer ? ` (${plateRecord.manufacturer})` : '';
-    onSaveToProject(activeProject.id, {
-      name: `${tagPrefix}${catalogMatch.nominal}" ${catalogMatch.pressureClass}# ${catalogMatch.componentLabel}${mfg}`,
+  const buildSavedItemForPlate = (
+    rec: DataPlateRecord,
+    insulThk: number,
+    photoId?: string
+  ): Omit<SavedItem, 'id' | 'timestamp'> => {
+    const m = matchCatalogFromDataPlate(rec, insulThk);
+    const tagPrefix = rec.tag ? `${rec.tag} • ` : '';
+    const mfg = rec.manufacturer ? ` (${rec.manufacturer})` : '';
+    return {
+      name: `${tagPrefix}${m.nominal}" ${m.pressureClass}# ${m.componentLabel}${mfg}`,
       type: 'layout',
+      photoId,
       parameters: {
         type: 'valve-box',
-        nominal: catalogMatch.nominal,
-        mainDiameter: catalogMatch.pipeOD,
-        thickness: plateInsulThk,
-        insulationThickness: plateInsulThk,
-        pressureClass: catalogMatch.pressureClass,
-        componentType: catalogMatch.componentType,
-        boltPullClearance: catalogMatch.boltPullClearance,
-        manufacturer: plateRecord.manufacturer || undefined,
-        bonnetHeight: catalogMatch.hasBonnet ? catalogMatch.bonnetHeight : undefined,
+        nominal: m.nominal,
+        mainDiameter: m.pipeOD,
+        thickness: insulThk,
+        insulationThickness: insulThk,
+        pressureClass: m.pressureClass,
+        componentType: m.componentType,
+        boltPullClearance: m.boltPullClearance,
+        manufacturer: rec.manufacturer || undefined,
+        bonnetHeight: m.hasBonnet ? m.bonnetHeight : undefined,
         lap: 1.5,
-        plateRecord,
+        plateRecord: rec,
       },
       results: [
-        { label: 'Wrapper Stretchout', value: catalogMatch.wrapperStretchout.toFixed(3), unit: 'in' },
-        { label: 'Box Axial Length', value: catalogMatch.boxLength.toFixed(3), unit: 'in' },
-        { label: 'Finished Box OD', value: catalogMatch.boxOD.toFixed(3), unit: 'in' },
-        { label: 'ASME Flange / Housing OD', value: catalogMatch.flangeOD.toFixed(3), unit: 'in' },
-        { label: '2-PC End-Disc Cut Ø', value: catalogMatch.endDiscCutOD.toFixed(3), unit: 'in' },
-        ...(catalogMatch.hasBonnet
+        { label: 'Wrapper Stretchout', value: m.wrapperStretchout.toFixed(3), unit: 'in' },
+        { label: 'Box Axial Length', value: m.boxLength.toFixed(3), unit: 'in' },
+        { label: 'Finished Box OD', value: m.boxOD.toFixed(3), unit: 'in' },
+        { label: 'ASME Flange / Housing OD', value: m.flangeOD.toFixed(3), unit: 'in' },
+        { label: '2-PC End-Disc Cut Ø', value: m.endDiscCutOD.toFixed(3), unit: 'in' },
+        ...(m.hasBonnet
           ? [
-              { label: 'Bonnet Height (C-to-Top)', value: catalogMatch.bonnetHeight.toFixed(2), unit: 'in' },
-              { label: 'Stem Cutout Ø', value: catalogMatch.stemCutoutDiameter > 0 ? catalogMatch.stemCutoutDiameter.toFixed(2) : 'Closed', unit: catalogMatch.stemCutoutDiameter > 0 ? 'in' : '' },
+              { label: 'Bonnet Height (C-to-Top)', value: m.bonnetHeight.toFixed(2), unit: 'in' },
+              { label: 'Stem Cutout Ø', value: m.stemCutoutDiameter > 0 ? m.stemCutoutDiameter.toFixed(2) : 'Closed', unit: m.stemCutoutDiameter > 0 ? 'in' : '' },
             ]
           : []),
-        { label: 'Total Blanket (Body+Bonnet)', value: catalogMatch.totalBlanketAreaSqFt.toFixed(2), unit: 'sq ft' },
-        { label: 'D-Ring / Lace Straps', value: catalogMatch.dRingStraps, unit: 'straps' },
+        ...(m.sideLegLength > 0
+          ? [{ label: 'Y-Strainer Leg (L × Ø)', value: `${m.sideLegLength.toFixed(2)} × ${m.sideLegOD.toFixed(2)}`, unit: 'in' }]
+          : []),
+        { label: 'Total Blanket (Body+Bonnet)', value: m.totalBlanketAreaSqFt.toFixed(2), unit: 'sq ft' },
+        { label: 'D-Ring / Lace Straps', value: m.dRingStraps, unit: 'straps' },
       ],
-    });
+    };
+  };
+
+  const handleLogPlateToProject = async () => {
+    if (!onSaveToProject || !activeProject?.id) return;
+    let photoId: string | undefined;
+    if (platePhotoDataUrl) {
+      photoId = `plate_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      await savePhotoThumbnail(photoId, platePhotoDataUrl);
+    }
+    onSaveToProject(activeProject.id, buildSavedItemForPlate(plateRecord, plateInsulThk, photoId));
+    setPlateRecord(prev => ({ ...prev, tag: incrementTagLabel(prev.tag || 'V-101') }));
+    setPlatePhotoDataUrl(null);
+  };
+
+  const handleAddToWalkdownQueue = () => {
+    setWalkdownQueue(prev => [
+      ...prev,
+      {
+        id: `wq_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        plateRecord: { ...plateRecord },
+        insulThk: plateInsulThk,
+        photoDataUrl: platePhotoDataUrl || undefined,
+      },
+    ]);
+    setPlateRecord(prev => ({ ...prev, tag: incrementTagLabel(prev.tag || 'V-101') }));
+    setPlatePhotoDataUrl(null);
+  };
+
+  const handleLogWalkdownBatch = async () => {
+    if (!activeProject?.id || walkdownQueue.length === 0) return;
+    const builtItems: Omit<SavedItem, 'id' | 'timestamp'>[] = [];
+    for (const entry of walkdownQueue) {
+      let photoId: string | undefined;
+      if (entry.photoDataUrl) {
+        photoId = `plate_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        await savePhotoThumbnail(photoId, entry.photoDataUrl);
+      }
+      builtItems.push(buildSavedItemForPlate(entry.plateRecord, entry.insulThk, photoId));
+    }
+    if (onBatchSaveToProject) {
+      onBatchSaveToProject(activeProject.id, builtItems);
+    } else if (onSaveToProject) {
+      builtItems.forEach(it => onSaveToProject(activeProject.id, it));
+    }
+    setWalkdownQueue([]);
   };
 
   return (
@@ -771,27 +848,113 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                     </p>
                   </div>
 
-                  <div className="flex gap-2">
+                  {platePhotoDataUrl && (
+                    <div className="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-2.5">
+                      <img src={platePhotoDataUrl} alt="Scanned data plate" className="w-14 h-14 object-cover rounded-xl border border-slate-300 shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <span className="text-[9px] font-black text-emerald-600 uppercase block">Offline Photo Attached</span>
+                        <span className="text-[10px] font-bold text-slate-500 block truncate">Will save to IndexedDB &amp; print on Shop Cut Card</span>
+                      </div>
+                      <button type="button" onClick={() => setPlatePhotoDataUrl(null)} className="text-[9px] font-black text-rose-500 uppercase px-2 py-1">Clear</button>
+                    </div>
+                  )}
+
+                  {catalogMatch.sideLegLength > 0 && (
+                    <div className="bg-cyan-50/70 p-3 rounded-2xl border border-cyan-100 flex items-center justify-between">
+                      <span className="text-[9px] font-black text-cyan-700 uppercase">Y-Strainer 45° Screen Leg</span>
+                      <span className="text-xs font-black text-cyan-900 tabular-nums">
+                        {catalogMatch.sideLegLength.toFixed(2)}" L × {catalogMatch.sideLegOD.toFixed(2)}" Ø
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-3 gap-2">
                     {onOpenInDrafting && (
                       <button
                         type="button"
                         onClick={handleOpenPlateInDrafting}
-                        className="flex-1 py-3.5 bg-indigo-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow"
+                        className="py-3 bg-indigo-600 text-white rounded-2xl text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-1 active:scale-95 transition-all shadow"
                       >
-                        <Scissors className="w-3.5 h-3.5" /> Draft Box Pattern
+                        <Scissors className="w-3.5 h-3.5" /> Draft
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={handleAddToWalkdownQueue}
+                      className="py-3 bg-orange-600 text-white rounded-2xl text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-1 active:scale-95 transition-all shadow"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Queue Tag
+                    </button>
                     {onSaveToProject && activeProject && (
                       <button
                         type="button"
                         onClick={handleLogPlateToProject}
-                        className="flex-1 py-3.5 bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow"
+                        className="py-3 bg-slate-900 text-white rounded-2xl text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-1 active:scale-95 transition-all shadow"
                       >
-                        <Save className="w-3.5 h-3.5 text-emerald-400" /> Log to {activeProject.name}
+                        <Save className="w-3.5 h-3.5 text-emerald-400" /> Log Tag
                       </button>
                     )}
                   </div>
                 </div>
+
+                {/* Rapid Rack Walkdown Queue */}
+                {walkdownQueue.length > 0 && (
+                  <div className="bg-slate-900 rounded-[32px] p-5 text-white shadow-xl space-y-3 border border-white/10">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <ListChecks className="w-4 h-4 text-orange-400" />
+                        <h4 className="text-[10px] font-black uppercase tracking-widest">
+                          Rack Walkdown Queue ({walkdownQueue.length} Tags)
+                        </h4>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setWalkdownQueue([])}
+                        className="text-[9px] font-black text-slate-400 hover:text-rose-400 uppercase"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                    <div className="divide-y divide-white/10">
+                      {walkdownQueue.map((entry) => {
+                        const m = matchCatalogFromDataPlate(entry.plateRecord, entry.insulThk);
+                        return (
+                          <div key={entry.id} className="py-2.5 flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              {entry.photoDataUrl && (
+                                <img src={entry.photoDataUrl} alt="" className="w-9 h-9 rounded-lg object-cover border border-white/20 shrink-0" />
+                              )}
+                              <div className="min-w-0">
+                                <span className="text-xs font-black uppercase block truncate">
+                                  {entry.plateRecord.tag} · {m.nominal}" {m.pressureClass}# {m.componentLabel}
+                                </span>
+                                <span className="text-[9px] font-bold text-slate-400 uppercase">
+                                  {m.totalBlanketAreaSqFt.toFixed(1)} ft² • {m.dRingStraps} Straps
+                                </span>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setWalkdownQueue(prev => prev.filter(q => q.id !== entry.id))}
+                              className="w-8 h-8 rounded-xl bg-white/10 text-rose-400 flex items-center justify-center shrink-0"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {activeProject && (
+                      <button
+                        type="button"
+                        onClick={handleLogWalkdownBatch}
+                        className="w-full py-3.5 bg-emerald-500 text-slate-950 rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-95 transition-all"
+                      >
+                        <Save className="w-4 h-4" /> Log All {walkdownQueue.length} Tags to {activeProject.name}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="bg-slate-950 rounded-[40px] overflow-hidden shadow-2xl relative border border-slate-800">

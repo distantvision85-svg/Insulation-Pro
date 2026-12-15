@@ -12,6 +12,8 @@ import {
 import { JACKET_TYPES, PIPE_SYSTEMS, INSULATION_TYPES } from '../../constants';
 import { developProjectSpec } from '../../services/geminiService';
 import { computeProjectBom, buildProjectBomCsv, buildBlanketScheduleCsv } from '../../utils/projectBom';
+import { getPhotoThumbnail, getPhotoThumbnails } from '../../utils/photoStore';
+import { printShopCutPacket } from '../../utils/shopPacketPrint';
 import {
   ArrowLeft,
   Plus,
@@ -38,7 +40,8 @@ import {
   CheckCircle2,
   Sliders,
   Pencil,
-  Package
+  Package,
+  Printer
 } from 'lucide-react';
 
 interface ProjectListProps {
@@ -103,6 +106,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
   const [specError, setSpecError] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [noteInput, setNoteInput] = useState('');
+  const [selectedItemPhoto, setSelectedItemPhoto] = useState<string | null>(null);
 
   // Calculator State
   const [laborRate, setLaborRate] = useState(65);
@@ -119,6 +123,18 @@ const ProjectList: React.FC<ProjectListProps> = ({
     if (!selectedProject) return null;
     return computeProjectBom(selectedProject);
   }, [selectedProject]);
+
+  useEffect(() => {
+    let active = true;
+    if (navStack.mode === 'item' && selectedItem?.photoId) {
+      getPhotoThumbnail(selectedItem.photoId).then((url) => {
+        if (active) setSelectedItemPhoto(url);
+      });
+    } else {
+      setSelectedItemPhoto(null);
+    }
+    return () => { active = false; };
+  }, [navStack.mode, selectedItem?.photoId]);
 
   const projectEstimates = useMemo(() => {
     if (!bomSummary) return null;
@@ -186,6 +202,13 @@ const ProjectList: React.FC<ProjectListProps> = ({
     a.download = `${selectedProject.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_blanket_schedule.csv`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handlePrintShopPacket = async () => {
+    if (!selectedProject) return;
+    const photoIds = selectedProject.items.map(i => i.photoId).filter(Boolean) as string[];
+    const photos = await getPhotoThumbnails(photoIds);
+    printShopCutPacket(selectedProject, photos);
   };
 
   if (navStack.mode === 'list') {
@@ -377,6 +400,15 @@ const ProjectList: React.FC<ProjectListProps> = ({
             >
               <Pencil className="w-4 h-4" /> Edit In Take-Off Lab
             </button>
+          )}
+
+          {selectedItemPhoto && (
+            <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+              <div className="px-5 py-3 bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest">Attached Field Data-Plate Photo</div>
+              <div className="p-4 flex justify-center bg-slate-50">
+                <img src={selectedItemPhoto} alt={selectedItem.name} className="max-h-64 rounded-2xl border border-slate-200 object-contain shadow-sm" />
+              </div>
+            </div>
           )}
 
           <div className="bg-white rounded-3xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-sm">
@@ -866,13 +898,22 @@ const ProjectList: React.FC<ProjectListProps> = ({
                 ))}
               </div>
 
-              <button
-                onClick={handleExportBom}
-                disabled={p.items.length === 0}
-                className="w-full py-5 bg-indigo-600 text-white rounded-3xl font-black uppercase tracking-[0.2em] text-[10px] shadow-xl flex items-center justify-center gap-3 active:scale-95 disabled:opacity-40 transition-all"
-              >
-                <Download className="w-4 h-4" /> Export Supply-House CSV
-              </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  onClick={handlePrintShopPacket}
+                  disabled={p.items.length === 0}
+                  className="w-full py-4 bg-orange-600 text-white rounded-3xl font-black uppercase tracking-[0.16em] text-[10px] shadow-xl flex items-center justify-center gap-2.5 active:scale-95 disabled:opacity-40 transition-all"
+                >
+                  <Printer className="w-4 h-4" /> Print Shop Cut Packet
+                </button>
+                <button
+                  onClick={handleExportBom}
+                  disabled={p.items.length === 0}
+                  className="w-full py-4 bg-indigo-600 text-white rounded-3xl font-black uppercase tracking-[0.16em] text-[10px] shadow-xl flex items-center justify-center gap-2.5 active:scale-95 disabled:opacity-40 transition-all"
+                >
+                  <Download className="w-4 h-4" /> Export Supply-House CSV
+                </button>
+              </div>
             </div>
           )}
 

@@ -8,7 +8,12 @@ export type CatalogComponentType =
   | 'check'
   | 'butterfly'
   | 'flange-pair'
-  | 'grooved-coupling';
+  | 'grooved-coupling'
+  | 'y-strainer'
+  | 'basket-strainer'
+  | 'steam-trap'
+  | 'expansion-joint'
+  | 'control-valve';
 
 export interface FlangeSpec {
   od: number;         // Flange outside diameter (in)
@@ -70,6 +75,8 @@ export interface ValveBoxDimensions {
   totalBlanketAreaSqFt: number; // Body + bonnet total removable blanket area (sq ft)
   dRingStraps: number;        // Recommended D-ring / lace-hook strap count
   bonnetNote: string;         // API 600/623/608 or manufacturer profile note
+  sideLegLength: number;      // Y-strainer blowdown leg / basket drop length (in)
+  sideLegOD: number;          // Insulated drop-leg OD (in)
 }
 
 export interface BonnetProfile {
@@ -100,6 +107,11 @@ export const COMPONENT_LABELS: Record<CatalogComponentType, string> = {
   'butterfly': 'Butterfly Valve (Wafer/Lug)',
   'flange-pair': 'ASME Flange Pair',
   'grooved-coupling': 'Grooved Coupling (Victaulic)',
+  'y-strainer': 'Y-Strainer (Flanged)',
+  'basket-strainer': 'Basket Strainer (Simplex)',
+  'steam-trap': 'Steam Trap (Flanged)',
+  'expansion-joint': 'Expansion Joint (Bellows)',
+  'control-valve': 'Control Valve (ISA-75 / Fisher)',
 };
 
 // ASME B16.5 Raised-Face Flange Dimensions (inches)
@@ -376,6 +388,13 @@ const MANUFACTURER_BONNET_MULTIPLIER: Record<string, { factor: number; label: st
   cameron: { factor: 1.00, label: 'Cameron API 608 / 6D' },
   jamesbury: { factor: 0.95, label: 'Jamesbury Ball / Butterfly' },
   nibco: { factor: 0.94, label: 'NIBCO Commercial / Industrial' },
+  fisher: { factor: 1.15, label: 'Fisher ISA-75.08 Control Valve' },
+  masoneilan: { factor: 1.14, label: 'Masoneilan Control Valve Yoke' },
+  spirax: { factor: 0.98, label: 'Spirax Sarco Steam Trap / Strainer' },
+  armstrong: { factor: 0.98, label: 'Armstrong Inverted Bucket Trap' },
+  mueller: { factor: 1.02, label: 'Mueller Steam Specialty Strainer' },
+  keckley: { factor: 1.00, label: 'Keckley Flanged Y/Basket Strainer' },
+  yarway: { factor: 1.00, label: 'Yarway Steam Specialty' },
 };
 
 export function getValveBonnetProfile(
@@ -384,7 +403,7 @@ export function getValveBonnetProfile(
   componentType: CatalogComponentType,
   manufacturer?: string
 ): BonnetProfile {
-  if (componentType === 'flange-pair' || componentType === 'grooved-coupling') {
+  if (componentType === 'flange-pair' || componentType === 'grooved-coupling' || componentType === 'expansion-joint' || componentType === 'y-strainer') {
     return {
       hasBonnet: false,
       bonnetHeight: 0,
@@ -441,6 +460,21 @@ export function getValveBonnetProfile(
       baseHeight = flange.od * 0.56 + 2.0;
       neckRatio = 0.36;
       stemRatio = 0.20;
+      break;
+    case 'control-valve':
+      baseHeight = flange.od * 0.78 + pipeOD * 0.55 + 3.5;
+      neckRatio = 0.62;
+      stemRatio = 0.34;
+      break;
+    case 'basket-strainer':
+      baseHeight = flange.od * 0.65 + 2.5;
+      neckRatio = 0.78;
+      stemRatio = 0;
+      break;
+    case 'steam-trap':
+      baseHeight = flange.od * 0.52 + 1.5;
+      neckRatio = 0.65;
+      stemRatio = 0;
       break;
   }
 
@@ -589,15 +623,35 @@ export function calculateValveBoxSpec(params: {
     faceToFace = flange.thickness * 2 + 0.125; // 2 flanges + 1/8" gasket
     boltPull = params.boltPullClearance ?? Math.max(2.0, flange.studLen * 0.6);
     standardRef = `ASME B16.5 Class ${params.pressureClass}# Flange Pair`;
+  } else if (params.componentType === 'y-strainer') {
+    baseOD = flange.od;
+    faceToFace = Math.round((valveFF.globe * 1.05 + flange.thickness * 2) * 4) / 4;
+    boltPull = params.boltPullClearance ?? Math.max(2.0, flange.studLen * 0.5);
+    standardRef = `ASME B16.5 Class ${params.pressureClass}# Flanged Y-Strainer`;
+  } else if (params.componentType === 'basket-strainer') {
+    baseOD = Math.round((flange.od * 1.18) * 4) / 4;
+    faceToFace = Math.round((valveFF.globe * 1.15 + flange.thickness * 2) * 4) / 4;
+    boltPull = params.boltPullClearance ?? Math.max(2.0, flange.studLen * 0.5);
+    standardRef = `Simplex Basket Strainer Class ${params.pressureClass}#`;
+  } else if (params.componentType === 'steam-trap') {
+    baseOD = Math.round(Math.max(flange.od, pipeOD + 4.5) * 4) / 4;
+    faceToFace = Math.round((Math.max(7.5, valveFF.gate * 0.95) + flange.thickness * 2) * 4) / 4;
+    boltPull = params.boltPullClearance ?? 2.0;
+    standardRef = `Flanged Steam Trap Class ${params.pressureClass}#`;
+  } else if (params.componentType === 'expansion-joint') {
+    baseOD = Math.round((flange.od + 1.5) * 4) / 4;
+    faceToFace = Math.round((Math.max(8.0, pipeOD * 1.2 + 4.0) + flange.thickness * 2) * 4) / 4;
+    boltPull = params.boltPullClearance ?? Math.max(2.5, flange.studLen * 0.6);
+    standardRef = `EJMA Bellows Expansion Joint Class ${params.pressureClass}#`;
+  } else if (params.componentType === 'control-valve') {
+    baseOD = flange.od;
+    faceToFace = Math.round((valveFF.globe * 1.02 + flange.thickness * 2) * 4) / 4;
+    boltPull = params.boltPullClearance ?? Math.max(2.5, flange.studLen * 0.55);
+    standardRef = `ISA-75.08.01 Class ${params.pressureClass}# Control Valve`;
   } else {
     baseOD = flange.od;
-    faceToFace = valveFF[params.componentType] ?? valveFF.gate ?? 10.5;
-    // Include mating pipe flanges on each side for flanged valves
-    if (params.componentType !== 'butterfly') {
-      faceToFace += flange.thickness * 2;
-    } else {
-      faceToFace += flange.thickness * 2;
-    }
+    faceToFace = (valveFF as any)[params.componentType] ?? valveFF.gate ?? 10.5;
+    faceToFace += flange.thickness * 2;
     boltPull = params.boltPullClearance ?? Math.max(2.0, flange.studLen * 0.5);
   }
 
@@ -633,8 +687,20 @@ export function calculateValveBoxSpec(params: {
       (Math.PI * Math.max(0, (bonnetDiameter / 2) ** 2 - (stemCutoutDiameter / 2) ** 2)) / 144;
     bonnetAreaSqFt = bonnetCylSqFt + bonnetTopSqFt;
   }
-  const totalBlanketAreaSqFt = blanketAreaSqFt + bonnetAreaSqFt;
-  const dRingStraps = Math.max(2, Math.ceil(boxLength / 8) + 1) + (bonnetProfile.hasBonnet ? 1 : 0);
+  let sideLegLength = 0;
+  let sideLegOD = 0;
+  let sideLegAreaSqFt = 0;
+  if (params.componentType === 'y-strainer') {
+    sideLegLength = Math.round((pipeOD * 1.35 + 4.0) * 4) / 4;
+    sideLegOD = Math.round((pipeOD * 0.92 + 2 * insul + 1.0) * 4) / 4;
+    sideLegAreaSqFt = (Math.PI * sideLegOD * sideLegLength + Math.PI * (sideLegOD / 2) ** 2) / 144;
+  }
+
+  const totalBlanketAreaSqFt = blanketAreaSqFt + bonnetAreaSqFt + sideLegAreaSqFt;
+  const dRingStraps =
+    Math.max(2, Math.ceil(boxLength / 8) + 1) +
+    (bonnetProfile.hasBonnet ? 1 : 0) +
+    (sideLegLength > 0 ? 1 : 0);
 
   return {
     nominal: params.nominal,
@@ -661,6 +727,8 @@ export function calculateValveBoxSpec(params: {
     totalBlanketAreaSqFt,
     dRingStraps,
     bonnetNote: bonnetProfile.note,
+    sideLegLength,
+    sideLegOD,
   };
 }
 

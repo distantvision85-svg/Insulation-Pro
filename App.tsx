@@ -224,6 +224,33 @@ const App: React.FC = () => {
     );
   };
 
+  const handleBatchSaveToProject = (projectId: string, items: Omit<SavedItem, 'id' | 'timestamp'>[]) => {
+    if (!items.length) return;
+    const now = Date.now();
+    const created: SavedItem[] = items.map((item, idx) => ({
+      ...item,
+      id: `${Math.random().toString(36).slice(2, 9)}_${idx}`,
+      timestamp: now + idx,
+    }));
+    const newLog: ProjectLog = {
+      id: Math.random().toString(36).slice(2, 11),
+      timestamp: now,
+      type: 'item_added',
+      message: `Walkdown batch: logged ${created.length} blanket/fitting tags`,
+    };
+    const targetProject = projects.find(p => p.id === projectId);
+    setProjects(prev => prev.map(p => {
+      if (p.id !== projectId) return p;
+      return {
+        ...p,
+        items: [...created.reverse(), ...p.items],
+        progress: Math.min(100, (p.progress || 0) + Math.min(25, created.length * 4)),
+        logs: [newLog, ...(p.logs || [])],
+      };
+    }));
+    showToast(`Logged ${created.length} walkdown tags to ${targetProject?.name || 'Active Job'}`);
+  };
+
   const handleUpdateProjectItem = (
     projectId: string,
     itemId: string,
@@ -419,6 +446,7 @@ const App: React.FC = () => {
             settings={settings}
             activeProject={resolvedActiveProject}
             onSaveToProject={handleSaveToProject}
+            onBatchSaveToProject={handleBatchSaveToProject}
             onOpenInDrafting={handleOpenLayoutInDrafting}
           />
         )}

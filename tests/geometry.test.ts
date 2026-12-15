@@ -16,6 +16,9 @@ import { BullheadTeeModule } from '../features/layout/modules/bullheadTeeModule'
 import { UnifiedTeeModule } from '../features/layout/modules/unifiedTeeModule';
 import { EndCap1PcModule, EndCap2PcModule } from '../features/layout/modules/endCapModule';
 import { ValveBoxModule } from '../features/layout/modules/valveBoxModule';
+import { VesselHeadModule } from '../features/layout/modules/vesselHeadModule';
+import { calculateTankHeadSpec, calculateRectDuctSpec } from '../utils/vesselCalc';
+import { buildShopCutPacketHtml } from '../utils/shopPacketPrint';
 import {
   resolveInsulationOuterOD,
   matchCatalogFromDataPlate,
@@ -55,7 +58,7 @@ test('formatInchesFraction formats 1/16 and 1/32 tape-measure values cleanly', (
   assert.deepEqual(formatLength(4.5, 'metric', 1, 'fraction16'), { value: '114.3', unit: 'mm' });
 });
 
-test('all 10 layout modules calculate valid finite results and ordinates', () => {
+test('all 11 layout modules calculate valid finite results and ordinates', () => {
   const modules = [
     ElbowModule,
     ConeModule,
@@ -67,6 +70,7 @@ test('all 10 layout modules calculate valid finite results and ordinates', () =>
     EndCap1PcModule,
     EndCap2PcModule,
     ValveBoxModule,
+    VesselHeadModule,
   ];
 
   for (const mod of modules) {
@@ -485,4 +489,96 @@ test('computeProjectBom builds Blanket Tag Schedule and exports dedicated sewing
   assert.ok(csv.includes('BLANKET FABRICATION & SEWING TAG SCHEDULE'));
   assert.ok(csv.includes('"V-301"'));
   assert.ok(csv.includes('"Calcium Silicate"'));
+});
+
+test('specialty catalog supports Y-strainer drop leg and Fisher control valve ISA-75 dimensions', () => {
+  const yStrainer = matchCatalogFromDataPlate(
+    { tag: 'STR-1', nominal: '4', pressureClass: 150, componentType: 'y-strainer', manufacturer: 'Mueller' },
+    1.5
+  );
+  assert.ok(yStrainer.sideLegLength > 6, 'Y-strainer must compute 45-degree drop leg length');
+  assert.ok(yStrainer.sideLegOD > 6, 'Y-strainer must compute insulated drop leg OD');
+  assert.ok(yStrainer.totalBlanketAreaSqFt > yStrainer.blanketAreaSqFt);
+
+  const ctrl = matchCatalogFromDataPlate(
+    { tag: 'CV-201', nominal: '6', pressureClass: 300, componentType: 'control-valve', manufacturer: 'Fisher' },
+    2.0
+  );
+  assert.equal(ctrl.hasBonnet, true);
+  assert.ok(ctrl.bonnetNote.includes('Fisher'));
+  assert.ok(ctrl.bonnetHeight > 14);
+});
+
+test('VesselHeadModule computes ASME 2:1 ellipsoidal head gores, rectangular ducting, and DXF', () => {
+  const head = calculateTankHeadSpec({
+    bareDiameter: 48,
+    insulationThickness: 2,
+    headProfile: '2to1-ellipsoidal',
+    shellLengthFt: 10,
+    numGores: 12,
+    lapAllowance: 1.5,
+  });
+  assert.equal(head.insulatedDiameter, 52);
+  assert.equal(head.headDepth, 14); // 48/4 + 2 = 14"
+  assert.ok(head.singleHeadAreaSqFt > 18 && head.singleHeadAreaSqFt < 26);
+  assert.ok(head.meridianLength > 26 && head.meridianLength < 34);
+  assert.equal(head.stations.length, 9);
+
+  const duct = calculateRectDuctSpec({ width: 24, height: 18, lengthFt: 10, insulationThickness: 2, cornerAllowance: 1 });
+  assert.equal(duct.insulatedWidth, 28);
+  assert.equal(duct.insulatedHeight, 22);
+  assert.equal(duct.insulatedPerimeter, 100);
+  assert.equal(duct.stretchoutWidth, 104);
+
+  const headDxf = buildDxfContent(makeParams('vessel-head', { vesselMode: 'tank-head', mainDiameter: 48, insulationThickness: 2 }), [], []);
+  assert.ok(headDxf.includes('FOLD_LINE'));
+  assert.ok(headDxf.trim().endsWith('EOF'));
+
+  const ductDxf = buildDxfContent(makeParams('vessel-head', { vesselMode: 'rect-duct', sideWidth: 24, sideLength: 18 }), [], []);
+  assert.ok(ductDxf.includes('FOLD_LINE'));
+});
+
+test('buildShopCutPacketHtml renders BOM cover sheet, blanket cut cards, and embossed SS tag strip', () => {
+  const proj: Project = {
+    id: 'p3',
+    name: 'Boiler Steam Rack',
+    client: 'Mill Operations',
+    location: 'Unit 2',
+    status: 'active',
+    createdAt: Date.now(),
+    notes: '',
+    progress: 50,
+    logs: [],
+    items: [
+      {
+        id: 'it1',
+        name: 'CV-201 • 6" 300# Control Valve (Fisher)',
+        type: 'layout',
+        timestamp: Date.now(),
+        photoId: 'ph_1',
+        parameters: {
+          type: 'valve-box',
+          nominal: '6',
+          pressureClass: 300,
+          componentType: 'control-valve',
+          insulationThickness: 2.0,
+          plateRecord: {
+            tag: 'CV-201',
+            manufacturer: 'Fisher',
+            nominal: '6',
+            pressureClass: 300,
+            componentType: 'control-valve',
+            bodyMaterial: 'WC6',
+          },
+        },
+        results: [{ label: 'Wrapper Stretchout', value: '50.000', unit: 'in' }],
+      },
+    ],
+  };
+
+  const html = buildShopCutPacketHtml(proj, { ph_1: 'data:image/jpeg;base64,TESTTHUMB' });
+  assert.ok(html.includes('Boiler Steam Rack'));
+  assert.ok(html.includes('CV-201'));
+  assert.ok(html.includes('EMBOSSED 304 SS BLANKET TAG'));
+  assert.ok(html.includes('data:image/jpeg;base64,TESTTHUMB'));
 });

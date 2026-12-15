@@ -97,6 +97,9 @@ export const ValveBoxModule: LayoutModule = {
               { label: 'Stem / Yoke Cutout Ø', value: spec.stemCutoutDiameter > 0 ? spec.stemCutoutDiameter.toFixed(2) : 'Closed Cap', unit: spec.stemCutoutDiameter > 0 ? 'in' : '' },
             ]
           : []),
+        ...(spec.sideLegLength > 0
+          ? [{ label: 'Y-Strainer Leg (L × Ø)', value: `${spec.sideLegLength.toFixed(2)} × ${spec.sideLegOD.toFixed(2)}`, unit: 'in' }]
+          : []),
         { label: 'Total Blanket (Body+Bonnet)', value: spec.totalBlanketAreaSqFt.toFixed(2), unit: 'sq ft' },
         { label: 'D-Ring / Lace Straps', value: spec.dRingStraps, unit: 'straps' },
       ],
@@ -292,6 +295,16 @@ export const ValveBoxModule: LayoutModule = {
                 <text x={0} y={sBonnetTopY - 6} textAnchor="middle" fontSize="7" fill={COLORS.BEND} fontWeight="black">
                   BONNET H: {spec.bonnetHeight.toFixed(1)}"
                 </text>
+              </g>
+            );
+          })()}
+          {/* Y-Strainer 45-deg screen/blowdown leg */}
+          {spec.sideLegLength > 0 && (() => {
+            const legL = Math.min(spec.sideLegLength * scale, 56);
+            const legW = Math.min(spec.sideLegOD * scale, sBoxR * 1.1);
+            return (
+              <g transform={`translate(0, ${sBoxR * 0.55}) rotate(45)`}>
+                <rect x={-legW / 2} y={0} width={legW} height={legL} fill="rgba(6,182,212,0.18)" stroke={COLORS.PROJECTION} strokeWidth="2" />
               </g>
             );
           })()}
