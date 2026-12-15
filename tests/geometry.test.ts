@@ -1,3 +1,4 @@
+import { TRADE_NOTEBOOKS } from '../utils/tradeNotebooks';
 import { parseMaterialLabelText, reconcileManifestAgainstBom, mergeIntoMaterialsGuide, buildManifestCsv, DEFAULT_MATERIALS_GUIDE } from '../utils/materialManifest';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -799,4 +800,17 @@ test('materialManifest parses carton labels, reconciles BOM vs Received, updates
   assert.ok(csv.includes('PROJECT MATERIAL RECEIVING MANIFEST'));
   assert.ok(csv.includes('Crossroads C&I'));
   assert.ok(csv.includes('120.0 LF'));
+});
+
+test('TRADE_NOTEBOOKS provides offline diagrams, formulas, rules, and public-domain source URLs', () => {
+  assert.ok(TRADE_NOTEBOOKS.length >= 4);
+  for (const nb of TRADE_NOTEBOOKS) {
+    assert.ok(nb.id && nb.title && nb.diagramId);
+    assert.ok(nb.rules.length >= 3);
+    assert.ok(nb.formulas.length >= 2);
+    assert.ok(nb.sources.length >= 2);
+    for (const s of nb.sources) {
+      assert.ok(s.url.startsWith('https://'));
+    }
+  }
 });

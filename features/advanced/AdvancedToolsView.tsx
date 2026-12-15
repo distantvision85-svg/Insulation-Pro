@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { GlobalPipeSpecs, AppSettings, Project, SavedItem, LayoutParams, MaterialManifestEntry, MaterialGuideEntry } from '../../types';
 import { loadMaterialsGuide } from '../../utils/materialManifest';
 import MaterialReceivingPanel from './MaterialReceivingPanel';
+import TradeNotebookDiagram from './TradeNotebookDiagram';
+import { TRADE_NOTEBOOKS } from '../../utils/tradeNotebooks';
 import { PIPE_SIZES, INSULATION_TYPES } from '../../constants';
 import {
   getInsulationAdvice,
@@ -43,7 +45,9 @@ import {
   Plus,
   Trash2,
   ListChecks,
-  PackageCheck
+  PackageCheck,
+  ExternalLink,
+  ChevronDown
 } from 'lucide-react';
 
 interface AdvancedToolsProps {
@@ -85,6 +89,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
   const [activeTab, setActiveTab] = useState<'thermal' | 'vision' | 'receiving' | 'labor' | 'library'>('thermal');
   const [materialsGuide, setMaterialsGuide] = useState<MaterialGuideEntry[]>(() => loadMaterialsGuide());
   const [guideSearch, setGuideSearch] = useState('');
+  const [openNotebookId, setOpenNotebookId] = useState<string | null>(TRADE_NOTEBOOKS[0]?.id || null);
 
   // Offline ASTM C680 Thermal & Condensation State
   const [temp, setTemp] = useState(450);
@@ -1090,6 +1095,116 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
               <button onClick={handleLibrarySearch} disabled={loading || !libQuery.trim()} className="w-full py-5 bg-indigo-600 text-white font-black rounded-2xl text-[10px] uppercase tracking-widest shadow-xl active:scale-95 disabled:opacity-50 transition-all">
                 {loading ? 'Searching Standards...' : 'Query Technical Library'}
               </button>
+            </div>
+
+            {/* Offline Trade Reference Notebooks (Public-Domain Specs & Diagrams) */}
+            <div className="bg-white rounded-[32px] border border-slate-200 p-5 shadow-sm space-y-3">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <div>
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-800">
+                    Trade Reference Notebooks
+                  </h4>
+                  <p className="text-[9px] font-bold text-slate-400 uppercase">
+                    {TRADE_NOTEBOOKS.length} Offline Notebooks • Public-Domain Diagrams &amp; Specs
+                  </p>
+                </div>
+              </div>
+              <div className="space-y-2.5">
+                {TRADE_NOTEBOOKS.map((nb) => {
+                  const isOpen = openNotebookId === nb.id;
+                  return (
+                    <div
+                      key={nb.id}
+                      className="rounded-2xl border border-slate-200 bg-slate-50/70 overflow-hidden"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setOpenNotebookId(isOpen ? null : nb.id)}
+                        className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left active:bg-slate-100 transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <span className="inline-block px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[8px] font-black uppercase tracking-widest mb-1">
+                            {nb.category}
+                          </span>
+                          <span className="block text-xs font-black text-slate-900 truncate">
+                            {nb.title}
+                          </span>
+                          <span className="block text-[10px] font-semibold text-slate-500 truncate">
+                            {nb.subtitle}
+                          </span>
+                        </div>
+                        <ChevronDown
+                          className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${
+                            isOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {isOpen && (
+                        <div className="px-4 pb-4 pt-1 space-y-3 border-t border-slate-200 bg-white">
+                          <TradeNotebookDiagram diagramId={nb.diagramId} />
+                          <p className="text-[10px] font-semibold text-slate-500 leading-snug">
+                            {nb.diagramCaption}
+                          </p>
+
+                          <div className="grid grid-cols-1 gap-1.5">
+                            {nb.formulas.map((f) => (
+                              <div
+                                key={f.label}
+                                className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-100"
+                              >
+                                <span className="text-[9px] font-black uppercase tracking-wider text-slate-500">
+                                  {f.label}
+                                </span>
+                                <span className="text-[10px] font-black text-slate-900 text-right">
+                                  {f.value}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+
+                          <ul className="space-y-1.5">
+                            {nb.rules.map((rule, idx) => (
+                              <li
+                                key={idx}
+                                className="text-[11px] font-semibold text-slate-700 leading-snug flex gap-2"
+                              >
+                                <span className="text-indigo-600 font-black">•</span>
+                                <span>{rule}</span>
+                              </li>
+                            ))}
+                          </ul>
+
+                          <div className="pt-2 border-t border-slate-100 space-y-1.5">
+                            <span className="block text-[8px] font-black uppercase tracking-widest text-slate-400">
+                              Source Manuals &amp; PDFs
+                            </span>
+                            {nb.sources.map((s) => (
+                              <a
+                                key={s.url}
+                                href={s.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200/70 transition-colors"
+                              >
+                                <div className="min-w-0">
+                                  <span className="block text-[10px] font-black text-indigo-700 truncate">
+                                    {s.title}
+                                  </span>
+                                  <span className="block text-[9px] font-semibold text-slate-500 truncate">
+                                    {s.authorOrOrg} • {s.yearOrEdition} • {s.license}
+                                  </span>
+                                </div>
+                                <ExternalLink className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                              </a>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Offline Materials & Carton-Yield Guide */}
