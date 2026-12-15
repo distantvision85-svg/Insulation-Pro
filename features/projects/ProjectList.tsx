@@ -14,6 +14,7 @@ import { developProjectSpec } from '../../services/geminiService';
 import { computeProjectBom, buildProjectBomCsv, buildBlanketScheduleCsv } from '../../utils/projectBom';
 import { getPhotoThumbnail, getPhotoThumbnails } from '../../utils/photoStore';
 import { printShopCutPacket } from '../../utils/shopPacketPrint';
+import ProjectManifestTab from './ProjectManifestTab';
 import { computeProjectCutNesting, buildCutListCsv } from '../../utils/sheetNesting';
 import {
   ArrowLeft,
@@ -52,6 +53,7 @@ interface ProjectListProps {
   onCreateProject: (name: string, client: string, initialSpec?: ProjectSpec, specPreset?: ProjectSpecPreset) => void;
   onDeleteProject: (projectId: string) => void;
   onDeleteItem?: (projectId: string, itemId: string) => void;
+  onDeleteManifestEntry?: (projectId: string, entryId: string) => void;
   onCycleItemStatus?: (projectId: string, itemId: string) => void;
   onUpdateStatus: (projectId: string, status: Project['status']) => void;
   onUpdateSpec?: (projectId: string, spec: ProjectSpec) => void;
@@ -71,6 +73,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
   onCreateProject,
   onDeleteProject,
   onDeleteItem,
+  onDeleteManifestEntry,
   onCycleItemStatus,
   onUpdateStatus,
   onUpdateSpec,
@@ -241,7 +244,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
         <header className="bg-slate-900 px-6 pt-10 pb-8 rounded-b-[48px] text-white shadow-2xl space-y-5">
           <div className="flex justify-between items-center">
             <div>
-              <h1 className="text-3xl font-black tracking-tight leading-none">Job Dashboard</h1>
+              <h1 className="text-3xl font-black tracking-tight leading-none">Projects</h1>
               <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mt-2">Industrial Field Engineering</p>
             </div>
             <button onClick={() => setIsModalOpen(true)} className="w-14 h-14 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-xl active:scale-90 transition-all">
@@ -413,7 +416,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
               onClick={() => onOpenInDrafting(selectedItem.parameters as LayoutParams)}
               className="w-full py-4 bg-indigo-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-lg active:scale-95 transition-all"
             >
-              Open In Fitting Drafting
+              Open In Layouts
             </button>
           )}
 
@@ -422,7 +425,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
               onClick={() => onOpenTakeOff(selectedProject.id, selectedItem)}
               className="w-full py-4 bg-indigo-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2"
             >
-              <Pencil className="w-4 h-4" /> Edit In Take-Off Lab
+              <Pencil className="w-4 h-4" /> Edit In Take-Off
             </button>
           )}
 
@@ -533,10 +536,11 @@ const ProjectList: React.FC<ProjectListProps> = ({
           </div>
           <div className="flex px-4 overflow-x-auto no-scrollbar gap-1">
             {[
-              { id: ProjectSubTab.MATERIALS, label: 'Take-off', icon: <Layers className="w-3.5 h-3.5" />, enabled: true },
-              { id: ProjectSubTab.BOM, label: 'BOM / Shop', icon: <ShoppingBag className="w-3.5 h-3.5" />, enabled: features?.bomTab !== false },
-              { id: ProjectSubTab.DEVELOP, label: 'Costing Lab', icon: <Calculator className="w-3.5 h-3.5" />, enabled: features?.costingTab !== false },
-              { id: ProjectSubTab.LOGS, label: 'Journal', icon: <FileText className="w-3.5 h-3.5" />, enabled: features?.journalTab !== false }
+              { id: ProjectSubTab.MATERIALS, label: 'Line List', icon: <Layers className="w-3.5 h-3.5" />, enabled: true },
+              { id: ProjectSubTab.BOM, label: 'Cut & Order', icon: <ShoppingBag className="w-3.5 h-3.5" />, enabled: features?.bomTab !== false },
+              { id: ProjectSubTab.MANIFEST, label: 'Manifest', icon: <ClipboardList className="w-3.5 h-3.5" />, enabled: true },
+              { id: ProjectSubTab.DEVELOP, label: 'Estimate', icon: <Calculator className="w-3.5 h-3.5" />, enabled: features?.costingTab !== false },
+              { id: ProjectSubTab.LOGS, label: 'Job Log', icon: <FileText className="w-3.5 h-3.5" />, enabled: features?.journalTab !== false }
             ].filter(t => t.enabled).map(tab => (
               <button key={tab.id} onClick={() => setActiveProjectTab(tab.id)} className={`flex-none flex items-center gap-2 px-5 py-4 text-[10px] font-black uppercase tracking-widest transition-all border-b-4 ${activeProjectTab === tab.id ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400'}`}>
                 {tab.icon} {tab.label}
@@ -546,12 +550,16 @@ const ProjectList: React.FC<ProjectListProps> = ({
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 space-y-4 pb-32 no-scrollbar">
+          {activeProjectTab === ProjectSubTab.MANIFEST && (
+            <ProjectManifestTab project={p} onDeleteManifestEntry={onDeleteManifestEntry} />
+          )}
+
           {activeProjectTab === ProjectSubTab.DEVELOP && (
             <div className="space-y-6 animate-in fade-in duration-500">
               <div className="bg-slate-900 rounded-[48px] p-8 text-white shadow-2xl space-y-8 relative overflow-hidden border border-white/5">
                 <div className="flex justify-between items-center relative z-10">
                   <div>
-                    <h3 className="text-xl font-black uppercase tracking-tight">Project Budget Lab</h3>
+                    <h3 className="text-xl font-black uppercase tracking-tight">Project Estimate</h3>
                     <p className="text-[9px] font-black text-indigo-400 uppercase tracking-[0.2em] mt-1">Advanced Estimation Engine</p>
                   </div>
                   <TrendingUp className="w-8 h-8 text-indigo-500 opacity-40" />
@@ -787,7 +795,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenTakeOff(p.id, item)}
-                          title="Edit in Take-Off Lab"
+                          title="Edit in Take-Off"
                           className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 active:scale-90 transition-all"
                         >
                           <Pencil className="w-4 h-4" />

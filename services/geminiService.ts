@@ -234,3 +234,19 @@ export async function scanDataPlatePhoto(base64Image: string) {
     mimeType: "image/jpeg",
   });
 }
+
+export async function analyzeMaterialDocument(
+  base64Image: string,
+  kind: "box-label" | "packing-slip" = "box-label",
+  mimeType = "image/jpeg"
+) {
+  const docLabel = kind === "packing-slip" ? "supply-house packing slip or delivery ticket" : "insulation or jacketing carton/box end-label";
+  return callAiProxy({
+    model: "gemini-2.5-flash",
+    systemInstruction:
+      'Return ONLY valid JSON with keys: {"supplier": string, "poNumber": string, "deliveryDate": string, "notes": string, "lines": [{"manufacturer": string, "productName": string, "category": "pipe-covering"|"jacketing"|"fitting-cover"|"board-blanket"|"accessory", "nominalSize": string, "thickness": number|null, "astmSpec": string, "qtyOrdered": number|null, "qtyReceived": number, "unit": "cartons"|"rolls"|"sheets"|"pcs"|"lf"|"sqft", "yieldPerUnit": number|null, "yieldUnit": "lf"|"pcs"|"sqft"|null, "lotNumber": string, "backordered": number|null, "damaged": boolean}]}. No markdown fences.',
+    prompt: `Read this ${docLabel} photo from an industrial mechanical insulation jobsite. Extract supplier name, PO number, delivery date (YYYY-MM-DD if shown), and every material line item with manufacturer, product name, category, nominal pipe size in inches (e.g. '6', '2-1/2'), insulation thickness in inches, ASTM spec (e.g. 'ASTM C547'), quantity ordered, quantity received, unit, yield per carton/roll (e.g. 12 LF per carton or 100 LF per roll), lot/batch number, and any backordered quantity.`,
+    imageBase64: base64Image,
+    mimeType,
+  });
+}

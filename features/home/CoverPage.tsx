@@ -34,7 +34,7 @@ const CoverPage: React.FC<CoverPageProps> = ({ onNavigate, projects, pipeSpecs, 
             <span className="text-orange-500">PRO</span>
           </h1>
           <p className="text-xs font-bold text-slate-400 uppercase tracking-[0.2em] leading-relaxed max-w-xs">
-            Advanced Utility for Heat &amp; Frost Insulation Mechanics
+            Heat &amp; Frost Insulator Field &amp; Shop Utility
           </p>
         </div>
 
@@ -42,23 +42,23 @@ const CoverPage: React.FC<CoverPageProps> = ({ onNavigate, projects, pipeSpecs, 
         <div className="grid grid-cols-2 gap-3.5 sm:gap-5">
           <LauncherCard
             icon={<Briefcase className="w-6 h-6 sm:w-7 sm:h-7" />}
-            title="Job Dashboard"
-            subText={`${activeJobs} Site Projects`}
+            title="Projects"
+            subText={`${activeJobs} Active Jobs`}
             variant="slate"
             onClick={() => onNavigate(Tab.PROJECTS)}
           />
           <LauncherCard
             icon={<Thermometer className="w-6 h-6 sm:w-7 sm:h-7" />}
-            title="Take-off Lab"
-            subText="Material Estimate"
+            title="Take-Off"
+            subText="Pipe & Fittings"
             variant="blue"
             onClick={() => onNavigate(Tab.INSULATION)}
           />
           {features?.layoutLab !== false && (
             <LauncherCard
               icon={<Scissors className="w-6 h-6 sm:w-7 sm:h-7" />}
-              title="Fabricator"
-              subText="Fitting Drafting"
+              title="Layouts"
+              subText="Sheet-Metal Patterns"
               variant="orange"
               onClick={() => onNavigate(Tab.LAYOUT)}
             />
@@ -66,8 +66,8 @@ const CoverPage: React.FC<CoverPageProps> = ({ onNavigate, projects, pipeSpecs, 
           {features?.thermalAi !== false && (
             <LauncherCard
               icon={<Zap className="w-6 h-6 sm:w-7 sm:h-7" />}
-              title="Thermal AI"
-              subText="Tech Library"
+              title="Tools"
+              subText="Scan, Thermal & Guide"
               variant="slate"
               onClick={() => onNavigate(Tab.ADVANCED)}
             />
@@ -81,13 +81,13 @@ const CoverPage: React.FC<CoverPageProps> = ({ onNavigate, projects, pipeSpecs, 
               <HardHat className="w-6 h-6 text-slate-300" />
             </div>
             <div className="min-w-0">
-              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Active Station</p>
+              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Active Pipe Spec</p>
               <p className="text-sm font-black text-white uppercase truncate">{pipeSpecs.nominal}" NPS @ {pipeSpecs.material}</p>
             </div>
           </div>
           <button
             onClick={() => onNavigate(Tab.SETTINGS)}
-            aria-label="Station settings"
+            aria-label="Settings"
             className="w-11 h-11 shrink-0 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center active:scale-90 transition-all"
           >
             <Settings className="w-5 h-5 text-slate-300" />

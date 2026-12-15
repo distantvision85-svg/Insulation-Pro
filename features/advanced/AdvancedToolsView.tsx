@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { GlobalPipeSpecs, AppSettings, Project, SavedItem, LayoutParams } from '../../types';
+import { GlobalPipeSpecs, AppSettings, Project, SavedItem, LayoutParams, MaterialManifestEntry, MaterialGuideEntry } from '../../types';
+import { loadMaterialsGuide } from '../../utils/materialManifest';
+import MaterialReceivingPanel from './MaterialReceivingPanel';
 import { PIPE_SIZES, INSULATION_TYPES } from '../../constants';
 import {
   getInsulationAdvice,
@@ -40,7 +42,8 @@ import {
   Save,
   Plus,
   Trash2,
-  ListChecks
+  ListChecks,
+  PackageCheck
 } from 'lucide-react';
 
 interface AdvancedToolsProps {
@@ -49,6 +52,7 @@ interface AdvancedToolsProps {
   activeProject?: Project | null;
   onSaveToProject?: (projectId: string, item: Omit<SavedItem, 'id' | 'timestamp'>) => void;
   onBatchSaveToProject?: (projectId: string, items: Omit<SavedItem, 'id' | 'timestamp'>[]) => void;
+  onAddManifestEntry?: (projectId: string, entry: Omit<MaterialManifestEntry, 'id' | 'timestamp'>) => void;
   onOpenInDrafting?: (params: LayoutParams) => void;
 }
 
@@ -73,11 +77,14 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
   activeProject = null,
   onSaveToProject,
   onBatchSaveToProject,
+  onAddManifestEntry,
   onOpenInDrafting
 }) => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'thermal' | 'vision' | 'labor' | 'library'>('thermal');
+  const [activeTab, setActiveTab] = useState<'thermal' | 'vision' | 'receiving' | 'labor' | 'library'>('thermal');
+  const [materialsGuide, setMaterialsGuide] = useState<MaterialGuideEntry[]>(() => loadMaterialsGuide());
+  const [guideSearch, setGuideSearch] = useState('');
 
   // Offline ASTM C680 Thermal & Condensation State
   const [temp, setTemp] = useState(450);
@@ -165,7 +172,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
     return () => stopCamera();
   }, []);
 
-  const switchTab = (tab: 'thermal' | 'vision' | 'labor' | 'library') => {
+  const switchTab = (tab: 'thermal' | 'vision' | 'receiving' | 'labor' | 'library') => {
     if (tab !== 'vision') stopCamera();
     setErrorMsg(null);
     setActiveTab(tab);
@@ -417,14 +424,15 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
       <div className="bg-white border-b border-slate-200 p-2 flex gap-1 sticky top-0 z-30 shadow-sm">
         {[
           { id: 'thermal', label: 'Thermal', icon: <Zap className="w-3.5 h-3.5" /> },
-          { id: 'vision', label: 'Data Plate', icon: <ScanLine className="w-3.5 h-3.5" /> },
+          { id: 'vision', label: 'Plates', icon: <ScanLine className="w-3.5 h-3.5" /> },
+          { id: 'receiving', label: 'Receiving', icon: <PackageCheck className="w-3.5 h-3.5" /> },
           { id: 'labor', label: 'Labor', icon: <Clock className="w-3.5 h-3.5" /> },
-          { id: 'library', label: 'Library', icon: <Library className="w-3.5 h-3.5" /> },
+          { id: 'library', label: 'Guide', icon: <Library className="w-3.5 h-3.5" /> },
         ].map((tab) => (
           <button
             key={tab.id}
             onClick={() => switchTab(tab.id as any)}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-3 rounded-2xl text-[10px] font-black uppercase tracking-wider transition-all ${
+            className={`flex-1 flex items-center justify-center gap-1 py-3 px-1.5 rounded-2xl text-[9px] font-black uppercase tracking-wider transition-all ${
               activeTab === tab.id ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-400 hover:bg-slate-50'
             }`}
           >
@@ -1007,6 +1015,14 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
           </div>
         )}
 
+        {activeTab === 'receiving' && (
+          <MaterialReceivingPanel
+            activeProject={activeProject}
+            onAddManifestEntry={onAddManifestEntry}
+            onGuideUpdated={() => setMaterialsGuide(loadMaterialsGuide())}
+          />
+        )}
+
         {activeTab === 'labor' && (
           <div className="space-y-6 animate-in fade-in duration-500">
             <div className="bg-slate-900 rounded-[40px] p-8 text-white shadow-xl space-y-6">
@@ -1074,6 +1090,56 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
               <button onClick={handleLibrarySearch} disabled={loading || !libQuery.trim()} className="w-full py-5 bg-indigo-600 text-white font-black rounded-2xl text-[10px] uppercase tracking-widest shadow-xl active:scale-95 disabled:opacity-50 transition-all">
                 {loading ? 'Searching Standards...' : 'Query Technical Library'}
               </button>
+            </div>
+
+            {/* Offline Materials & Carton-Yield Guide */}
+            <div className="bg-white rounded-[32px] border border-slate-200 p-5 shadow-sm space-y-3">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <div>
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-800">Materials &amp; Carton-Yield Guide</h4>
+                  <p className="text-[9px] font-bold text-slate-400 uppercase">{materialsGuide.length} Spec(s) • Auto-updates from Receiving Scans</p>
+                </div>
+              </div>
+              <input
+                type="text"
+                value={guideSearch}
+                onChange={(e) => setGuideSearch(e.target.value)}
+                placeholder="Filter by brand, ASTM spec, or pipe size..."
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 outline-none"
+              />
+              <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto no-scrollbar">
+                {materialsGuide
+                  .filter((g) => {
+                    const q = guideSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return [g.manufacturer, g.productName, g.astmSpec, g.nominalSize, g.notes]
+                      .filter(Boolean)
+                      .join(' ')
+                      .toLowerCase()
+                      .includes(q);
+                  })
+                  .map((g) => (
+                    <div key={g.id} className="py-2.5 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="text-xs font-black text-slate-900 block truncate">
+                          {g.manufacturer} · {g.productName}
+                        </span>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase block">
+                          {g.nominalSize ? `${g.nominalSize}"` : ''}
+                          {g.thickness ? ` × ${g.thickness}"` : ''}
+                          {g.astmSpec ? ` • ${g.astmSpec}` : ''}
+                          {g.maxTempF ? ` • Max ${g.maxTempF}°F` : ''}
+                        </span>
+                        {g.notes && <span className="text-[9px] font-semibold text-slate-500 block">{g.notes}</span>}
+                      </div>
+                      {g.yieldPerUnit && (
+                        <span className="px-2.5 py-1 rounded-xl bg-orange-50 text-orange-700 text-[10px] font-black tabular-nums shrink-0">
+                          {g.yieldPerUnit} {(g.yieldUnit || 'lf').toUpperCase()}/{g.unit.replace(/s$/, '')}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+              </div>
             </div>
 
             {libResponse && (

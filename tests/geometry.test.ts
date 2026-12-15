@@ -1,3 +1,4 @@
+import { parseMaterialLabelText, reconcileManifestAgainstBom, mergeIntoMaterialsGuide, buildManifestCsv, DEFAULT_MATERIALS_GUIDE } from '../utils/materialManifest';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formatInchesFraction, formatLength, parseNominalInches } from '../utils/units';
@@ -737,4 +738,65 @@ test('computeProjectCutNesting auto-splices oversized pieces and supports 36"x12
       assert.ok(pl.y + pl.height <= 96 + 1e-4, 'spliced piece fits within 96" height');
     }
   }
+});
+
+test('materialManifest parses carton labels, reconciles BOM vs Received, updates Materials Guide, and exports CSV', () => {
+  const parsed = parseMaterialLabelText('Roxul ProRox PS 960 6" x 2" 12 LF/box 10 cartons ASTM C547 PO-8841 LOT-B22');
+  assert.equal(parsed.poNumber, '8841');
+  assert.equal(parsed.line.manufacturer, 'Roxul');
+  assert.equal(parsed.line.nominalSize, '6');
+  assert.equal(parsed.line.thickness, 2);
+  assert.equal(parsed.line.qtyReceived, 10);
+  assert.equal(parsed.line.yieldPerUnit, 12);
+  assert.equal(parsed.line.astmSpec, 'ASTM C547');
+  assert.equal(parsed.line.lotNumber, 'B22');
+
+  const proj: Project = {
+    id: 'p_mf',
+    name: 'Boiler House',
+    client: 'Pulp Mill',
+    location: 'PG',
+    status: 'active',
+    createdAt: Date.now(),
+    notes: '',
+    progress: 0,
+    logs: [],
+    items: [
+      {
+        id: 't1',
+        name: '6" Steam Header',
+        type: 'insulation',
+        timestamp: Date.now(),
+        parameters: { nominalSize: '6', thickness: 2, length: 180 },
+        results: [],
+      },
+    ],
+    manifest: [
+      {
+        id: 'mf1',
+        timestamp: Date.now(),
+        kind: 'packing-slip',
+        supplier: 'Crossroads C&I',
+        poNumber: 'PO-8841',
+        deliveryDate: '2026-12-15',
+        lines: [{ id: 'l1', ...parsed.line, backordered: 5 }],
+      },
+    ],
+  };
+
+  const summary = reconcileManifestAgainstBom(proj);
+  assert.equal(summary.totalDeliveries, 1);
+  assert.equal(summary.totalReceivedLf, 120);
+  assert.equal(summary.backorderedLines, 1);
+  assert.equal(summary.reconciliation.length, 1);
+  assert.equal(summary.reconciliation[0].status, 'short');
+  assert.equal(summary.reconciliation[0].deltaLf, -60);
+
+  const merged = mergeIntoMaterialsGuide(DEFAULT_MATERIALS_GUIDE, proj.manifest![0]);
+  assert.ok(merged.length >= DEFAULT_MATERIALS_GUIDE.length);
+
+  const csv = buildManifestCsv(proj);
+  assert.ok(csv.includes('PROJECT MATERIAL RECEIVING MANIFEST'));
+  assert.ok(csv.includes('Crossroads C&I'));
+  assert.ok(csv.includes('120.0 LF'));
 });

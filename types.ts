@@ -30,6 +30,7 @@ export enum ProjectSubTab {
   MATERIALS = 'materials',
   LAYOUTS = 'layouts',
   BOM = 'bom',
+  MANIFEST = 'manifest',
   LOGS = 'logs'
 }
 
@@ -147,6 +148,55 @@ export interface ProjectSpecPreset {
   overlap?: number;
 }
 
+export type MaterialReceiptKind = 'box-label' | 'packing-slip';
+
+export interface MaterialLineItem {
+  id: string;
+  manufacturer: string;
+  productName: string;
+  category: 'pipe-covering' | 'jacketing' | 'fitting-cover' | 'board-blanket' | 'accessory';
+  nominalSize?: string;
+  thickness?: number;
+  astmSpec?: string;
+  qtyOrdered?: number;
+  qtyReceived: number;
+  unit: 'cartons' | 'rolls' | 'sheets' | 'pcs' | 'lf' | 'sqft';
+  yieldPerUnit?: number;
+  yieldUnit?: 'lf' | 'pcs' | 'sqft';
+  lotNumber?: string;
+  backordered?: number;
+  damaged?: boolean;
+  notes?: string;
+}
+
+export interface MaterialManifestEntry {
+  id: string;
+  timestamp: number;
+  kind: MaterialReceiptKind;
+  supplier?: string;
+  poNumber?: string;
+  deliveryDate?: string;
+  photoId?: string;
+  lines: MaterialLineItem[];
+  notes?: string;
+}
+
+export interface MaterialGuideEntry {
+  id: string;
+  manufacturer: string;
+  productName: string;
+  category: MaterialLineItem['category'];
+  astmSpec?: string;
+  maxTempF?: number;
+  nominalSize?: string;
+  thickness?: number;
+  yieldPerUnit?: number;
+  yieldUnit?: 'lf' | 'pcs' | 'sqft';
+  unit: MaterialLineItem['unit'];
+  notes?: string;
+  updatedAt: number;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -155,6 +205,7 @@ export interface Project {
   status: 'active' | 'completed' | 'on-hold' | 'archived';
   createdAt: number;
   items: SavedItem[];
+  manifest?: MaterialManifestEntry[];
   notes: string;
   developmentSpec?: ProjectSpec;
   specPreset?: ProjectSpecPreset;

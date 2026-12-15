@@ -9,7 +9,8 @@ import {
   ProjectSpec,
   ProjectSpecPreset,
   ProjectLog,
-  InsulationData
+  InsulationData,
+  MaterialManifestEntry
 } from './types';
 import { DEFAULT_SETTINGS, PIPE_SIZES, PIPE_MATERIALS, JACKET_TYPES, INSULATION_TYPES, PIPE_SYSTEMS } from './constants';
 import LayoutWrapper from './components/LayoutWrapper';
@@ -355,17 +356,74 @@ const App: React.FC = () => {
     showToast(`Active job set to "${name}"`);
   };
 
+  const handleAddManifestEntry = (
+    projectId: string,
+    entry: Omit<MaterialManifestEntry, 'id' | 'timestamp'>
+  ) => {
+    const now = Date.now();
+    const created: MaterialManifestEntry = {
+      ...entry,
+      id: `mf_${Math.random().toString(36).slice(2, 10)}`,
+      timestamp: now,
+    };
+    const label = entry.kind === 'packing-slip' ? 'Packing slip' : 'Box label';
+    const newLog: ProjectLog = {
+      id: Math.random().toString(36).slice(2, 11),
+      timestamp: now,
+      type: 'item_added',
+      message: `${label} logged (${entry.lines.length} line${entry.lines.length === 1 ? '' : 's'}${entry.poNumber ? ` • PO ${entry.poNumber}` : ''}).`,
+    };
+    setProjects(prev => prev.map(p => (
+      p.id === projectId
+        ? { ...p, manifest: [created, ...(p.manifest || [])], logs: [newLog, ...(p.logs || [])] }
+        : p
+    )));
+    showToast(`Logged ${label.toLowerCase()} to project manifest`);
+  };
+
+  const handleDeleteManifestEntry = (projectId: string, entryId: string) => {
+    setProjects(prev => {
+      let deletedPhotoId: string | undefined;
+      const next = prev.map(p => {
+        if (p.id !== projectId) return p;
+        const target = (p.manifest || []).find(m => m.id === entryId);
+        deletedPhotoId = target?.photoId;
+        return {
+          ...p,
+          manifest: (p.manifest || []).filter(m => m.id !== entryId),
+        };
+      });
+      if (deletedPhotoId) {
+        const stillUsed = next.some(
+          p =>
+            p.items.some(i => i.photoId === deletedPhotoId) ||
+            (p.manifest || []).some(m => m.photoId === deletedPhotoId)
+        );
+        if (!stillUsed) void deletePhotoThumbnail(deletedPhotoId);
+      }
+      return next;
+    });
+  };
+
   const handleDeleteProject = (projectId: string) => {
     setProjects(prev => {
       const target = prev.find(p => p.id === projectId);
       const next = prev.filter(p => p.id !== projectId);
       if (target) {
         const remainingPhotoIds = new Set(
-          next.flatMap(p => p.items.map(i => i.photoId).filter(Boolean) as string[])
+          next.flatMap(p => [
+            ...p.items.map(i => i.photoId).filter(Boolean) as string[],
+            ...(p.manifest || []).map(m => m.photoId).filter(Boolean) as string[],
+          ])
         );
         for (const it of target.items) {
           if (it.photoId && !remainingPhotoIds.has(it.photoId)) {
             void deletePhotoThumbnail(it.photoId);
+          }
+        }
+        for (const mf of target.manifest || []) {
+          if (mf.photoId && !remainingPhotoIds.has(mf.photoId)) {
+            void deletePhotoThumbnail(mf.photoId);
           }
         }
       }
@@ -466,6 +524,7 @@ const App: React.FC = () => {
             onCreateProject={handleCreateProject}
             onDeleteProject={handleDeleteProject}
             onDeleteItem={handleDeleteProjectItem}
+            onDeleteManifestEntry={handleDeleteManifestEntry}
             onCycleItemStatus={handleCycleItemStatus}
             onUpdateStatus={handleUpdateStatus}
             onUpdateSpec={handleUpdateProjectSpec}
@@ -508,6 +567,7 @@ const App: React.FC = () => {
             activeProject={resolvedActiveProject}
             onSaveToProject={handleSaveToProject}
             onBatchSaveToProject={handleBatchSaveToProject}
+            onAddManifestEntry={handleAddManifestEntry}
             onOpenInDrafting={handleOpenLayoutInDrafting}
           />
         )}
@@ -519,9 +579,10 @@ const App: React.FC = () => {
             onImportProjects={(importedProjects, importedSettings) => {
               setProjects(importedProjects);
               if (importedSettings) setSettings({ ...DEFAULT_SETTINGS, ...importedSettings });
-              const activePhotoIds = importedProjects.flatMap(p =>
-                p.items.map(i => i.photoId).filter(Boolean) as string[]
-              );
+              const activePhotoIds = importedProjects.flatMap(p => [
+                ...p.items.map(i => i.photoId).filter(Boolean) as string[],
+                ...(p.manifest || []).map(m => m.photoId).filter(Boolean) as string[],
+              ]);
               void pruneOrphanPhotos(activePhotoIds);
             }}
           />

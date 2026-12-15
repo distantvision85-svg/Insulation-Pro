@@ -47,12 +47,12 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
   const activeProject = activeProjects.find(p => p.id === activeProjectId) || activeProjects[0];
 
   const navItems = [
-    { id: Tab.HOME, label: 'Field Station', icon: <Home className="w-5 h-5" />, enabled: true },
-    { id: Tab.PROJECTS, label: 'Job Dashboard', icon: ICONS.PROJECTS, enabled: true },
-    { id: Tab.INSULATION, label: 'Take-off Lab', icon: ICONS.INSULATION, enabled: true },
-    { id: Tab.LAYOUT, label: 'Fitting Drafting', icon: ICONS.LAYOUT, enabled: features?.layoutLab !== false },
-    { id: Tab.ADVANCED, label: 'Thermal AI Advisor', icon: ICONS.ADVANCED, enabled: features?.thermalAi !== false },
-    { id: Tab.SETTINGS, label: 'Station Config', icon: ICONS.SETTINGS, enabled: true },
+    { id: Tab.HOME, label: 'Home', icon: <Home className="w-5 h-5" />, enabled: true },
+    { id: Tab.PROJECTS, label: 'Projects', icon: ICONS.PROJECTS, enabled: true },
+    { id: Tab.INSULATION, label: 'Take-Off', icon: ICONS.INSULATION, enabled: true },
+    { id: Tab.LAYOUT, label: 'Layouts', icon: ICONS.LAYOUT, enabled: features?.layoutLab !== false },
+    { id: Tab.ADVANCED, label: 'Tools', icon: ICONS.ADVANCED, enabled: features?.thermalAi !== false },
+    { id: Tab.SETTINGS, label: 'Settings', icon: ICONS.SETTINGS, enabled: true },
   ].filter(item => item.enabled);
 
   const handleNav = (tab: Tab) => {
@@ -80,7 +80,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
               </h2>
               <div className="flex items-center gap-2">
                 <HardHat className="w-3 h-3 text-slate-500" />
-                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Field Certified v3.3</p>
+                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Heat &amp; Frost v3.4</p>
               </div>
             </div>
             <button onClick={() => setIsMenuOpen(false)} className="p-2 bg-white/5 rounded-xl text-slate-400">
@@ -224,7 +224,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
             {!isHome && (
               <div className="min-w-0">
                 <h1 className="text-base sm:text-lg font-black tracking-tight uppercase leading-none truncate">{title}</h1>
-                <p className="text-[8px] text-orange-400 font-bold uppercase tracking-[0.2em] mt-1">Industrial Field Unit</p>
+                <p className="text-[8px] text-orange-400 font-bold uppercase tracking-[0.2em] mt-1">Heat &amp; Frost Trade Utility</p>
               </div>
             )}
           </div>
