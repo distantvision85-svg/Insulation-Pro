@@ -222,3 +222,15 @@ export async function analyzeSitePhoto(base64Image: string, mimeType = "image/jp
     mimeType,
   });
 }
+
+export async function scanDataPlatePhoto(base64Image: string) {
+  return callAiProxy({
+    model: "gemini-2.5-flash",
+    systemInstruction:
+      'Return ONLY valid JSON with keys: {"tag": string, "manufacturer": string, "model": string, "nominal": string, "pressureClass": 150|300|600, "componentType": "gate"|"globe"|"ball"|"check"|"butterfly"|"flange-pair"|"grooved-coupling", "bodyMaterial": string, "ratingText": string, "confidence": "high"|"medium"|"low", "rawText": string}. No markdown fences.',
+    prompt:
+      "Read this industrial piping valve, flange, or fitting data plate / nameplate photo. Extract the equipment tag number (if visible), manufacturer, model/figure number, nominal pipe size in inches (e.g. '6', '4', '2-1/2', converting DN150->'6', DN100->'4'), ASME pressure class (150, 300, or 600), component type (gate, globe, ball, check, butterfly, flange-pair, or grooved-coupling), body material (e.g. WCB, CF8M, 316SS), pressure/temperature rating text, and raw transcribed text.",
+    imageBase64: base64Image,
+    mimeType: "image/jpeg",
+  });
+}

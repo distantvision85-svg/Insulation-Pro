@@ -35,7 +35,7 @@ export enum ProjectSubTab {
 
 export type PipeSchedule = '40' | '80' | '160' | 'STD' | 'XS';
 
-export type LayoutType = 'cone' | 'tee' | 'reducer' | 'offset' | 'square-to-round' | 'bullhead-tee' | 'gored-elbow' | 'endcap-1pc' | 'endcap-2pc';
+export type LayoutType = 'cone' | 'tee' | 'reducer' | 'offset' | 'square-to-round' | 'bullhead-tee' | 'gored-elbow' | 'endcap-1pc' | 'endcap-2pc' | 'valve-box';
 
 export interface GlobalPipeSpecs {
   nominal: string;
@@ -105,6 +105,8 @@ export interface InsulationData {
   pipeOD: number;
   nominalSize: string;
   pipeMaterial: string;
+  wastePercent?: number;
+  useAstmStepped?: boolean;
 }
 
 export interface SavedItem {
@@ -214,4 +216,7 @@ export interface LayoutParams {
   schedule?: PipeSchedule;
   mainNominal?: string;
   branchNominal?: string;
+  pressureClass?: 150 | 300 | 600;
+  componentType?: string;
+  boltPullClearance?: number;
 }

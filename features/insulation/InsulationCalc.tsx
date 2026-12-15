@@ -11,6 +11,7 @@ import {
 import SubTabNav from '../../components/SubTabNav';
 import { PIPE_SYSTEMS, INSULATION_TYPES, JACKET_TYPES, PIPE_SIZES } from '../../constants';
 import { getTakeOffSizing } from '../../utils/fittingSizing';
+import { resolveInsulationOuterOD, FITTING_EQUIV_FT, computeHardwareTally } from '../../utils/pipingCatalog';
 import { buildAutoTakeOffName } from '../../utils/projectBom';
 import { formatResultValue } from '../../utils/units';
 import { useWakeLock } from '../../hooks/useWakeLock';
@@ -46,6 +47,7 @@ type DrawingView = 'section' | 'isometric' | 'pattern';
 const THICKNESS_OPTIONS = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0];
 const OVERLAP_OPTIONS = [1, 1.5, 2, 3];
 const ROLL_WIDTHS = [36, 48];
+const WASTE_OPTIONS = [0, 5, 10, 15];
 
 const COMMON_FITTINGS = [
   { id: '90lr', label: '90° LR Elbow' },
@@ -53,6 +55,7 @@ const COMMON_FITTINGS = [
   { id: '45elbow', label: '45° Elbow' },
   { id: 'tee', label: 'Standard Tee' },
   { id: 'valve', label: 'Globe/Gate Valve' },
+  { id: 'flange', label: 'Flange Pair' },
   { id: 'bevel', label: 'Bevel' },
   { id: 'endcap', label: 'End Cap' },
   { id: 'endcap2pc', label: '2-Pc End Cap' },
@@ -80,6 +83,8 @@ function buildInitialData(settings: AppSettings, project?: Project | null): Loca
     elbowRadius: draft?.elbowRadius ?? 'LR',
     customRadius: draft?.customRadius ?? 12,
     fittings: { ...emptyFittings(), ...(draft?.fittings || {}) },
+    wastePercent: draft?.wastePercent ?? 10,
+    useAstmStepped: draft?.useAstmStepped ?? true,
   };
 }
 
@@ -228,32 +233,59 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
     [fullData.fittings]
   );
 
+  const odInfo = useMemo(
+    () => resolveInsulationOuterOD(
+      fullData.nominalSize,
+      fullData.pipeOD,
+      fullData.thickness,
+      fullData.layerCount,
+      fullData.insulationType,
+      fullData.useAstmStepped !== false
+    ),
+    [fullData.nominalSize, fullData.pipeOD, fullData.thickness, fullData.layerCount, fullData.insulationType, fullData.useAstmStepped]
+  );
+
+  const fittingEquivFt = useMemo(() => {
+    let eq = 0;
+    for (const [id, qty] of Object.entries(fullData.fittings || {})) {
+      eq += (Number(qty) || 0) * (FITTING_EQUIV_FT[id] ?? 1.0);
+    }
+    return eq;
+  }, [fullData.fittings]);
+
   const results = useMemo<CalculationResult[]>(() => {
     const gauge = settings.jacketGauge ?? 0.016;
-    const jacketOD = fullData.pipeOD + (fullData.thickness * 2 * fullData.layerCount);
+    const jacketOD = odInfo.outerOD;
     const circumference = Math.PI * jacketOD;
     // Include sheet-metal bend/thickness stretchout allowance (approx 6x gauge)
     const cutLength = circumference + fullData.overlap + (gauge * 6);
-    const netSurfaceArea = (circumference * fullData.length) / 12;
+    const wasteMult = 1 + ((fullData.wastePercent ?? 10) / 100);
+    const effectiveRunFt = (fullData.length + fittingEquivFt) * wasteMult;
+    const netSurfaceArea = (circumference * effectiveRunFt) / 12;
 
     const endLap = fullData.lapLength ?? settings.defaultLap ?? 1.5;
     const effectiveWidth = Math.max(0.5, (fullData.rollWidth - endLap) / 12);
-    const piecesNeeded = fullData.length > 0 ? Math.ceil(fullData.length / effectiveWidth) : 0;
+    const piecesNeeded = effectiveRunFt > 0 ? Math.ceil(effectiveRunFt / effectiveWidth) : 0;
     const rollLinearFeet = (piecesNeeded * cutLength) / 12;
     const rolls100Ft = rollLinearFeet / 100;
+    const hw = computeHardwareTally(effectiveRunFt, jacketOD, piecesNeeded, 12);
 
     return [
-      { label: 'Jacket OD', value: jacketOD.toFixed(settings.precision), unit: 'in' },
+      { label: odInfo.isAstmStepped ? 'Jacket OD (ASTM C585)' : 'Jacket OD', value: jacketOD.toFixed(settings.precision), unit: 'in' },
       { label: 'Jacket Size', value: sizing.jacketSize, unit: sizing.jacketStandard },
       { label: 'Circumference', value: circumference.toFixed(settings.precision), unit: 'in' },
       { label: 'Fabrication Cut', value: cutLength.toFixed(settings.precision), unit: 'in' },
+      { label: 'Fitting Equiv. Run', value: fittingEquivFt.toFixed(1), unit: 'equiv ft' },
       { label: 'Net Surface Area', value: netSurfaceArea.toFixed(2), unit: 'sq ft' },
       { label: '3-ft Sheets Req.', value: piecesNeeded, unit: 'sheets' },
       { label: 'Roll Lin. Ft', value: rollLinearFeet.toFixed(1), unit: 'lin ft' },
-      { label: '36"×100\' Rolls', value: rolls100Ft.toFixed(2), unit: 'rolls' },
+      { label: `${fullData.rollWidth}"×100' Rolls`, value: rolls100Ft.toFixed(2), unit: 'rolls' },
+      { label: 'Banding Stock', value: hw.bandLinearFt.toFixed(1), unit: 'lin ft' },
+      { label: 'Wing Seals', value: hw.wingSeals, unit: 'pcs' },
+      { label: 'Sheet Metal Screws', value: hw.screwsCount, unit: 'pcs' },
       { label: 'Counted Fittings', value: totalFittings, unit: 'pcs' }
     ];
-  }, [fullData, settings.precision, settings.jacketGauge, settings.defaultLap, totalFittings, sizing]);
+  }, [fullData, odInfo, fittingEquivFt, settings.precision, settings.jacketGauge, settings.defaultLap, totalFittings, sizing]);
 
   const targetProjectId = activeProject?.id || selectedProjectId;
   const targetProjectName = activeProject?.name || projects.find(p => p.id === targetProjectId)?.name || 'Active Job';
@@ -406,10 +438,17 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                   <SelectField label="Thickness (in)" value={data.thickness} options={THICKNESS_OPTIONS} onChange={(v: string) => setData({ ...data, thickness: parseFloat(v) })} />
                   <SelectField label="Roll Width" value={data.rollWidth} options={ROLL_WIDTHS} displayMap={{ "36": "36\" (Standard)", "48": "48\" (Wide)" }} onChange={(v: string) => setData({ ...data, rollWidth: parseInt(v, 10) as 36 | 48 })} />
                 </div>
+                <SelectField label="Insulation Material" value={data.insulationType} options={INSULATION_TYPES} onChange={(v: string) => setData({ ...data, insulationType: v })} />
+                {odInfo.isAstmStepped && (
+                  <p className="text-[10px] font-black text-emerald-600 uppercase tracking-wider px-1">
+                    ✓ {odInfo.note} ({odInfo.outerOD.toFixed(2)}" OD)
+                  </p>
+                )}
                 <SelectField label="Jacket Material" value={data.jacketType} options={JACKET_TYPES} onChange={(v: string) => setData({ ...data, jacketType: v })} />
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-3 gap-3">
                   <SelectField label="Lap (in)" value={data.overlap} options={OVERLAP_OPTIONS} onChange={(v: string) => setData({ ...data, overlap: parseFloat(v), lapLength: parseFloat(v) })} />
-                  <SelectField label="Insulation Layers" value={data.layerCount} options={[1, 2]} displayMap={{ "1": "1 Layer", "2": "2 Layers" }} onChange={(v: string) => setData({ ...data, layerCount: parseInt(v, 10) })} />
+                  <SelectField label="Layers" value={data.layerCount} options={[1, 2]} displayMap={{ "1": "1 Layer", "2": "2 Layers" }} onChange={(v: string) => setData({ ...data, layerCount: parseInt(v, 10) })} />
+                  <SelectField label="Waste %" value={data.wastePercent ?? 10} options={WASTE_OPTIONS} displayMap={{ "0": "0%", "5": "5%", "10": "10%", "15": "15%" }} onChange={(v: string) => setData({ ...data, wastePercent: parseInt(v, 10) })} />
                 </div>
               </div>
             </section>

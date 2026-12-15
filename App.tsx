@@ -414,7 +414,13 @@ const App: React.FC = () => {
           />
         )}
         {activeTab === Tab.ADVANCED && (
-          <AdvancedTools pipeSpecs={globalPipeSpecs} settings={settings} />
+          <AdvancedTools
+            pipeSpecs={globalPipeSpecs}
+            settings={settings}
+            activeProject={resolvedActiveProject}
+            onSaveToProject={handleSaveToProject}
+            onOpenInDrafting={handleOpenLayoutInDrafting}
+          />
         )}
         {activeTab === Tab.SETTINGS && (
           <SettingsView

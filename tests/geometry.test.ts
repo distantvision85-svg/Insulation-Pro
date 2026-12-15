@@ -15,6 +15,14 @@ import { ReducerModule } from '../features/layout/modules/reducerModule';
 import { BullheadTeeModule } from '../features/layout/modules/bullheadTeeModule';
 import { UnifiedTeeModule } from '../features/layout/modules/unifiedTeeModule';
 import { EndCap1PcModule, EndCap2PcModule } from '../features/layout/modules/endCapModule';
+import { ValveBoxModule } from '../features/layout/modules/valveBoxModule';
+import {
+  resolveInsulationOuterOD,
+  matchCatalogFromDataPlate,
+  computeHardwareTally,
+  normalizeNominalFromPlate,
+} from '../utils/pipingCatalog';
+import { calculateOfflineThermal } from '../utils/thermalCalc';
 import { LayoutParams, LayoutType, Project } from '../types';
 
 const makeParams = (type: LayoutType, overrides: Partial<LayoutParams> = {}): LayoutParams => ({
@@ -45,7 +53,7 @@ test('formatInchesFraction formats 1/16 and 1/32 tape-measure values cleanly', (
   assert.deepEqual(formatLength(4.5, 'metric', 1, 'fraction16'), { value: '114.3', unit: 'mm' });
 });
 
-test('all 9 layout modules calculate valid finite results and ordinates', () => {
+test('all 10 layout modules calculate valid finite results and ordinates', () => {
   const modules = [
     ElbowModule,
     ConeModule,
@@ -56,6 +64,7 @@ test('all 9 layout modules calculate valid finite results and ordinates', () => 
     UnifiedTeeModule,
     EndCap1PcModule,
     EndCap2PcModule,
+    ValveBoxModule,
   ];
 
   for (const mod of modules) {
@@ -303,4 +312,85 @@ test('computeProjectBom rolls up jackets and fittings by Size # and exports supp
 
   const auto = buildAutoTakeOffName({ nominalSize: '6', thickness: 1.5, layerCount: 1, length: 45 } as any, 4);
   assert.equal(auto, '6" × 1.5" • 45 ft • 4 fit');
+});
+
+test('resolveInsulationOuterOD applies ASTM C585 Table 3 stepped ODs for rigid insulation', () => {
+  // 2" pipe (2.375" OD) @ 1.5" fiberglass -> ASTM C585 Table 3 stepped OD is 5.56" (vs nominal 5.375")
+  const rigid = resolveInsulationOuterOD('2', 2.375, 1.5, 1, 'Fiberglass', true);
+  assert.equal(rigid.isAstmStepped, true);
+  assert.equal(rigid.outerOD, 5.56);
+
+  // Flexible elastomeric uses nominal math (2.375 + 2*1.5 = 5.375)
+  const flex = resolveInsulationOuterOD('2', 2.375, 1.5, 1, 'Elastomeric Foam', true);
+  assert.equal(flex.isAstmStepped, false);
+  assert.ok(Math.abs(flex.outerOD - 5.375) < 1e-6);
+});
+
+test('matchCatalogFromDataPlate normalizes metric DN150 and links ASME B16.5/B16.10 dimensions', () => {
+  assert.equal(normalizeNominalFromPlate('DN150'), '6');
+  assert.equal(normalizeNominalFromPlate('4"'), '4');
+
+  const spec = matchCatalogFromDataPlate(
+    {
+      tag: 'V-301',
+      nominal: 'DN150',
+      pressureClass: 300,
+      componentType: 'gate',
+    },
+    1.5
+  );
+  // 6" Class 300 ASME B16.5 flange OD = 12.50", ASME B16.10 Gate F-to-F = 15.88"
+  assert.equal(spec.flangeOD, 12.5);
+  assert.ok(Math.abs(spec.faceToFace - 18.76) < 1e-6, '15.88 F-to-F + 2×1.44 mating flanges = 18.76');
+  assert.ok(spec.boxOD > spec.flangeOD, 'Box OD must clear flange OD plus insulation');
+  assert.ok(spec.boxLength > spec.faceToFace, 'Box length must clear F-to-F plus bolt pull');
+
+  const boxParams = makeParams('valve-box', {
+    mainNominal: '6',
+    pressureClass: 300,
+    componentType: 'gate',
+    insulationThickness: 1.5,
+  });
+  const out = ValveBoxModule.calculate(boxParams);
+  assert.ok(out.results.some(r => r.label === 'Wrapper Stretchout'));
+  const dxf = buildDxfContent(boxParams, out.results, out.ordinates);
+  assert.ok(dxf.includes('\nARC\n'), 'Valve Box DXF should emit 2-PC end-disc ARC entities');
+});
+
+test('calculateOfflineThermal computes ASTM C680 burn protection and cold condensation dew point', () => {
+  const hot = calculateOfflineThermal({
+    pipeOD: 6.625,
+    thickness: 1.5,
+    insulationType: 'Calcium Silicate',
+    processTempF: 500,
+    ambientTempF: 75,
+    relativeHumidity: 60,
+    windSpeedMph: 0,
+    jacketEmittance: 0.1,
+  });
+  assert.equal(hot.isHotService, true);
+  assert.ok(hot.heatFluxBtuHrFt > 0 && Number.isFinite(hot.heatFluxBtuHrFt));
+  assert.ok(hot.surfaceTempF > 75 && hot.surfaceTempF < 500);
+
+  const cold = calculateOfflineThermal({
+    pipeOD: 4.5,
+    thickness: 0.5,
+    insulationType: 'Elastomeric Foam',
+    processTempF: 35,
+    ambientTempF: 85,
+    relativeHumidity: 85,
+    windSpeedMph: 0,
+    jacketEmittance: 0.1,
+  });
+  assert.equal(cold.isHotService, false);
+  assert.ok(cold.dewPointF > 75, '85F @ 85% RH dew point must exceed 75F');
+  assert.ok(cold.recommendedMinThickness >= 0.5);
+});
+
+test('computeHardwareTally computes banding feet, wing seals, and screws', () => {
+  const hw = computeHardwareTally(100, 9.625, 34, 12);
+  assert.ok(hw.bandCount > 0);
+  assert.ok(hw.bandLinearFt > 0);
+  assert.equal(hw.wingSeals, hw.bandCount);
+  assert.ok(hw.screwsCount > 0);
 });

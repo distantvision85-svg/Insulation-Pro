@@ -1,4 +1,4 @@
-export type FittingId = '90lr' | '90sr' | '45elbow' | 'tee' | 'valve' | 'bevel' | 'endcap' | 'endcap2pc';
+export type FittingId = '90lr' | '90sr' | '45elbow' | 'tee' | 'valve' | 'flange' | 'bevel' | 'endcap' | 'endcap2pc';
 
 export interface FittingSizeEntry {
   id: FittingId;
@@ -182,6 +182,7 @@ export function getTakeOffSizing(
         { id: '45elbow', label: '45° Elbow',        sizeNumber: formatSizeBadge(zGenRaw),  standard: 'Zeston 45°' },
         { id: 'tee',     label: 'Standard Tee',     sizeNumber: formatSizeBadge(zGenRaw),  standard: 'Zeston Tee' },
         { id: 'valve',   label: 'Globe/Gate Valve', sizeNumber: formatSizeBadge(zGenRaw),  standard: 'Zeston Valve' },
+        { id: 'flange',  label: 'Flange Pair',      sizeNumber: formatSizeBadge(zGenRaw),  standard: 'Zeston / Box' },
         { id: 'bevel',   label: 'Bevel',            sizeNumber: sjRaw ? `#${sjRaw}` : 'Field Fab', standard: 'SafetyJacs' },
         { id: 'endcap',    label: 'End Cap',          sizeNumber: sjRaw ? `#${sjRaw}` : 'Field Fab', standard: 'SafetyJacs Cap' },
         { id: 'endcap2pc', label: '2-Pc End Cap',     sizeNumber: sjRaw ? `#${sjRaw}` : 'Field Fab', standard: 'SafetyJacs 2-Pc Split' },
@@ -203,6 +204,7 @@ export function getTakeOffSizing(
       { id: '45elbow', label: '45° Elbow',        sizeNumber: formatSizeBadge(ell45),   standard: 'Ell-Jacs 45° LR' },
       { id: 'tee',     label: 'Standard Tee',     sizeNumber: sjRaw ? `#${sjRaw}` : 'Field Fab', standard: 'SafetyJacs Tee' },
       { id: 'valve',   label: 'Globe/Gate Valve', sizeNumber: zGenRaw ? `#${zGenRaw} (PVC) / Fab` : 'Field Fab', standard: 'Valve Box / Zeston' },
+      { id: 'flange',  label: 'Flange Pair',      sizeNumber: 'ASME Box', standard: 'ASME B16.5 Box' },
       { id: 'bevel',   label: 'Bevel',            sizeNumber: sjRaw ? `#${sjRaw}` : 'Field Fab', standard: 'SafetyJacs Bevel' },
       { id: 'endcap',    label: 'End Cap',          sizeNumber: sjRaw ? `#${sjRaw}` : 'Field Fab', standard: 'SafetyJacs Cap' },
       { id: 'endcap2pc', label: '2-Pc End Cap',     sizeNumber: sjRaw ? `#${sjRaw}` : 'Field Fab', standard: 'SafetyJacs 2-Pc Split' },

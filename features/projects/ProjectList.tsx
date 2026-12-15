@@ -731,6 +731,33 @@ const ProjectList: React.FC<ProjectListProps> = ({
                 </div>
               )}
 
+              {/* Hardware & Fasteners Rollup */}
+              {(bomSummary.totalBandFt > 0 || bomSummary.totalWingSeals > 0 || bomSummary.totalScrews > 0) && (
+                <div className="bg-white rounded-[30px] border border-slate-200 p-5 shadow-sm space-y-3">
+                  <div className="flex items-center justify-between px-1">
+                    <div className="flex items-center gap-2">
+                      <Sliders className="w-4 h-4 text-emerald-600" />
+                      <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-800">Hardware &amp; Fasteners Tally</h4>
+                    </div>
+                    <span className="text-[9px] font-black text-emerald-600 uppercase">ASTM Banding</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div className="bg-slate-50 rounded-2xl p-3 text-center border border-slate-100">
+                      <span className="text-[8px] font-black text-slate-400 uppercase block">1/2" Banding</span>
+                      <span className="text-sm font-black text-slate-900 tabular-nums">{bomSummary.totalBandFt.toFixed(0)} <small className="text-[9px] text-slate-400">FT</small></span>
+                    </div>
+                    <div className="bg-slate-50 rounded-2xl p-3 text-center border border-slate-100">
+                      <span className="text-[8px] font-black text-slate-400 uppercase block">Wing Seals</span>
+                      <span className="text-sm font-black text-slate-900 tabular-nums">{bomSummary.totalWingSeals} <small className="text-[9px] text-slate-400">PCS</small></span>
+                    </div>
+                    <div className="bg-slate-50 rounded-2xl p-3 text-center border border-slate-100">
+                      <span className="text-[8px] font-black text-slate-400 uppercase block">SS Screws</span>
+                      <span className="text-sm font-black text-slate-900 tabular-nums">{bomSummary.totalScrews} <small className="text-[9px] text-slate-400">PCS</small></span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Consolidated Fitting Order Sheet by Size # */}
               {bomSummary.fittingLines.length > 0 && (
                 <div className="bg-white rounded-[30px] border border-slate-200 p-5 shadow-sm space-y-3">

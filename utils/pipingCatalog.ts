@@ -1,0 +1,453 @@
+import { PIPE_SIZES } from '../constants';
+
+export type PressureClass = 150 | 300 | 600;
+export type CatalogComponentType =
+  | 'gate'
+  | 'globe'
+  | 'ball'
+  | 'check'
+  | 'butterfly'
+  | 'flange-pair'
+  | 'grooved-coupling';
+
+export interface FlangeSpec {
+  od: number;         // Flange outside diameter (in)
+  thickness: number;  // Flange thickness incl. RF (in)
+  boltCircle: number; // Bolt circle diameter (in)
+  boltCount: number;
+  boltDia: number;
+  studLen: number;    // Standard RF stud bolt length (in)
+}
+
+export interface ValveFaceToFace {
+  gate?: number;
+  globe?: number;
+  ball?: number;
+  check?: number;
+  butterfly?: number;
+}
+
+export interface GroovedSpec {
+  od: number;     // Outer housing diameter across bolts (in)
+  width: number;  // Axial housing width (in)
+}
+
+export interface DataPlateRecord {
+  tag?: string;
+  manufacturer?: string;
+  model?: string;
+  nominal: string;
+  pressureClass: PressureClass;
+  componentType: CatalogComponentType;
+  bodyMaterial?: string;
+  ratingText?: string;
+  confidence?: 'high' | 'medium' | 'low';
+  rawText?: string;
+}
+
+export interface ValveBoxDimensions {
+  nominal: string;
+  pipeOD: number;
+  pressureClass: PressureClass;
+  componentType: CatalogComponentType;
+  componentLabel: string;
+  standardRef: string;
+  flangeOD: number;
+  faceToFace: number;
+  boltPullClearance: number;
+  insulationThickness: number;
+  boxOD: number;              // Finished insulated box OD
+  boxLength: number;          // Axial box length incl. bolt-pull clearance
+  wrapperStretchout: number;  // Flat sheet circumference + lap
+  pipeJacketOD: number;       // Cutout diameter on 2-PC split end discs
+  endDiscCutOD: number;       // Outer cut diameter for 2-PC split end discs (with flange)
+  blanketAreaSqFt: number;    // Removable blanket / pad area
+}
+
+export const COMPONENT_LABELS: Record<CatalogComponentType, string> = {
+  'gate': 'Gate Valve (Flanged)',
+  'globe': 'Globe Valve (Flanged)',
+  'ball': 'Ball Valve (Flanged)',
+  'check': 'Swing Check Valve',
+  'butterfly': 'Butterfly Valve (Wafer/Lug)',
+  'flange-pair': 'ASME Flange Pair',
+  'grooved-coupling': 'Grooved Coupling (Victaulic)',
+};
+
+// ASME B16.5 Raised-Face Flange Dimensions (inches)
+export const ASME_B16_5_FLANGES: Record<PressureClass, Record<string, FlangeSpec>> = {
+  150: {
+    '1/2':   { od: 3.50,  thickness: 0.44, boltCircle: 2.38,  boltCount: 4,  boltDia: 0.500, studLen: 2.25 },
+    '3/4':   { od: 3.88,  thickness: 0.50, boltCircle: 2.75,  boltCount: 4,  boltDia: 0.500, studLen: 2.50 },
+    '1':     { od: 4.25,  thickness: 0.56, boltCircle: 3.12,  boltCount: 4,  boltDia: 0.500, studLen: 2.50 },
+    '1-1/4': { od: 4.62,  thickness: 0.62, boltCircle: 3.50,  boltCount: 4,  boltDia: 0.500, studLen: 2.75 },
+    '1-1/2': { od: 5.00,  thickness: 0.69, boltCircle: 3.88,  boltCount: 4,  boltDia: 0.500, studLen: 2.75 },
+    '2':     { od: 6.00,  thickness: 0.75, boltCircle: 4.75,  boltCount: 4,  boltDia: 0.625, studLen: 3.25 },
+    '2-1/2': { od: 7.00,  thickness: 0.88, boltCircle: 5.50,  boltCount: 4,  boltDia: 0.625, studLen: 3.50 },
+    '3':     { od: 7.50,  thickness: 0.94, boltCircle: 6.00,  boltCount: 4,  boltDia: 0.625, studLen: 3.50 },
+    '3-1/2': { od: 8.50,  thickness: 0.94, boltCircle: 7.00,  boltCount: 8,  boltDia: 0.625, studLen: 3.50 },
+    '4':     { od: 9.00,  thickness: 0.94, boltCircle: 7.50,  boltCount: 8,  boltDia: 0.625, studLen: 3.50 },
+    '5':     { od: 10.00, thickness: 0.94, boltCircle: 8.50,  boltCount: 8,  boltDia: 0.750, studLen: 3.75 },
+    '6':     { od: 11.00, thickness: 1.00, boltCircle: 9.50,  boltCount: 8,  boltDia: 0.750, studLen: 4.00 },
+    '8':     { od: 13.50, thickness: 1.12, boltCircle: 11.75, boltCount: 8,  boltDia: 0.750, studLen: 4.25 },
+    '10':    { od: 16.00, thickness: 1.19, boltCircle: 14.25, boltCount: 12, boltDia: 0.875, studLen: 4.50 },
+    '12':    { od: 19.00, thickness: 1.25, boltCircle: 17.00, boltCount: 12, boltDia: 0.875, studLen: 4.75 },
+    '14':    { od: 21.00, thickness: 1.38, boltCircle: 18.75, boltCount: 12, boltDia: 1.000, studLen: 5.25 },
+    '16':    { od: 23.50, thickness: 1.44, boltCircle: 21.25, boltCount: 16, boltDia: 1.000, studLen: 5.25 },
+    '18':    { od: 25.00, thickness: 1.56, boltCircle: 22.75, boltCount: 16, boltDia: 1.125, studLen: 5.75 },
+    '20':    { od: 27.50, thickness: 1.69, boltCircle: 25.00, boltCount: 20, boltDia: 1.125, studLen: 6.25 },
+    '24':    { od: 32.00, thickness: 1.88, boltCircle: 29.50, boltCount: 20, boltDia: 1.250, studLen: 6.75 },
+  },
+  300: {
+    '1/2':   { od: 3.75,  thickness: 0.56, boltCircle: 2.62,  boltCount: 4,  boltDia: 0.500, studLen: 2.50 },
+    '3/4':   { od: 4.62,  thickness: 0.62, boltCircle: 3.25,  boltCount: 4,  boltDia: 0.625, studLen: 3.00 },
+    '1':     { od: 4.88,  thickness: 0.69, boltCircle: 3.50,  boltCount: 4,  boltDia: 0.625, studLen: 3.00 },
+    '1-1/4': { od: 5.25,  thickness: 0.75, boltCircle: 3.88,  boltCount: 4,  boltDia: 0.625, studLen: 3.25 },
+    '1-1/2': { od: 6.12,  thickness: 0.81, boltCircle: 4.50,  boltCount: 4,  boltDia: 0.750, studLen: 3.50 },
+    '2':     { od: 6.50,  thickness: 0.88, boltCircle: 5.00,  boltCount: 8,  boltDia: 0.625, studLen: 3.50 },
+    '2-1/2': { od: 7.50,  thickness: 1.00, boltCircle: 5.88,  boltCount: 8,  boltDia: 0.750, studLen: 4.00 },
+    '3':     { od: 8.25,  thickness: 1.12, boltCircle: 6.62,  boltCount: 8,  boltDia: 0.750, studLen: 4.25 },
+    '3-1/2': { od: 9.00,  thickness: 1.19, boltCircle: 7.25,  boltCount: 8,  boltDia: 0.750, studLen: 4.25 },
+    '4':     { od: 10.00, thickness: 1.25, boltCircle: 7.88,  boltCount: 8,  boltDia: 0.750, studLen: 4.50 },
+    '5':     { od: 11.00, thickness: 1.38, boltCircle: 9.25,  boltCount: 8,  boltDia: 0.750, studLen: 4.75 },
+    '6':     { od: 12.50, thickness: 1.44, boltCircle: 10.62, boltCount: 12, boltDia: 0.750, studLen: 4.75 },
+    '8':     { od: 15.00, thickness: 1.62, boltCircle: 13.00, boltCount: 12, boltDia: 0.875, studLen: 5.50 },
+    '10':    { od: 17.50, thickness: 1.88, boltCircle: 15.25, boltCount: 16, boltDia: 1.000, studLen: 6.25 },
+    '12':    { od: 20.50, thickness: 2.00, boltCircle: 17.75, boltCount: 16, boltDia: 1.125, studLen: 6.75 },
+    '14':    { od: 23.00, thickness: 2.12, boltCircle: 20.25, boltCount: 20, boltDia: 1.125, studLen: 7.00 },
+    '16':    { od: 25.50, thickness: 2.25, boltCircle: 22.50, boltCount: 20, boltDia: 1.250, studLen: 7.50 },
+    '18':    { od: 28.00, thickness: 2.38, boltCircle: 24.75, boltCount: 24, boltDia: 1.250, studLen: 7.75 },
+    '20':    { od: 30.50, thickness: 2.50, boltCircle: 27.00, boltCount: 24, boltDia: 1.250, studLen: 8.00 },
+    '24':    { od: 36.00, thickness: 2.75, boltCircle: 32.00, boltCount: 24, boltDia: 1.500, studLen: 9.00 },
+  },
+  600: {
+    '1/2':   { od: 3.75,  thickness: 0.56, boltCircle: 2.62,  boltCount: 4,  boltDia: 0.500, studLen: 3.00 },
+    '3/4':   { od: 4.62,  thickness: 0.62, boltCircle: 3.25,  boltCount: 4,  boltDia: 0.625, studLen: 3.50 },
+    '1':     { od: 4.88,  thickness: 0.69, boltCircle: 3.50,  boltCount: 4,  boltDia: 0.625, studLen: 3.50 },
+    '1-1/4': { od: 5.25,  thickness: 0.81, boltCircle: 3.88,  boltCount: 4,  boltDia: 0.625, studLen: 3.75 },
+    '1-1/2': { od: 6.12,  thickness: 0.88, boltCircle: 4.50,  boltCount: 4,  boltDia: 0.750, studLen: 4.25 },
+    '2':     { od: 6.50,  thickness: 1.00, boltCircle: 5.00,  boltCount: 8,  boltDia: 0.625, studLen: 4.25 },
+    '2-1/2': { od: 7.50,  thickness: 1.12, boltCircle: 5.88,  boltCount: 8,  boltDia: 0.750, studLen: 4.75 },
+    '3':     { od: 8.25,  thickness: 1.25, boltCircle: 6.62,  boltCount: 8,  boltDia: 0.750, studLen: 5.00 },
+    '3-1/2': { od: 9.00,  thickness: 1.38, boltCircle: 7.25,  boltCount: 8,  boltDia: 0.875, studLen: 5.50 },
+    '4':     { od: 10.75, thickness: 1.50, boltCircle: 8.50,  boltCount: 8,  boltDia: 0.875, studLen: 5.75 },
+    '5':     { od: 13.00, thickness: 1.75, boltCircle: 10.50, boltCount: 8,  boltDia: 1.000, studLen: 6.50 },
+    '6':     { od: 14.00, thickness: 1.88, boltCircle: 11.50, boltCount: 12, boltDia: 1.000, studLen: 6.75 },
+    '8':     { od: 16.50, thickness: 2.19, boltCircle: 13.75, boltCount: 12, boltDia: 1.125, studLen: 7.50 },
+    '10':    { od: 20.00, thickness: 2.50, boltCircle: 17.00, boltCount: 16, boltDia: 1.250, studLen: 8.50 },
+    '12':    { od: 22.00, thickness: 2.62, boltCircle: 19.25, boltCount: 20, boltDia: 1.250, studLen: 8.75 },
+    '14':    { od: 23.75, thickness: 2.75, boltCircle: 20.75, boltCount: 20, boltDia: 1.375, studLen: 9.25 },
+    '16':    { od: 27.00, thickness: 3.00, boltCircle: 23.75, boltCount: 20, boltDia: 1.500, studLen: 10.00 },
+    '18':    { od: 29.25, thickness: 3.25, boltCircle: 25.75, boltCount: 20, boltDia: 1.625, studLen: 10.75 },
+    '20':    { od: 32.00, thickness: 3.50, boltCircle: 28.50, boltCount: 24, boltDia: 1.625, studLen: 11.25 },
+    '24':    { od: 37.00, thickness: 4.00, boltCircle: 33.00, boltCount: 24, boltDia: 1.875, studLen: 13.00 },
+  },
+};
+
+// ASME B16.10 Raised-Face Flanged Valve Face-to-Face Dimensions (inches)
+export const ASME_B16_10_VALVES: Record<PressureClass, Record<string, ValveFaceToFace>> = {
+  150: {
+    '1/2':   { gate: 4.25,  globe: 4.25,  ball: 4.25,  check: 4.25,  butterfly: 1.31 },
+    '3/4':   { gate: 4.62,  globe: 4.62,  ball: 4.62,  check: 4.62,  butterfly: 1.31 },
+    '1':     { gate: 5.00,  globe: 5.00,  ball: 5.00,  check: 5.00,  butterfly: 1.31 },
+    '1-1/4': { gate: 5.50,  globe: 5.50,  ball: 5.50,  check: 5.50,  butterfly: 1.31 },
+    '1-1/2': { gate: 6.50,  globe: 6.50,  ball: 6.50,  check: 6.50,  butterfly: 1.31 },
+    '2':     { gate: 7.00,  globe: 8.00,  ball: 7.00,  check: 8.00,  butterfly: 1.69 },
+    '2-1/2': { gate: 7.50,  globe: 8.50,  ball: 7.50,  check: 8.50,  butterfly: 1.81 },
+    '3':     { gate: 8.00,  globe: 9.50,  ball: 8.00,  check: 9.50,  butterfly: 1.81 },
+    '4':     { gate: 9.00,  globe: 11.50, ball: 9.00,  check: 11.50, butterfly: 2.06 },
+    '5':     { gate: 10.00, globe: 14.00, ball: 10.00, check: 13.00, butterfly: 2.19 },
+    '6':     { gate: 10.50, globe: 16.00, ball: 15.50, check: 14.00, butterfly: 2.19 },
+    '8':     { gate: 11.50, globe: 19.50, ball: 18.00, check: 19.50, butterfly: 2.38 },
+    '10':    { gate: 13.00, globe: 24.50, ball: 21.00, check: 24.50, butterfly: 2.69 },
+    '12':    { gate: 14.00, globe: 27.50, ball: 24.00, check: 27.50, butterfly: 3.06 },
+    '14':    { gate: 15.00, globe: 31.00, ball: 27.00, check: 31.00, butterfly: 3.06 },
+    '16':    { gate: 16.00, globe: 36.00, ball: 30.00, check: 34.00, butterfly: 3.38 },
+    '18':    { gate: 17.00, globe: 38.50, ball: 34.00, check: 38.50, butterfly: 4.12 },
+    '20':    { gate: 18.00, globe: 38.50, ball: 36.00, check: 38.50, butterfly: 5.00 },
+    '24':    { gate: 20.00, globe: 51.00, ball: 42.00, check: 51.00, butterfly: 6.06 },
+  },
+  300: {
+    '1/2':   { gate: 5.50,  globe: 6.00,  ball: 5.50,  check: 6.00,  butterfly: 1.69 },
+    '3/4':   { gate: 6.00,  globe: 7.00,  ball: 6.00,  check: 7.00,  butterfly: 1.69 },
+    '1':     { gate: 6.50,  globe: 8.00,  ball: 6.50,  check: 8.00,  butterfly: 1.69 },
+    '1-1/4': { gate: 7.00,  globe: 8.50,  ball: 7.00,  check: 8.50,  butterfly: 1.69 },
+    '1-1/2': { gate: 7.50,  globe: 9.00,  ball: 7.50,  check: 9.00,  butterfly: 1.69 },
+    '2':     { gate: 8.50,  globe: 10.50, ball: 8.50,  check: 10.50, butterfly: 1.69 },
+    '2-1/2': { gate: 9.50,  globe: 11.50, ball: 9.50,  check: 11.50, butterfly: 1.81 },
+    '3':     { gate: 11.12, globe: 12.50, ball: 11.12, check: 12.50, butterfly: 1.88 },
+    '4':     { gate: 12.00, globe: 14.00, ball: 12.00, check: 14.00, butterfly: 2.12 },
+    '5':     { gate: 15.00, globe: 15.75, ball: 15.00, check: 15.75, butterfly: 2.25 },
+    '6':     { gate: 15.88, globe: 17.50, ball: 15.88, check: 17.50, butterfly: 2.31 },
+    '8':     { gate: 16.50, globe: 22.00, ball: 19.75, check: 21.00, butterfly: 2.88 },
+    '10':    { gate: 18.00, globe: 24.50, ball: 22.38, check: 24.50, butterfly: 3.25 },
+    '12':    { gate: 19.75, globe: 28.00, ball: 25.50, check: 28.00, butterfly: 3.62 },
+    '14':    { gate: 30.00, globe: 33.00, ball: 30.00, check: 33.00, butterfly: 4.62 },
+    '16':    { gate: 33.00, globe: 34.00, ball: 33.00, check: 34.00, butterfly: 5.25 },
+    '18':    { gate: 36.00, globe: 38.50, ball: 36.00, check: 38.50, butterfly: 5.88 },
+    '20':    { gate: 39.00, globe: 40.00, ball: 39.00, check: 40.00, butterfly: 6.25 },
+    '24':    { gate: 45.00, globe: 53.00, ball: 45.00, check: 53.00, butterfly: 7.12 },
+  },
+  600: {
+    '1/2':   { gate: 6.50,  globe: 6.50,  ball: 6.50,  check: 6.50,  butterfly: 2.12 },
+    '3/4':   { gate: 7.50,  globe: 7.50,  ball: 7.50,  check: 7.50,  butterfly: 2.12 },
+    '1':     { gate: 8.50,  globe: 8.50,  ball: 8.50,  check: 8.50,  butterfly: 2.12 },
+    '1-1/4': { gate: 9.00,  globe: 9.00,  ball: 9.00,  check: 9.00,  butterfly: 2.12 },
+    '1-1/2': { gate: 9.50,  globe: 9.50,  ball: 9.50,  check: 9.50,  butterfly: 2.12 },
+    '2':     { gate: 11.50, globe: 11.50, ball: 11.50, check: 11.50, butterfly: 2.12 },
+    '2-1/2': { gate: 13.00, globe: 13.00, ball: 13.00, check: 13.00, butterfly: 2.12 },
+    '3':     { gate: 14.00, globe: 14.00, ball: 14.00, check: 14.00, butterfly: 2.12 },
+    '4':     { gate: 17.00, globe: 17.00, ball: 17.00, check: 17.00, butterfly: 2.50 },
+    '5':     { gate: 20.00, globe: 20.00, ball: 20.00, check: 20.00, butterfly: 2.75 },
+    '6':     { gate: 22.00, globe: 22.00, ball: 22.00, check: 22.00, butterfly: 3.06 },
+    '8':     { gate: 26.00, globe: 26.00, ball: 26.00, check: 26.00, butterfly: 4.00 },
+    '10':    { gate: 31.00, globe: 31.00, ball: 31.00, check: 31.00, butterfly: 4.62 },
+    '12':    { gate: 33.00, globe: 33.00, ball: 33.00, check: 33.00, butterfly: 5.50 },
+    '14':    { gate: 35.00, globe: 35.00, ball: 35.00, check: 35.00, butterfly: 6.12 },
+    '16':    { gate: 39.00, globe: 39.00, ball: 39.00, check: 39.00, butterfly: 7.00 },
+    '18':    { gate: 43.00, globe: 43.00, ball: 43.00, check: 43.00, butterfly: 7.88 },
+    '20':    { gate: 47.00, globe: 47.00, ball: 47.00, check: 47.00, butterfly: 8.50 },
+    '24':    { gate: 55.00, globe: 55.00, ball: 55.00, check: 55.00, butterfly: 9.12 },
+  },
+};
+
+// Victaulic Style 07 / 77 / 107 Grooved Coupling Typical Envelope (inches)
+export const VICTAULIC_COUPLINGS: Record<string, GroovedSpec> = {
+  '1':     { od: 2.63, width: 1.88 },
+  '1-1/4': { od: 3.00, width: 1.88 },
+  '1-1/2': { od: 3.25, width: 1.88 },
+  '2':     { od: 3.75, width: 1.88 },
+  '2-1/2': { od: 4.38, width: 1.88 },
+  '3':     { od: 5.00, width: 1.88 },
+  '4':     { od: 6.25, width: 2.06 },
+  '5':     { od: 7.63, width: 2.06 },
+  '6':     { od: 8.63, width: 2.06 },
+  '8':     { od: 10.88, width: 2.44 },
+  '10':    { od: 13.13, width: 2.56 },
+  '12':    { od: 15.25, width: 2.56 },
+};
+
+// ASTM C585 Table 3 Actual Stepped Outer Diameters for Rigid Pipe Insulation (in)
+// Columns: 1.0", 1.5", 2.0", 2.5", 3.0", 3.5", 4.0"
+const ASTM_C585_STEPPED_OD: Record<string, Record<number, number>> = {
+  '1/2':   { 1: 2.88, 1.5: 4.00, 2: 5.00, 2.5: 6.62, 3: 7.62, 3.5: 8.62, 4: 9.62 },
+  '3/4':   { 1: 2.88, 1.5: 4.00, 2: 5.00, 2.5: 6.62, 3: 7.62, 3.5: 8.62, 4: 9.62 },
+  '1':     { 1: 3.50, 1.5: 4.50, 2: 5.56, 2.5: 6.62, 3: 7.62, 3.5: 8.62, 4: 9.62 },
+  '1-1/4': { 1: 3.50, 1.5: 5.00, 2: 5.56, 2.5: 6.62, 3: 7.62, 3.5: 8.62, 4: 9.62 },
+  '1-1/2': { 1: 4.00, 1.5: 5.00, 2: 6.62, 2.5: 7.62, 3: 8.62, 3.5: 9.62, 4: 10.75 },
+  '2':     { 1: 4.50, 1.5: 5.56, 2: 6.62, 2.5: 7.62, 3: 8.62, 3.5: 9.62, 4: 10.75 },
+  '2-1/2': { 1: 5.00, 1.5: 6.62, 2: 7.62, 2.5: 8.62, 3: 9.62, 3.5: 10.75, 4: 11.75 },
+  '3':     { 1: 5.56, 1.5: 6.62, 2: 7.62, 2.5: 8.62, 3: 9.62, 3.5: 10.75, 4: 11.75 },
+  '3-1/2': { 1: 6.62, 1.5: 7.62, 2: 8.62, 2.5: 9.62, 3: 10.75, 3.5: 11.75, 4: 12.75 },
+  '4':     { 1: 6.62, 1.5: 7.62, 2: 8.62, 2.5: 9.62, 3: 10.75, 3.5: 11.75, 4: 12.75 },
+  '5':     { 1: 7.62, 1.5: 8.62, 2: 9.62, 2.5: 10.75, 3: 11.75, 3.5: 12.75, 4: 14.00 },
+  '6':     { 1: 8.62, 1.5: 9.62, 2: 10.75, 2.5: 11.75, 3: 12.75, 3.5: 14.00, 4: 15.00 },
+  '8':     { 1: 10.75, 1.5: 11.75, 2: 12.75, 2.5: 14.00, 3: 15.00, 3.5: 16.00, 4: 17.00 },
+  '10':    { 1: 12.75, 1.5: 14.00, 2: 15.00, 2.5: 16.00, 3: 17.00, 3.5: 18.00, 4: 19.00 },
+  '12':    { 1: 15.00, 1.5: 16.00, 2: 17.00, 2.5: 18.00, 3: 19.00, 3.5: 20.00, 4: 21.00 },
+  '14':    { 1: 16.00, 1.5: 17.00, 2: 18.00, 2.5: 19.00, 3: 20.00, 3.5: 21.00, 4: 22.00 },
+  '16':    { 1: 18.00, 1.5: 19.00, 2: 20.00, 2.5: 21.00, 3: 22.00, 3.5: 23.00, 4: 24.00 },
+  '18':    { 1: 20.00, 1.5: 21.00, 2: 22.00, 2.5: 23.00, 3: 24.00, 3.5: 25.00, 4: 26.00 },
+  '20':    { 1: 22.00, 1.5: 23.00, 2: 24.00, 2.5: 25.00, 3: 26.00, 3.5: 27.00, 4: 28.00 },
+  '24':    { 1: 26.00, 1.5: 27.00, 2: 28.00, 2.5: 29.00, 3: 30.00, 3.5: 31.00, 4: 32.00 },
+};
+
+export function isRigidInsulation(insulationType: string): boolean {
+  return /calcium|silicate|cellular|glass|foamglas|perlite|polyiso/i.test(insulationType);
+}
+
+/**
+ * Computes true outer jacket OD using ASTM C585 Table 3 stepped/nested ODs for rigid
+ * insulation, or nominal pipeOD + 2 * thickness * layers for flexible fibrous insulation.
+ */
+export function resolveInsulationOuterOD(
+  nominal: string,
+  pipeOD: number,
+  thickness: number,
+  layerCount: number,
+  insulationType: string,
+  useAstmStepped = true
+): { outerOD: number; isAstmStepped: boolean; note: string } {
+  const nominalOD = pipeOD + thickness * 2 * layerCount;
+  if (!useAstmStepped || !isRigidInsulation(insulationType)) {
+    return { outerOD: nominalOD, isAstmStepped: false, note: 'Nominal Pipe OD + 2×Thk' };
+  }
+
+  const totalThk = thickness * layerCount;
+  const row = ASTM_C585_STEPPED_OD[nominal];
+  if (row && row[totalThk]) {
+    return {
+      outerOD: row[totalThk],
+      isAstmStepped: true,
+      note: `ASTM C585 Stepped OD (${totalThk}" rigid)`,
+    };
+  }
+
+  // Fallback for double-layer or non-table thickness: step up to next 0.5" nesting diameter
+  if (row && row[thickness] && layerCount === 2) {
+    const innerOD = row[thickness];
+    return {
+      outerOD: innerOD + thickness * 2,
+      isAstmStepped: true,
+      note: `ASTM C585 Nested 2L (Inner ${innerOD.toFixed(2)}")`,
+    };
+  }
+
+  return { outerOD: nominalOD, isAstmStepped: false, note: 'Nominal Pipe OD + 2×Thk' };
+}
+
+// MICA / NIA Equivalent Linear Feet of Pipe per Fitting
+export const FITTING_EQUIV_FT: Record<string, number> = {
+  '90lr': 2.0,
+  '90sr': 1.5,
+  '45elbow': 1.5,
+  'tee': 2.5,
+  'valve': 5.0,
+  'flange': 2.5,
+  'bevel': 0.5,
+  'endcap': 0.5,
+  'endcap2pc': 0.75,
+};
+
+export interface HardwareTally {
+  bandCount: number;
+  bandLinearFt: number;
+  wingSeals: number;
+  screwsCount: number;
+  bandSpacingIn: number;
+}
+
+export function computeHardwareTally(
+  effectivePipeFt: number,
+  jacketOD: number,
+  sheetsCount: number,
+  bandSpacingIn = 12
+): HardwareTally {
+  const bandsOnPipe = effectivePipeFt > 0 ? Math.ceil((effectivePipeFt * 12) / bandSpacingIn) + 1 : 0;
+  // Each band = circumference + 3" tension/seal tail
+  const bandLenIn = Math.PI * jacketOD + 3;
+  const bandLinearFt = (bandsOnPipe * bandLenIn) / 12;
+  // MICA standard: ~6 screws per 3-ft sheet longitudinal lap (every 6")
+  const screwsCount = Math.round(sheetsCount * 6);
+  return {
+    bandCount: bandsOnPipe,
+    bandLinearFt,
+    wingSeals: bandsOnPipe,
+    screwsCount,
+    bandSpacingIn,
+  };
+}
+
+export function calculateValveBoxSpec(params: {
+  nominal: string;
+  pressureClass: PressureClass;
+  componentType: CatalogComponentType;
+  insulationThickness: number;
+  boltPullClearance?: number;
+  lap?: number;
+  flangeSkirt?: number;
+}): ValveBoxDimensions {
+  const pipeEntry = PIPE_SIZES.find(s => s.nominal === params.nominal) || PIPE_SIZES.find(s => s.nominal === '6')!;
+  const pipeOD = pipeEntry.ips || 6.625;
+  const insul = Math.max(0.5, params.insulationThickness || 1.5);
+  const lap = Math.max(0.5, params.lap ?? 1.5);
+  const skirt = Math.max(0.5, params.flangeSkirt ?? 0.75);
+
+  const flange = ASME_B16_5_FLANGES[params.pressureClass]?.[params.nominal]
+    || ASME_B16_5_FLANGES[150]['6'];
+  const valveFF = ASME_B16_10_VALVES[params.pressureClass]?.[params.nominal]
+    || ASME_B16_10_VALVES[150]['6'];
+  const grooved = VICTAULIC_COUPLINGS[params.nominal] || { od: pipeOD + 1.75, width: 2.06 };
+
+  let baseOD = flange.od;
+  let faceToFace = 0;
+  let boltPull = params.boltPullClearance ?? 2.5;
+  let standardRef = `ASME B16.5 / B16.10 Class ${params.pressureClass}#`;
+
+  if (params.componentType === 'grooved-coupling') {
+    baseOD = grooved.od;
+    faceToFace = grooved.width;
+    boltPull = params.boltPullClearance ?? 1.5;
+    standardRef = 'Victaulic Style 07 / 77 / 107';
+  } else if (params.componentType === 'flange-pair') {
+    baseOD = flange.od;
+    faceToFace = flange.thickness * 2 + 0.125; // 2 flanges + 1/8" gasket
+    boltPull = params.boltPullClearance ?? Math.max(2.0, flange.studLen * 0.6);
+    standardRef = `ASME B16.5 Class ${params.pressureClass}# Flange Pair`;
+  } else {
+    baseOD = flange.od;
+    faceToFace = valveFF[params.componentType] ?? valveFF.gate ?? 10.5;
+    // Include mating pipe flanges on each side for flanged valves
+    if (params.componentType !== 'butterfly') {
+      faceToFace += flange.thickness * 2;
+    } else {
+      faceToFace += flange.thickness * 2;
+    }
+    boltPull = params.boltPullClearance ?? Math.max(2.0, flange.studLen * 0.5);
+  }
+
+  const boxOD = baseOD + 2 * insul;
+  const boxLength = faceToFace + 2 * boltPull;
+  const wrapperStretchout = Math.PI * boxOD + lap;
+  const pipeJacketOD = pipeOD + 2 * insul;
+  const endDiscCutOD = boxOD + 2 * skirt;
+
+  // Removable blanket area: cylindrical wrapper + 2 annular end discs
+  const wrapperSqFt = (Math.PI * boxOD * boxLength) / 144;
+  const endDiscsSqFt = (2 * Math.PI * ((boxOD / 2) ** 2 - (pipeJacketOD / 2) ** 2)) / 144;
+  const blanketAreaSqFt = Math.max(0.5, wrapperSqFt + endDiscsSqFt);
+
+  return {
+    nominal: params.nominal,
+    pipeOD,
+    pressureClass: params.pressureClass,
+    componentType: params.componentType,
+    componentLabel: COMPONENT_LABELS[params.componentType],
+    standardRef,
+    flangeOD: baseOD,
+    faceToFace,
+    boltPullClearance: boltPull,
+    insulationThickness: insul,
+    boxOD,
+    boxLength,
+    wrapperStretchout,
+    pipeJacketOD,
+    endDiscCutOD,
+    blanketAreaSqFt,
+  };
+}
+
+export function normalizeNominalFromPlate(raw: string | undefined): string {
+  if (!raw) return '6';
+  const cleaned = raw.trim().replace(/["'”]|nps|dn|in\.?/gi, '').trim();
+  const exact = PIPE_SIZES.find(s => s.nominal === cleaned);
+  if (exact) return exact.nominal;
+  // Common metric DN -> NPS mapping
+  const dnMap: Record<string, string> = {
+    '15': '1/2', '20': '3/4', '25': '1', '32': '1-1/4', '40': '1-1/2',
+    '50': '2', '65': '2-1/2', '80': '3', '100': '4', '125': '5',
+    '150': '6', '200': '8', '250': '10', '300': '12', '350': '14',
+    '400': '16', '450': '18', '500': '20', '600': '24',
+  };
+  if (dnMap[cleaned]) return dnMap[cleaned];
+  const decimalMap: Record<string, string> = {
+    '0.5': '1/2', '0.75': '3/4', '1.25': '1-1/4', '1.5': '1-1/2', '2.5': '2-1/2', '3.5': '3-1/2',
+  };
+  if (decimalMap[cleaned]) return decimalMap[cleaned];
+  return '6';
+}
+
+export function matchCatalogFromDataPlate(
+  plate: DataPlateRecord,
+  insulationThickness = 1.5
+): ValveBoxDimensions {
+  const nominal = normalizeNominalFromPlate(plate.nominal);
+  const pressureClass: PressureClass =
+    plate.pressureClass === 300 || plate.pressureClass === 600 ? plate.pressureClass : 150;
+  return calculateValveBoxSpec({
+    nominal,
+    pressureClass,
+    componentType: plate.componentType || 'gate',
+    insulationThickness,
+  });
+}

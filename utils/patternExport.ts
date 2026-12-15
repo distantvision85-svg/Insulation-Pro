@@ -1,6 +1,7 @@
 import { AppSettings, CalculationResult, LayoutParams, Ordinate } from '../types';
 import { formatLength, formatResultValue } from './units';
 import { Pt2D, TriangulatedPattern, unfoldReducerPattern, unfoldSquareToRoundPattern } from './triangulation';
+import { calculateValveBoxSpec, CatalogComponentType, PressureClass } from './pipingCatalog';
 
 function extractStretchoutInches(params: LayoutParams, results: CalculationResult[], ordinates: Ordinate[]): number {
   for (const r of results) {
@@ -180,6 +181,35 @@ export function buildDxfContent(
     addLine(-lap, -cutR, -lap, -pipeR, 'OUTLINE');
     addLine(0, pipeR, 0, cutR, 'SEAM_ALLOWANCE');
     addLine(0, -cutR, 0, -pipeR, 'SEAM_ALLOWANCE');
+    lines.push('0', 'ENDSEC', '0', 'EOF');
+    return lines.join('\n') + '\n';
+  }
+
+  // 2d. ASME Valve / Flange Box (rectangular wrapper + 2-PC split end-disc half)
+  if (params.type === 'valve-box') {
+    const spec = calculateValveBoxSpec({
+      nominal: params.nominal || params.mainNominal || '6',
+      pressureClass: (params.pressureClass === 300 || params.pressureClass === 600 ? params.pressureClass : 150) as PressureClass,
+      componentType: (params.componentType as CatalogComponentType) || 'gate',
+      insulationThickness: Math.max(0.5, params.insulationThickness ?? params.thickness ?? 1.5),
+      boltPullClearance: params.boltPullClearance,
+      lap: params.lap ?? 1.5,
+    });
+    const w = spec.wrapperStretchout;
+    const h = spec.boxLength;
+    const lap = params.lap ?? 1.5;
+    // Box wrapper rectangle
+    addLine(0, 0, w, 0, 'OUTLINE');
+    addLine(w, 0, w, h, 'OUTLINE');
+    addLine(w, h, 0, h, 'OUTLINE');
+    addLine(0, h, 0, 0, 'OUTLINE');
+    addLine(w - lap, 0, w - lap, h, 'SEAM_ALLOWANCE');
+    // End-disc 2-PC half placed to the right of wrapper
+    const cx = w + 3;
+    const cy = h / 2;
+    addArc(cx, cy, spec.endDiscCutOD / 2, 270, 90, 'OUTLINE');
+    addArc(cx, cy, spec.boxOD / 2, 270, 90, 'FOLD_LINE');
+    addArc(cx, cy, spec.pipeJacketOD / 2, 270, 90, 'OUTLINE');
     lines.push('0', 'ENDSEC', '0', 'EOF');
     return lines.join('\n') + '\n';
   }

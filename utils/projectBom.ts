@@ -28,6 +28,9 @@ export interface ProjectBomSummary {
   totalSheets: number;
   totalPipeFt: number;
   totalFittings: number;
+  totalBandFt: number;
+  totalWingSeals: number;
+  totalScrews: number;
   itemCount: number;
   jacketLines: BomJacketLine[];
   fittingLines: BomFittingLine[];
@@ -55,6 +58,9 @@ export function computeProjectBom(project: Project): ProjectBomSummary {
   let totalSheets = 0;
   let totalPipeFt = 0;
   let totalFittings = 0;
+  let totalBandFt = 0;
+  let totalWingSeals = 0;
+  let totalScrews = 0;
 
   const jacketMap = new Map<string, BomJacketLine>();
   const fittingMap = new Map<string, BomFittingLine>();
@@ -63,6 +69,12 @@ export function computeProjectBom(project: Project): ProjectBomSummary {
     const areaRes = item.results.find(r => r.label === 'Net Surface Area' || r.label === 'Total Area');
     const rollRes = item.results.find(r => r.label === 'Roll Lin. Ft' || r.label.includes('Roll Lin'));
     const sheetsRes = item.results.find(r => r.label.includes('Sheets'));
+    const bandRes = item.results.find(r => r.label === 'Banding Stock');
+    const sealsRes = item.results.find(r => r.label === 'Wing Seals');
+    const screwsRes = item.results.find(r => r.label === 'Sheet Metal Screws');
+    if (bandRes) totalBandFt += parseFloat(String(bandRes.value)) || 0;
+    if (sealsRes) totalWingSeals += parseFloat(String(sealsRes.value)) || 0;
+    if (screwsRes) totalScrews += parseFloat(String(screwsRes.value)) || 0;
 
     const itemSqFt = areaRes ? parseFloat(String(areaRes.value)) || 0 : 0;
     const itemRollFt = rollRes ? parseFloat(String(rollRes.value)) || 0 : 0;
@@ -149,6 +161,9 @@ export function computeProjectBom(project: Project): ProjectBomSummary {
     totalSheets,
     totalPipeFt,
     totalFittings,
+    totalBandFt,
+    totalWingSeals,
+    totalScrews,
     itemCount: project.items.length,
     jacketLines,
     fittingLines,
@@ -164,6 +179,9 @@ export function buildProjectBomCsv(project: Project): string {
     ['Total Surface Area (sq ft)', bom.totalSqFt.toFixed(2)],
     ['Total Roll Stock (lin ft)', bom.totalRollFt.toFixed(1)],
     ['Total Counted Fittings (pcs)', String(bom.totalFittings)],
+    ['Total Banding Stock (ft)', bom.totalBandFt.toFixed(1)],
+    ['Total Wing Seals (pcs)', String(Math.round(bom.totalWingSeals))],
+    ['Total #8x1/2 Screws (pcs)', String(Math.round(bom.totalScrews))],
     [],
     ['CONSOLIDATED JACKET ORDER BY SIZE #'],
     ['Jacket Size #', 'Standard', 'Jacket Material', 'Roll Width (in)', 'Pipe Run (ft)', 'Roll Lin Ft', '3-ft Sheets', 'Surface Area (sq ft)'],
