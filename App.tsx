@@ -1,7 +1,19 @@
-import React, { useState, useEffect } from 'react';
-import { Tab, AppSettings, Project, SavedItem, LayoutParams, GlobalPipeSpecs, ProjectSpec, ProjectLog } from './types';
-import { DEFAULT_SETTINGS, PIPE_SIZES, PIPE_MATERIALS } from './constants';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  Tab,
+  AppSettings,
+  Project,
+  SavedItem,
+  LayoutParams,
+  GlobalPipeSpecs,
+  ProjectSpec,
+  ProjectSpecPreset,
+  ProjectLog,
+  InsulationData
+} from './types';
+import { DEFAULT_SETTINGS, PIPE_SIZES, PIPE_MATERIALS, JACKET_TYPES, INSULATION_TYPES, PIPE_SYSTEMS } from './constants';
 import LayoutWrapper from './components/LayoutWrapper';
+import { CheckCircle2, Undo2 } from 'lucide-react';
 
 // Features
 import CoverPage from './features/home/CoverPage';
@@ -13,6 +25,7 @@ import SettingsView from './features/settings/SettingsView';
 
 const PROJECTS_STORAGE_KEY = 'ironmaster_projects_v4';
 const SETTINGS_STORAGE_KEY = 'insulation_pro_settings_v1';
+const ACTIVE_PROJECT_STORAGE_KEY = 'insulation_pro_active_project_v1';
 
 const INITIAL_PROJECTS: Project[] = [
   {
@@ -24,6 +37,15 @@ const INITIAL_PROJECTS: Project[] = [
     createdAt: Date.now(),
     items: [],
     notes: '',
+    specPreset: {
+      pipeSystem: PIPE_SYSTEMS[0],
+      insulationType: INSULATION_TYPES[0],
+      jacketType: JACKET_TYPES[0],
+      thickness: 1.5,
+      layerCount: 1,
+      rollWidth: 36,
+      overlap: 1.5,
+    },
     progress: 35,
     logs: [
       { id: 'l1', timestamp: Date.now(), type: 'creation', message: 'Project established.' }
@@ -41,6 +63,11 @@ function safeReadJson<T>(key: string, fallback: T): T {
   }
 }
 
+interface ToastState {
+  message: string;
+  undo?: () => void;
+}
+
 const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<Tab>(Tab.HOME);
   const [settings, setSettings] = useState<AppSettings>(() => ({
@@ -48,6 +75,9 @@ const App: React.FC = () => {
     ...safeReadJson<Partial<AppSettings>>(SETTINGS_STORAGE_KEY, {})
   }));
   const [editingParams, setEditingParams] = useState<LayoutParams | undefined>(undefined);
+  const [editingTakeOff, setEditingTakeOff] = useState<{ projectId: string; item: SavedItem } | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   const [globalPipeSpecs, setGlobalPipeSpecs] = useState<GlobalPipeSpecs>({
     nominal: "6",
@@ -60,6 +90,37 @@ const App: React.FC = () => {
   const [projects, setProjects] = useState<Project[]>(() =>
     safeReadJson<Project[]>(PROJECTS_STORAGE_KEY, INITIAL_PROJECTS)
   );
+
+  const [activeProjectId, setActiveProjectId] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem(ACTIVE_PROJECT_STORAGE_KEY);
+      if (saved) return saved;
+    } catch {
+      // Ignore storage errors
+    }
+    return INITIAL_PROJECTS[0].id;
+  });
+
+  const nonArchivedProjects = projects.filter(p => p.status !== 'archived');
+  const resolvedActiveProject =
+    nonArchivedProjects.find(p => p.id === activeProjectId) || nonArchivedProjects[0] || null;
+  const resolvedActiveProjectId = resolvedActiveProject?.id || '';
+
+  useEffect(() => {
+    if (resolvedActiveProjectId && resolvedActiveProjectId !== activeProjectId) {
+      setActiveProjectId(resolvedActiveProjectId);
+    }
+  }, [resolvedActiveProjectId, activeProjectId]);
+
+  useEffect(() => {
+    try {
+      if (resolvedActiveProjectId) {
+        localStorage.setItem(ACTIVE_PROJECT_STORAGE_KEY, resolvedActiveProjectId);
+      }
+    } catch {
+      // Ignore quota errors
+    }
+  }, [resolvedActiveProjectId]);
 
   useEffect(() => {
     try {
@@ -77,6 +138,15 @@ const App: React.FC = () => {
     }
   }, [settings]);
 
+  const showToast = (message: string, undo?: () => void) => {
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    setToast({ message, undo });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 4500);
+  };
+
   const addLog = (projectId: string, message: string, type: ProjectLog['type'] = 'note_added') => {
     setProjects(prev => prev.map(p => {
       if (p.id === projectId) {
@@ -87,32 +157,6 @@ const App: React.FC = () => {
           message
         };
         return { ...p, logs: [newLog, ...(p.logs || [])] };
-      }
-      return p;
-    }));
-  };
-
-  const handleSaveToProject = (projectId: string, item: Omit<SavedItem, 'id' | 'timestamp'>) => {
-    const now = Date.now();
-    const newItem: SavedItem = {
-      ...item,
-      id: Math.random().toString(36).slice(2, 11),
-      timestamp: now
-    };
-    const newLog: ProjectLog = {
-      id: Math.random().toString(36).slice(2, 11),
-      timestamp: now,
-      type: 'item_added',
-      message: `Added ${item.type}: ${item.name}`
-    };
-    setProjects(prev => prev.map(p => {
-      if (p.id === projectId) {
-        return {
-          ...p,
-          items: [newItem, ...p.items],
-          progress: Math.min(100, (p.progress || 0) + 5),
-          logs: [newLog, ...(p.logs || [])]
-        };
       }
       return p;
     }));
@@ -134,6 +178,65 @@ const App: React.FC = () => {
         logs: [newLog, ...(p.logs || [])]
       };
     }));
+    if (editingTakeOff?.item.id === itemId) {
+      setEditingTakeOff(null);
+    }
+  };
+
+  const handleSaveToProject = (projectId: string, item: Omit<SavedItem, 'id' | 'timestamp'>) => {
+    const now = Date.now();
+    const itemId = Math.random().toString(36).slice(2, 11);
+    const newItem: SavedItem = {
+      ...item,
+      id: itemId,
+      timestamp: now
+    };
+    const newLog: ProjectLog = {
+      id: Math.random().toString(36).slice(2, 11),
+      timestamp: now,
+      type: 'item_added',
+      message: `Added ${item.type}: ${item.name}`
+    };
+    const targetProject = projects.find(p => p.id === projectId);
+    setProjects(prev => prev.map(p => {
+      if (p.id === projectId) {
+        return {
+          ...p,
+          items: [newItem, ...p.items],
+          progress: Math.min(100, (p.progress || 0) + 5),
+          logs: [newLog, ...(p.logs || [])]
+        };
+      }
+      return p;
+    }));
+    showToast(
+      `Logged "${item.name}" to ${targetProject?.name || 'Active Job'}`,
+      () => handleDeleteProjectItem(projectId, itemId)
+    );
+  };
+
+  const handleUpdateProjectItem = (
+    projectId: string,
+    itemId: string,
+    updated: Omit<SavedItem, 'id' | 'timestamp'>
+  ) => {
+    const now = Date.now();
+    const newLog: ProjectLog = {
+      id: Math.random().toString(36).slice(2, 11),
+      timestamp: now,
+      type: 'note_added',
+      message: `Updated ${updated.type}: ${updated.name}`
+    };
+    setProjects(prev => prev.map(p => {
+      if (p.id !== projectId) return p;
+      return {
+        ...p,
+        items: p.items.map(i => (i.id === itemId ? { ...i, ...updated, timestamp: now } : i)),
+        logs: [newLog, ...(p.logs || [])]
+      };
+    }));
+    setEditingTakeOff(null);
+    showToast(`Updated "${updated.name}"`);
   };
 
   const handleUpdateProjectSpec = (projectId: string, spec: ProjectSpec) => {
@@ -141,9 +244,25 @@ const App: React.FC = () => {
     addLog(projectId, 'Technical development specification generated by AI.', 'spec_developed');
   };
 
-  const handleCreateProject = (name: string, client: string, initialSpec?: ProjectSpec) => {
+  const handleUpdateProjectPreset = (projectId: string, specPreset: ProjectSpecPreset) => {
+    setProjects(prev => prev.map(p => (p.id === projectId ? { ...p, specPreset } : p)));
+    addLog(projectId, `Updated job spec preset (${specPreset.thickness ?? 1.5}" • ${specPreset.jacketType || 'Standard'}).`);
+    showToast('Job spec preset saved');
+  };
+
+  const handleSaveDraftTakeOff = (projectId: string, draftTakeOff: Partial<InsulationData>) => {
+    setProjects(prev => prev.map(p => (p.id === projectId ? { ...p, draftTakeOff } : p)));
+  };
+
+  const handleCreateProject = (
+    name: string,
+    client: string,
+    initialSpec?: ProjectSpec,
+    specPreset?: ProjectSpecPreset
+  ) => {
+    const id = Math.random().toString(36).slice(2, 11);
     const newProject: Project = {
-      id: Math.random().toString(36).slice(2, 11),
+      id,
       name,
       client,
       location: 'Site Location',
@@ -153,13 +272,19 @@ const App: React.FC = () => {
       notes: '',
       progress: 0,
       developmentSpec: initialSpec,
+      specPreset,
       logs: [{ id: 'l1', timestamp: Date.now(), type: 'creation', message: 'Project initialized.' }]
     };
     setProjects(prev => [newProject, ...prev]);
+    setActiveProjectId(id);
+    showToast(`Active job set to "${name}"`);
   };
 
   const handleDeleteProject = (projectId: string) => {
     setProjects(prev => prev.filter(p => p.id !== projectId));
+    if (editingTakeOff?.projectId === projectId) {
+      setEditingTakeOff(null);
+    }
   };
 
   const handleUpdateStatus = (projectId: string, status: Project['status']) => {
@@ -178,6 +303,29 @@ const App: React.FC = () => {
   const handleOpenLayoutInDrafting = (params: LayoutParams) => {
     setEditingParams({ ...params });
     setActiveTab(Tab.LAYOUT);
+  };
+
+  const handleOpenTakeOffInLab = (projectId: string, item: SavedItem) => {
+    setActiveProjectId(projectId);
+    setEditingTakeOff({ projectId, item });
+    const params = item.parameters as Partial<InsulationData> | undefined;
+    if (params?.nominalSize) {
+      updateGlobalPipeSpecs({
+        nominal: params.nominalSize,
+        material: params.pipeMaterial || globalPipeSpecs.material,
+        od: params.pipeOD || globalPipeSpecs.od
+      });
+    }
+    setActiveTab(Tab.INSULATION);
+  };
+
+  const handleSelectActiveProject = (projectId: string) => {
+    setActiveProjectId(projectId);
+    setEditingTakeOff(null);
+    const proj = projects.find(p => p.id === projectId);
+    if (proj) {
+      showToast(`Switched active job to "${proj.name}"`);
+    }
   };
 
   const updateGlobalPipeSpecs = (updates: Partial<GlobalPipeSpecs>) => {
@@ -200,8 +348,11 @@ const App: React.FC = () => {
       setActiveTab={setActiveTab}
       title="Insulation Pro"
       themeColor={settings.themeColor}
+      projects={projects}
+      activeProjectId={resolvedActiveProjectId}
+      onSelectActiveProject={handleSelectActiveProject}
     >
-      <div className="h-full">
+      <div className="h-full relative">
         {activeTab === Tab.HOME && (
           <CoverPage
             onNavigate={setActiveTab}
@@ -212,19 +363,28 @@ const App: React.FC = () => {
         {activeTab === Tab.PROJECTS && (
           <ProjectList
             projects={projects}
+            activeProjectId={resolvedActiveProjectId}
+            onSetActiveProject={handleSelectActiveProject}
             onCreateProject={handleCreateProject}
             onDeleteProject={handleDeleteProject}
             onDeleteItem={handleDeleteProjectItem}
             onUpdateStatus={handleUpdateStatus}
             onUpdateSpec={handleUpdateProjectSpec}
+            onUpdatePreset={handleUpdateProjectPreset}
             onAddLog={(id, msg) => addLog(id, msg)}
             onOpenInDrafting={handleOpenLayoutInDrafting}
+            onOpenTakeOff={handleOpenTakeOffInLab}
           />
         )}
         {activeTab === Tab.INSULATION && (
           <InsulationCalc
-            projects={projects.filter(p => p.status !== 'archived')}
+            projects={nonArchivedProjects}
+            activeProject={resolvedActiveProject}
             onSave={handleSaveToProject}
+            onSaveDraft={handleSaveDraftTakeOff}
+            editingItem={editingTakeOff}
+            onUpdateItem={handleUpdateProjectItem}
+            onCancelEdit={() => setEditingTakeOff(null)}
             pipeSpecs={globalPipeSpecs}
             onPipeSpecsChange={updateGlobalPipeSpecs}
             settings={settings}
@@ -232,7 +392,8 @@ const App: React.FC = () => {
         )}
         {activeTab === Tab.LAYOUT && (
           <LayoutCalc
-            projects={projects.filter(p => p.status !== 'archived')}
+            projects={nonArchivedProjects}
+            activeProject={resolvedActiveProject}
             onSave={handleSaveToProject}
             initialParams={editingParams}
             pipeSpecs={globalPipeSpecs}
@@ -253,6 +414,29 @@ const App: React.FC = () => {
               if (importedSettings) setSettings({ ...DEFAULT_SETTINGS, ...importedSettings });
             }}
           />
+        )}
+
+        {toast && (
+          <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[250] w-[calc(100%-2rem)] max-w-md animate-in slide-in-from-bottom-5 fade-in duration-200">
+            <div className="bg-slate-900/95 backdrop-blur-md text-white px-4 py-3.5 rounded-2xl border border-emerald-500/30 shadow-2xl flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span className="text-[11px] font-black uppercase tracking-wide truncate">{toast.message}</span>
+              </div>
+              {toast.undo && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    toast.undo?.();
+                    setToast(null);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-orange-400 text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 shrink-0 active:scale-95 transition-all"
+                >
+                  <Undo2 className="w-3.5 h-3.5" /> Undo
+                </button>
+              )}
+            </div>
+          </div>
         )}
       </div>
     </LayoutWrapper>

@@ -1,6 +1,16 @@
 import React, { useState, useMemo } from 'react';
-import { Project, ProjectSubTab, ProjectSpec, LayoutParams } from '../../types';
+import {
+  Project,
+  ProjectSubTab,
+  ProjectSpec,
+  ProjectSpecPreset,
+  LayoutParams,
+  SavedItem,
+  InsulationData
+} from '../../types';
+import { JACKET_TYPES, PIPE_SYSTEMS, INSULATION_TYPES } from '../../constants';
 import { developProjectSpec } from '../../services/geminiService';
+import { computeProjectBom, buildProjectBomCsv } from '../../utils/projectBom';
 import {
   ArrowLeft,
   Plus,
@@ -23,29 +33,43 @@ import {
   Archive,
   AlertTriangle,
   ShieldAlert,
-  Send
+  Send,
+  CheckCircle2,
+  Sliders,
+  Pencil,
+  Package
 } from 'lucide-react';
 
 interface ProjectListProps {
   projects: Project[];
-  onCreateProject: (name: string, client: string, initialSpec?: ProjectSpec) => void;
+  activeProjectId?: string;
+  onSetActiveProject?: (projectId: string) => void;
+  onCreateProject: (name: string, client: string, initialSpec?: ProjectSpec, specPreset?: ProjectSpecPreset) => void;
   onDeleteProject: (projectId: string) => void;
   onDeleteItem?: (projectId: string, itemId: string) => void;
   onUpdateStatus: (projectId: string, status: Project['status']) => void;
   onUpdateSpec?: (projectId: string, spec: ProjectSpec) => void;
+  onUpdatePreset?: (projectId: string, preset: ProjectSpecPreset) => void;
   onAddLog?: (projectId: string, message: string) => void;
   onOpenInDrafting?: (params: LayoutParams) => void;
+  onOpenTakeOff?: (projectId: string, item: SavedItem) => void;
 }
+
+const THICKNESS_PRESETS = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0];
 
 const ProjectList: React.FC<ProjectListProps> = ({
   projects,
+  activeProjectId,
+  onSetActiveProject,
   onCreateProject,
   onDeleteProject,
   onDeleteItem,
   onUpdateStatus,
   onUpdateSpec,
+  onUpdatePreset,
   onAddLog,
-  onOpenInDrafting
+  onOpenInDrafting,
+  onOpenTakeOff
 }) => {
   const [navStack, setNavStack] = useState<{
     mode: 'list' | 'project' | 'item';
@@ -57,6 +81,11 @@ const ProjectList: React.FC<ProjectListProps> = ({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
   const [newProjectClient, setNewProjectClient] = useState('');
+  const [newPresetThickness, setNewPresetThickness] = useState(1.5);
+  const [newPresetJacket, setNewPresetJacket] = useState(JACKET_TYPES[0]);
+  const [newPresetRollWidth, setNewPresetRollWidth] = useState<36 | 48>(36);
+  const [showPresetEditor, setShowPresetEditor] = useState(false);
+
   const [isDeveloping, setIsDeveloping] = useState(false);
   const [specError, setSpecError] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
@@ -75,15 +104,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
 
   const bomSummary = useMemo(() => {
     if (!selectedProject) return null;
-    let totalSqFt = 0;
-    let totalRollFt = 0;
-    selectedProject.items.forEach(item => {
-      const areaRes = item.results.find(r => r.label === 'Total Area');
-      const rollRes = item.results.find(r => r.label.includes('Rolls'));
-      if (areaRes) totalSqFt += parseFloat(String(areaRes.value)) || 0;
-      if (rollRes) totalRollFt += parseFloat(String(rollRes.value)) || 0;
-    });
-    return { totalSqFt, totalRollFt, itemCount: selectedProject.items.length };
+    return computeProjectBom(selectedProject);
   }, [selectedProject]);
 
   const projectEstimates = useMemo(() => {
@@ -96,42 +117,43 @@ const ProjectList: React.FC<ProjectListProps> = ({
 
   const handleCreate = () => {
     if (!newProjectName.trim()) return;
-    onCreateProject(newProjectName.trim(), newProjectClient.trim() || 'General Client');
+    onCreateProject(
+      newProjectName.trim(),
+      newProjectClient.trim() || 'General Client',
+      undefined,
+      {
+        pipeSystem: PIPE_SYSTEMS[0],
+        insulationType: INSULATION_TYPES[0],
+        thickness: newPresetThickness,
+        jacketType: newPresetJacket,
+        rollWidth: newPresetRollWidth,
+        layerCount: 1,
+        overlap: 1.5,
+      }
+    );
     resetForm();
   };
 
   const resetForm = () => {
     setNewProjectName('');
     setNewProjectClient('');
+    setNewPresetThickness(1.5);
+    setNewPresetJacket(JACKET_TYPES[0]);
+    setNewPresetRollWidth(36);
     setIsModalOpen(false);
   };
 
   const goBack = () => {
     if (navStack.mode === 'item') setNavStack(prev => ({ ...prev, mode: 'project', itemId: undefined }));
-    else if (navStack.mode === 'project') setNavStack({ mode: 'list' });
+    else if (navStack.mode === 'project') {
+      setShowPresetEditor(false);
+      setNavStack({ mode: 'list' });
+    }
   };
 
   const handleExportBom = () => {
     if (!selectedProject) return;
-    const rows = [
-      ['Project', selectedProject.name],
-      ['Client', selectedProject.client],
-      ['Exported', new Date().toISOString()],
-      [],
-      ['Item Name', 'Type', 'Date', 'Primary Metric', 'All Results']
-    ];
-    selectedProject.items.forEach(item => {
-      const primary = item.results.find(r => r.label === 'Total Area' || r.label.includes('Stretchout'))?.value ?? '';
-      const summary = item.results.map(r => `${r.label}: ${r.value} ${r.unit}`).join(' | ');
-      rows.push([
-        item.name,
-        item.type,
-        new Date(item.timestamp).toLocaleDateString(),
-        String(primary),
-        summary
-      ]);
-    });
-    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const csv = buildProjectBomCsv(selectedProject);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -144,7 +166,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
   if (navStack.mode === 'list') {
     return (
       <div className="flex flex-col h-full bg-slate-50 animate-in fade-in duration-500">
-        <header className="bg-slate-900 px-6 pt-12 pb-8 rounded-b-[48px] text-white shadow-2xl space-y-5">
+        <header className="bg-slate-900 px-6 pt-10 pb-8 rounded-b-[48px] text-white shadow-2xl space-y-5">
           <div className="flex justify-between items-center">
             <div>
               <h1 className="text-3xl font-black tracking-tight leading-none">Job Dashboard</h1>
@@ -175,35 +197,105 @@ const ProjectList: React.FC<ProjectListProps> = ({
             <div className="text-center py-20 text-slate-400 text-xs font-bold uppercase tracking-widest">
               {showArchived ? 'No archived projects' : 'No active projects — tap + to create one'}
             </div>
-          ) : filteredProjects.map(p => (
-            <button key={p.id} onClick={() => setNavStack({ mode: 'project', projectId: p.id })} className="w-full text-left bg-white p-6 rounded-[32px] border border-slate-200 shadow-sm flex flex-col gap-5 hover:border-indigo-400 transition-all active:scale-[0.98]">
-              <div className="flex justify-between items-start">
-                <div className="flex-1 overflow-hidden pr-4">
-                  <h3 className="text-lg font-black text-slate-900 uppercase truncate leading-tight">{p.name}</h3>
-                  <p className="text-[9px] font-bold text-slate-400 uppercase mt-1.5">{p.client} • {p.items.length} Items</p>
+          ) : filteredProjects.map(p => {
+            const isActiveJob = p.id === activeProjectId && p.status !== 'archived';
+            return (
+              <div
+                key={p.id}
+                onClick={() => setNavStack({ mode: 'project', projectId: p.id })}
+                className={`w-full text-left bg-white p-6 rounded-[32px] border shadow-sm flex flex-col gap-4 transition-all active:scale-[0.99] cursor-pointer ${
+                  isActiveJob ? 'border-emerald-400 ring-2 ring-emerald-500/15' : 'border-slate-200 hover:border-indigo-400'
+                }`}
+              >
+                <div className="flex justify-between items-start gap-3">
+                  <div className="flex-1 overflow-hidden">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-lg font-black text-slate-900 uppercase truncate leading-tight">{p.name}</h3>
+                      {isActiveJob && (
+                        <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-700 text-[8px] font-black uppercase tracking-widest shrink-0">
+                          Active Job
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[9px] font-bold text-slate-400 uppercase mt-1.5">
+                      {p.client} • {p.items.length} Items
+                      {p.specPreset?.thickness ? ` • ${p.specPreset.thickness}" ${p.specPreset.jacketType?.split(' ')[0] || ''}` : ''}
+                    </p>
+                  </div>
+                  {p.status !== 'archived' && !isActiveJob && onSetActiveProject ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSetActiveProject(p.id);
+                      }}
+                      className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 text-[9px] font-black uppercase tracking-wider shrink-0 active:scale-95 transition-all"
+                    >
+                      Set Active
+                    </button>
+                  ) : (
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isActiveJob ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-50 text-slate-400'}`}>
+                      {isActiveJob ? <CheckCircle2 className="w-5 h-5" /> : <Layout className="w-5 h-5" />}
+                    </div>
+                  )}
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400"><Layout className="w-5 h-5" /></div>
-              </div>
-              <div className="flex items-center gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                <div className="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
-                  <div className="h-full bg-indigo-600 rounded-full transition-all duration-700" style={{ width: `${p.progress}%` }}></div>
+                <div className="flex items-center gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                  <div className="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                    <div className="h-full bg-indigo-600 rounded-full transition-all duration-700" style={{ width: `${p.progress}%` }}></div>
+                  </div>
+                  <span className="text-[10px] font-black text-slate-900">{p.progress}%</span>
                 </div>
-                <span className="text-[10px] font-black text-slate-900">{p.progress}%</span>
               </div>
-            </button>
-          ))}
+            );
+          })}
         </main>
 
         {isModalOpen && (
           <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-[100] flex items-end sm:items-center justify-center p-4" onClick={resetForm}>
-            <div className="bg-white w-full max-w-sm rounded-[48px] p-8 space-y-6 animate-in slide-in-from-bottom-20" onClick={e => e.stopPropagation()}>
-              <h3 className="text-2xl font-black text-slate-900 uppercase tracking-tight">Establish Project</h3>
-              <div className="space-y-4">
-                <input autoFocus value={newProjectName} onChange={e => setNewProjectName(e.target.value)} placeholder="Project ID" className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500" />
+            <div className="bg-white w-full max-w-sm rounded-[40px] p-7 space-y-5 animate-in slide-in-from-bottom-20 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+              <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">Establish Project</h3>
+              <div className="space-y-3">
+                <input autoFocus value={newProjectName} onChange={e => setNewProjectName(e.target.value)} placeholder="Project ID (e.g. Unit 4 Steam)" className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500" />
                 <input value={newProjectClient} onChange={e => setNewProjectClient(e.target.value)} placeholder="Client Name" className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500" />
+                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                  <span className="text-[9px] font-black text-indigo-600 uppercase tracking-widest block">Job Spec Preset (Auto-Applies in Take-Off)</span>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Thickness</label>
+                      <select
+                        value={newPresetThickness}
+                        onChange={e => setNewPresetThickness(parseFloat(e.target.value))}
+                        className="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-800 outline-none"
+                      >
+                        {THICKNESS_PRESETS.map(t => <option key={t} value={t}>{t}"</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Roll Width</label>
+                      <select
+                        value={newPresetRollWidth}
+                        onChange={e => setNewPresetRollWidth(parseInt(e.target.value, 10) as 36 | 48)}
+                        className="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-800 outline-none"
+                      >
+                        <option value={36}>36"</option>
+                        <option value={48}>48"</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Jacket Material</label>
+                    <select
+                      value={newPresetJacket}
+                      onChange={e => setNewPresetJacket(e.target.value)}
+                      className="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-800 outline-none"
+                    >
+                      {JACKET_TYPES.map(j => <option key={j} value={j}>{j}</option>)}
+                    </select>
+                  </div>
+                </div>
               </div>
-              <button onClick={handleCreate} disabled={!newProjectName} className="w-full py-5 bg-indigo-600 text-white rounded-[24px] font-black uppercase tracking-widest text-xs shadow-xl active:scale-95 disabled:opacity-40 transition-all">
-                Initialize Project
+              <button onClick={handleCreate} disabled={!newProjectName} className="w-full py-4 bg-indigo-600 text-white rounded-[24px] font-black uppercase tracking-widest text-xs shadow-xl active:scale-95 disabled:opacity-40 transition-all">
+                Initialize &amp; Set Active
               </button>
               <button onClick={resetForm} className="w-full py-2 text-[10px] font-black text-slate-400 uppercase tracking-widest">Cancel</button>
             </div>
@@ -214,6 +306,11 @@ const ProjectList: React.FC<ProjectListProps> = ({
   }
 
   if (navStack.mode === 'item' && selectedProject && selectedItem) {
+    const insulParams = selectedItem.type === 'insulation' ? (selectedItem.parameters as Partial<InsulationData>) : null;
+    const nonZeroFittings = insulParams?.fittings
+      ? Object.entries(insulParams.fittings).filter(([, qty]) => (qty as number) > 0)
+      : [];
+
     return (
       <div className="flex flex-col h-full bg-slate-50 animate-in slide-in-from-right duration-300">
         <header className="bg-white border-b border-slate-200 p-4 flex items-center justify-between sticky top-0 z-[60]">
@@ -248,6 +345,15 @@ const ProjectList: React.FC<ProjectListProps> = ({
             </button>
           )}
 
+          {selectedItem.type === 'insulation' && onOpenTakeOff && (
+            <button
+              onClick={() => onOpenTakeOff(selectedProject.id, selectedItem)}
+              className="w-full py-4 bg-indigo-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2"
+            >
+              <Pencil className="w-4 h-4" /> Edit In Take-Off Lab
+            </button>
+          )}
+
           <div className="bg-white rounded-3xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-sm">
             <div className="px-5 py-3 bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest">Calculated Metrics</div>
             {selectedItem.results.map((r, i) => (
@@ -257,6 +363,18 @@ const ProjectList: React.FC<ProjectListProps> = ({
               </div>
             ))}
           </div>
+
+          {nonZeroFittings.length > 0 && (
+            <div className="bg-white rounded-3xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-sm">
+              <div className="px-5 py-3 bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest">Counted Fittings</div>
+              {nonZeroFittings.map(([fid, qty]) => (
+                <div key={fid} className="px-5 py-3 flex justify-between items-center text-xs">
+                  <span className="font-bold text-slate-600 uppercase">{fid}</span>
+                  <span className="font-black text-indigo-600 tabular-nums">×{String(qty)}</span>
+                </div>
+              ))}
+            </div>
+          )}
 
           {selectedItem.ordinates && selectedItem.ordinates.length > 0 && (
             <div className="bg-white rounded-3xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-sm">
@@ -276,6 +394,17 @@ const ProjectList: React.FC<ProjectListProps> = ({
 
   if (navStack.mode === 'project' && selectedProject) {
     const p = selectedProject;
+    const isActiveJob = p.id === activeProjectId && p.status !== 'archived';
+    const preset: ProjectSpecPreset = {
+      pipeSystem: p.specPreset?.pipeSystem || PIPE_SYSTEMS[0],
+      insulationType: p.specPreset?.insulationType || INSULATION_TYPES[0],
+      jacketType: p.specPreset?.jacketType || JACKET_TYPES[0],
+      thickness: p.specPreset?.thickness ?? 1.5,
+      layerCount: p.specPreset?.layerCount ?? 1,
+      rollWidth: p.specPreset?.rollWidth ?? 36,
+      overlap: p.specPreset?.overlap ?? 1.5,
+    };
+
     return (
       <div className="flex flex-col h-full bg-slate-50 animate-in slide-in-from-right duration-300">
         <header className="bg-white border-b border-slate-200 sticky top-0 z-[60]">
@@ -288,6 +417,20 @@ const ProjectList: React.FC<ProjectListProps> = ({
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
+              {p.status !== 'archived' && onSetActiveProject && (
+                <button
+                  onClick={() => onSetActiveProject(p.id)}
+                  disabled={isActiveJob}
+                  className={`px-3 h-9 rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all ${
+                    isActiveJob
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : 'bg-indigo-600 text-white active:scale-95'
+                  }`}
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  {isActiveJob ? 'Active' : 'Set Active'}
+                </button>
+              )}
               <button
                 onClick={() => onUpdateStatus(p.id, p.status === 'archived' ? 'active' : 'archived')}
                 title={p.status === 'archived' ? 'Restore Project' : 'Archive Project'}
@@ -410,42 +553,199 @@ const ProjectList: React.FC<ProjectListProps> = ({
 
           {activeProjectTab === ProjectSubTab.MATERIALS && (
             <div className="space-y-3 animate-in fade-in">
+              {/* Project Spec Preset Card */}
+              <div className="bg-white rounded-[28px] border border-slate-200 p-4 shadow-sm space-y-3">
+                <button
+                  type="button"
+                  onClick={() => setShowPresetEditor(v => !v)}
+                  className="w-full flex items-center justify-between text-left"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                      <Sliders className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-900 block">Job Spec Preset</span>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase">
+                        {preset.thickness}" × {preset.layerCount}L • {preset.rollWidth}" {preset.jacketType}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="text-[9px] font-black uppercase tracking-wider text-indigo-600">
+                    {showPresetEditor ? 'Close' : 'Edit'}
+                  </span>
+                </button>
+
+                {showPresetEditor && onUpdatePreset && (
+                  <div className="pt-3 border-t border-slate-100 space-y-3">
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Thickness</label>
+                        <select
+                          value={preset.thickness}
+                          onChange={e => onUpdatePreset(p.id, { ...preset, thickness: parseFloat(e.target.value) })}
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-800"
+                        >
+                          {THICKNESS_PRESETS.map(t => <option key={t} value={t}>{t}"</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Layers</label>
+                        <select
+                          value={preset.layerCount}
+                          onChange={e => onUpdatePreset(p.id, { ...preset, layerCount: parseInt(e.target.value, 10) })}
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-800"
+                        >
+                          <option value={1}>1 Layer</option>
+                          <option value={2}>2 Layers</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Roll Width</label>
+                        <select
+                          value={preset.rollWidth}
+                          onChange={e => onUpdatePreset(p.id, { ...preset, rollWidth: parseInt(e.target.value, 10) as 36 | 48 })}
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-800"
+                        >
+                          <option value={36}>36"</option>
+                          <option value={48}>48"</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Jacket Material</label>
+                      <select
+                        value={preset.jacketType}
+                        onChange={e => onUpdatePreset(p.id, { ...preset, jacketType: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-800"
+                      >
+                        {JACKET_TYPES.map(j => <option key={j} value={j}>{j}</option>)}
+                      </select>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {p.items.length === 0 ? (
-                <div className="text-center py-24 opacity-30 uppercase text-[10px] font-black tracking-widest flex flex-col items-center gap-4">
+                <div className="text-center py-20 opacity-35 uppercase text-[10px] font-black tracking-widest flex flex-col items-center gap-4">
                   <Calculator className="w-12 h-12" />
-                  No Calculations Recorded
+                  No Calculations Recorded Yet
                 </div>
               ) : p.items.map(item => (
-                <button key={item.id} onClick={() => setNavStack(prev => ({ ...prev, mode: 'item', itemId: item.id }))} className="w-full text-left bg-white p-5 rounded-[32px] border border-slate-200 flex items-center gap-4 active:scale-[0.98] transition-all hover:border-indigo-500 shadow-sm">
-                  <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-xl ${item.type === 'insulation' ? 'bg-indigo-50 text-indigo-600' : 'bg-cyan-50 text-cyan-600'}`}>
-                    {item.type === 'insulation' ? <Layers className="w-6 h-6" /> : <Layout className="w-6 h-6" />}
-                  </div>
-                  <div className="flex-1 overflow-hidden">
-                    <h4 className="text-sm font-black text-slate-900 uppercase truncate">{item.name}</h4>
-                    <p className="text-[9px] text-slate-400 font-bold uppercase mt-1">{new Date(item.timestamp).toLocaleDateString()} • {item.type}</p>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-slate-300" />
-                </button>
+                <div key={item.id} className="bg-white p-4 rounded-[28px] border border-slate-200 flex items-center gap-3 hover:border-indigo-500 shadow-sm transition-all">
+                  <button
+                    onClick={() => setNavStack(prev => ({ ...prev, mode: 'item', itemId: item.id }))}
+                    className="flex-1 flex items-center gap-4 text-left overflow-hidden active:scale-[0.99]"
+                  >
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${item.type === 'insulation' ? 'bg-indigo-50 text-indigo-600' : 'bg-cyan-50 text-cyan-600'}`}>
+                      {item.type === 'insulation' ? <Layers className="w-5 h-5" /> : <Layout className="w-5 h-5" />}
+                    </div>
+                    <div className="flex-1 overflow-hidden">
+                      <h4 className="text-sm font-black text-slate-900 uppercase truncate">{item.name}</h4>
+                      <p className="text-[9px] text-slate-400 font-bold uppercase mt-1">{new Date(item.timestamp).toLocaleDateString()} • {item.type}</p>
+                    </div>
+                  </button>
+                  {item.type === 'insulation' && onOpenTakeOff && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenTakeOff(p.id, item)}
+                      title="Edit in Take-Off Lab"
+                      className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 active:scale-90 transition-all"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                  )}
+                  <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+                </div>
               ))}
             </div>
           )}
 
           {activeProjectTab === ProjectSubTab.BOM && bomSummary && (
-            <div className="space-y-6 animate-in fade-in">
-              <div className="bg-slate-900 p-8 rounded-[40px] text-white shadow-2xl space-y-6 relative overflow-hidden">
-                <div className="absolute top-0 right-0 p-8 opacity-10"><ScrollText className="w-24 h-24" /></div>
+            <div className="space-y-5 animate-in fade-in">
+              <div className="bg-slate-900 p-7 rounded-[36px] text-white shadow-2xl space-y-5 relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-6 opacity-10"><ScrollText className="w-24 h-24" /></div>
                 <h3 className="text-xl font-black uppercase tracking-tight">Shop Procurement BOM</h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="bg-white/10 p-5 rounded-3xl border border-white/10">
-                    <span className="block text-[8px] font-black uppercase opacity-60 mb-1">Total Fabric Area</span>
-                    <span className="text-xl font-black tabular-nums">{bomSummary.totalSqFt.toFixed(1)} <small className="text-[10px] opacity-60">SQ FT</small></span>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="bg-white/10 p-4 rounded-2xl border border-white/10">
+                    <span className="block text-[8px] font-black uppercase opacity-60 mb-1">Total Jacket Area</span>
+                    <span className="text-lg font-black tabular-nums">{bomSummary.totalSqFt.toFixed(1)} <small className="text-[10px] opacity-60">SQ FT</small></span>
                   </div>
-                  <div className="bg-white/10 p-5 rounded-3xl border border-white/10">
+                  <div className="bg-white/10 p-4 rounded-2xl border border-white/10">
                     <span className="block text-[8px] font-black uppercase opacity-60 mb-1">Total Roll Stock</span>
-                    <span className="text-xl font-black tabular-nums">{bomSummary.totalRollFt.toFixed(1)} <small className="text-[10px] opacity-60">LIN FT</small></span>
+                    <span className="text-lg font-black tabular-nums">{bomSummary.totalRollFt.toFixed(1)} <small className="text-[10px] opacity-60">LIN FT</small></span>
+                  </div>
+                  <div className="bg-white/10 p-4 rounded-2xl border border-white/10">
+                    <span className="block text-[8px] font-black uppercase opacity-60 mb-1">Pipe Run Total</span>
+                    <span className="text-lg font-black tabular-nums">{bomSummary.totalPipeFt.toFixed(0)} <small className="text-[10px] opacity-60">FT</small></span>
+                  </div>
+                  <div className="bg-white/10 p-4 rounded-2xl border border-white/10">
+                    <span className="block text-[8px] font-black uppercase opacity-60 mb-1">Counted Fittings</span>
+                    <span className="text-lg font-black text-orange-400 tabular-nums">{bomSummary.totalFittings} <small className="text-[10px] opacity-60 text-white">PCS</small></span>
                   </div>
                 </div>
               </div>
+
+              {/* Consolidated Jacket Order by Size # */}
+              {bomSummary.jacketLines.length > 0 && (
+                <div className="bg-white rounded-[30px] border border-slate-200 p-5 shadow-sm space-y-3">
+                  <div className="flex items-center justify-between px-1">
+                    <div className="flex items-center gap-2">
+                      <Package className="w-4 h-4 text-indigo-600" />
+                      <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-800">Straight Pipe Jackets by Size #</h4>
+                    </div>
+                    <span className="text-[9px] font-black text-slate-400 uppercase">{bomSummary.jacketLines.length} Sizes</span>
+                  </div>
+                  <div className="divide-y divide-slate-100">
+                    {bomSummary.jacketLines.map(j => (
+                      <div key={j.key} className="py-3 flex items-center justify-between gap-2">
+                        <div>
+                          <span className="text-xs font-black text-slate-900 uppercase block">
+                            Size {j.jacketSize} · {j.rollWidth}" {j.jacketType}
+                          </span>
+                          <span className="text-[10px] font-bold text-slate-400 uppercase">
+                            {j.pipeFt.toFixed(0)} ft pipe • {Math.round(j.sheets)} sheets • {j.jacketStandard}
+                          </span>
+                        </div>
+                        <span className="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-black tabular-nums shrink-0">
+                          {j.rollLinFt.toFixed(1)} ft
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Consolidated Fitting Order Sheet by Size # */}
+              {bomSummary.fittingLines.length > 0 && (
+                <div className="bg-white rounded-[30px] border border-slate-200 p-5 shadow-sm space-y-3">
+                  <div className="flex items-center justify-between px-1">
+                    <div className="flex items-center gap-2">
+                      <ShoppingBag className="w-4 h-4 text-orange-500" />
+                      <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-800">Fitting Order Sheet by Size #</h4>
+                    </div>
+                    <span className="text-[9px] font-black text-orange-600 uppercase">{bomSummary.totalFittings} Total Pcs</span>
+                  </div>
+                  <div className="divide-y divide-slate-100">
+                    {bomSummary.fittingLines.map(f => (
+                      <div key={f.key} className="py-3 flex items-center justify-between gap-2">
+                        <div>
+                          <span className="text-xs font-black text-slate-900 uppercase block">{f.label}</span>
+                          <span className="text-[10px] font-bold text-slate-400 uppercase">{f.standard}</span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-900 text-xs font-black tabular-nums">
+                            {f.sizeNumber}
+                          </span>
+                          <span className="px-2.5 py-1 rounded-xl bg-orange-600 text-white text-xs font-black tabular-nums">
+                            ×{f.qty}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-3">
                 {p.items.map(item => (
@@ -460,7 +760,9 @@ const ProjectList: React.FC<ProjectListProps> = ({
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm font-black text-indigo-600">{item.results.find(r => r.label === 'Total Area' || r.label.includes('Stretchout'))?.value ?? '—'}</p>
+                      <p className="text-sm font-black text-indigo-600">
+                        {item.results.find(r => r.label === 'Net Surface Area' || r.label === 'Total Area' || r.label.includes('Stretchout'))?.value ?? '—'}
+                      </p>
                     </div>
                   </div>
                 ))}
@@ -471,7 +773,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                 disabled={p.items.length === 0}
                 className="w-full py-5 bg-indigo-600 text-white rounded-3xl font-black uppercase tracking-[0.2em] text-[10px] shadow-xl flex items-center justify-center gap-3 active:scale-95 disabled:opacity-40 transition-all"
               >
-                <Download className="w-4 h-4" /> Export Fabrication CSV
+                <Download className="w-4 h-4" /> Export Supply-House CSV
               </button>
             </div>
           )}
@@ -526,20 +828,20 @@ const ProjectList: React.FC<ProjectListProps> = ({
   return null;
 };
 
-const SpecSection = ({ title, items, icon }: any) => (
-  <div className="bg-white rounded-[40px] border border-slate-200 shadow-sm overflow-hidden">
-    <div className="bg-slate-900 px-8 py-6 flex items-center gap-4">
-      <div className="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center">{icon}</div>
-      <h4 className="text-[10px] font-black text-white uppercase tracking-widest">{title}</h4>
+const SpecSection: React.FC<{ title: string; items: string[]; icon: React.ReactNode }> = ({ title, items, icon }) => (
+  <div className="bg-white p-6 rounded-[32px] border border-slate-200 space-y-3 shadow-sm">
+    <div className="flex items-center gap-3">
+      {icon}
+      <h4 className="text-xs font-black uppercase tracking-widest text-slate-900">{title}</h4>
     </div>
-    <div className="p-8 space-y-3">
-      {items.map((item: string, i: number) => (
-        <div key={i} className="flex gap-4">
-          <span className="text-indigo-400 font-black">•</span>
-          <p className="text-xs font-bold text-slate-600 uppercase leading-relaxed">{item}</p>
-        </div>
+    <ul className="space-y-2">
+      {items.map((item, idx) => (
+        <li key={idx} className="text-xs font-bold text-slate-600 leading-relaxed flex items-start gap-2">
+          <span className="text-indigo-500 font-black">•</span>
+          <span>{item}</span>
+        </li>
       ))}
-    </div>
+    </ul>
   </div>
 );
 

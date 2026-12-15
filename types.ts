@@ -131,6 +131,16 @@ export interface ProjectLog {
   message: string;
 }
 
+export interface ProjectSpecPreset {
+  pipeSystem?: string;
+  insulationType?: string;
+  jacketType?: string;
+  thickness?: number;
+  layerCount?: number;
+  rollWidth?: 36 | 48;
+  overlap?: number;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -141,6 +151,8 @@ export interface Project {
   items: SavedItem[];
   notes: string;
   developmentSpec?: ProjectSpec;
+  specPreset?: ProjectSpecPreset;
+  draftTakeOff?: Partial<InsulationData>;
   progress: number;
   logs: ProjectLog[];
 }

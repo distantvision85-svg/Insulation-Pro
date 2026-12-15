@@ -9,6 +9,7 @@ import { reviewLayoutGeometry } from '../../services/geminiService';
 import { formatLength, formatResultValue } from '../../utils/units';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { downloadDxfPattern, downloadSvgPattern, printPattern1to1 } from '../../utils/patternExport';
+import { buildAutoLayoutName } from '../../utils/projectBom';
 import {
   Maximize2,
   Save,
@@ -43,6 +44,7 @@ import {
 
 interface LayoutCalcProps {
   projects?: Project[];
+  activeProject?: Project | null;
   onSave?: (projectId: string, item: Omit<SavedItem, 'id' | 'timestamp'>) => void;
   initialParams?: LayoutParams;
   pipeSpecs: GlobalPipeSpecs;
@@ -64,12 +66,12 @@ const FACTORY_DEFAULTS: Record<string, any> = {
   'square-to-round': { sideLength: 10, sideWidth: 10, height: 12, offset: 0, branchDiameter: 6, ordinateCount: 12 },
 };
 
-const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], onSave, initialParams, pipeSpecs, onPipeSpecsChange, settings }) => {
+const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = null, onSave, initialParams, pipeSpecs, onPipeSpecsChange, settings }) => {
   const [activeSubTab, setActiveSubTab] = useState<SubTab>(SubTab.INPUT);
   const [draftView, setDraftView] = useState<DraftView>(DraftView.ELEVATION);
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [itemName, setItemName] = useState('');
-  const [selectedProjectId, setSelectedProjectId] = useState(projects[0]?.id || '');
+  const [selectedProjectId, setSelectedProjectId] = useState(activeProject?.id || projects[0]?.id || '');
   const [activeModule, setActiveModule] = useState<LayoutModule | null>(null);
 
   // Viewport State
@@ -114,10 +116,12 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], onSave, initialP
   }, [initialParams]);
 
   useEffect(() => {
-    if (!selectedProjectId && projects[0]?.id) {
+    if (activeProject?.id) {
+      setSelectedProjectId(activeProject.id);
+    } else if (!selectedProjectId && projects[0]?.id) {
       setSelectedProjectId(projects[0].id);
     }
-  }, [projects, selectedProjectId]);
+  }, [activeProject?.id, projects, selectedProjectId]);
 
   useEffect(() => {
     try {
@@ -564,8 +568,37 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], onSave, initialP
                       <span className="text-[8px] font-black uppercase tracking-widest">SVG</span>
                     </button>
                   </div>
-                  <button onClick={() => { setShowSaveDialog(true); setIsSettingsOpen(false); }} className="w-full py-5 bg-emerald-600 text-white rounded-3xl font-black uppercase tracking-[0.2em] text-[10px] shadow-2xl flex items-center justify-center gap-3 active:scale-95 transition-all">
-                    <Save className="w-4 h-4" /> Save Blueprint
+                  <button
+                    onClick={() => {
+                      const targetId = activeProject?.id || selectedProjectId;
+                      if (onSave && targetId) {
+                        onSave(targetId, {
+                          name: buildAutoLayoutName(fullParams, activeModule?.label),
+                          type: 'layout',
+                          parameters: fullParams,
+                          results,
+                          ordinates,
+                        });
+                        setIsSettingsOpen(false);
+                      } else {
+                        setItemName(buildAutoLayoutName(fullParams, activeModule?.label));
+                        setShowSaveDialog(true);
+                        setIsSettingsOpen(false);
+                      }
+                    }}
+                    className="w-full py-5 bg-emerald-600 text-white rounded-3xl font-black uppercase tracking-[0.15em] text-[10px] shadow-2xl flex items-center justify-center gap-3 active:scale-95 transition-all"
+                  >
+                    <Zap className="w-4 h-4" /> Log to {activeProject?.name || 'Active Job'}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setItemName(buildAutoLayoutName(fullParams, activeModule?.label));
+                      setShowSaveDialog(true);
+                      setIsSettingsOpen(false);
+                    }}
+                    className="w-full py-3.5 bg-slate-800 text-slate-300 border border-white/10 rounded-2xl font-black uppercase tracking-[0.18em] text-[9px] flex items-center justify-center gap-2 active:scale-95 transition-all"
+                  >
+                    <Save className="w-3.5 h-3.5" /> Save With Custom Tag
                   </button>
                 </div>
               </div>

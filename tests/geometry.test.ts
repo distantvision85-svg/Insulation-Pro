@@ -6,6 +6,7 @@ import { buildDxfContent } from '../utils/patternExport';
 import { unfoldReducerPattern, unfoldSquareToRoundPattern } from '../utils/triangulation';
 import { buildWireframeScene, circleXZ } from '../utils/wireframe3d';
 import { getTakeOffSizing } from '../utils/fittingSizing';
+import { computeProjectBom, buildProjectBomCsv, buildAutoTakeOffName } from '../utils/projectBom';
 import { ElbowModule } from '../features/layout/modules/elbowModule';
 import { ConeModule } from '../features/layout/modules/coneModule';
 import { OffsetModule } from '../features/layout/modules/offsetModule';
@@ -14,7 +15,7 @@ import { ReducerModule } from '../features/layout/modules/reducerModule';
 import { BullheadTeeModule } from '../features/layout/modules/bullheadTeeModule';
 import { UnifiedTeeModule } from '../features/layout/modules/unifiedTeeModule';
 import { EndCap1PcModule, EndCap2PcModule } from '../features/layout/modules/endCapModule';
-import { LayoutParams, LayoutType } from '../types';
+import { LayoutParams, LayoutType, Project } from '../types';
 
 const makeParams = (type: LayoutType, overrides: Partial<LayoutParams> = {}): LayoutParams => ({
   type,
@@ -226,4 +227,80 @@ test('EndCap1PcModule and EndCap2PcModule compute exact radii and export clean D
   const dxf2 = buildDxfContent(p2, o2.results, o2.ordinates);
   assert.ok(dxf2.includes('\nARC\n'), '2-PC End Cap DXF should emit ARC entities');
   assert.ok(dxf2.includes('SEAM_ALLOWANCE'));
+});
+
+test('computeProjectBom rolls up jackets and fittings by Size # and exports supply-house CSV', () => {
+  const proj: Project = {
+    id: 'p1',
+    name: 'Unit 4 Steam',
+    client: 'Refinery',
+    location: 'North',
+    status: 'active',
+    createdAt: Date.now(),
+    notes: '',
+    progress: 20,
+    logs: [],
+    items: [
+      {
+        id: 'i1',
+        name: '1-1/4" × 1.5" • 60 ft',
+        type: 'insulation',
+        timestamp: Date.now(),
+        parameters: {
+          nominalSize: '1-1/4',
+          thickness: 1.5,
+          layerCount: 1,
+          jacketType: 'Aluminum (Smooth)',
+          rollWidth: 36,
+          length: 60,
+          fittings: { '90lr': 4, 'endcap2pc': 2 },
+        },
+        results: [
+          { label: 'Net Surface Area', value: '75.00', unit: 'sq ft' },
+          { label: 'Roll Lin. Ft', value: '30.5', unit: 'lin ft' },
+          { label: '3-ft Sheets Req.', value: 21, unit: 'sheets' },
+        ],
+      },
+      {
+        id: 'i2',
+        name: '1-1/4" × 1.5" • 40 ft',
+        type: 'insulation',
+        timestamp: Date.now(),
+        parameters: {
+          nominalSize: '1-1/4',
+          thickness: 1.5,
+          layerCount: 1,
+          jacketType: 'Aluminum (Smooth)',
+          rollWidth: 36,
+          length: 40,
+          fittings: { '90lr': 3, 'endcap2pc': 1 },
+        },
+        results: [
+          { label: 'Net Surface Area', value: '50.00', unit: 'sq ft' },
+          { label: 'Roll Lin. Ft', value: '20.5', unit: 'lin ft' },
+          { label: '3-ft Sheets Req.', value: 14, unit: 'sheets' },
+        ],
+      },
+    ],
+  };
+
+  const bom = computeProjectBom(proj);
+  assert.equal(bom.totalSqFt, 125);
+  assert.equal(bom.totalRollFt, 51);
+  assert.equal(bom.totalPipeFt, 100);
+  assert.equal(bom.totalFittings, 10);
+  assert.equal(bom.jacketLines.length, 1);
+  assert.equal(bom.jacketLines[0].jacketSize, '#5');
+  assert.equal(bom.fittingLines.find(f => f.fittingId === '90lr')?.qty, 7);
+  assert.equal(bom.fittingLines.find(f => f.fittingId === '90lr')?.sizeNumber, '#9');
+  assert.equal(bom.fittingLines.find(f => f.fittingId === 'endcap2pc')?.qty, 3);
+  assert.equal(bom.fittingLines.find(f => f.fittingId === 'endcap2pc')?.sizeNumber, '#5');
+
+  const csv = buildProjectBomCsv(proj);
+  assert.ok(csv.includes('CONSOLIDATED JACKET ORDER BY SIZE #'));
+  assert.ok(csv.includes('CONSOLIDATED FITTING ORDER BY SIZE #'));
+  assert.ok(csv.includes('"#9"'));
+
+  const auto = buildAutoTakeOffName({ nominalSize: '6', thickness: 1.5, layerCount: 1, length: 45 } as any, 4);
+  assert.equal(auto, '6" × 1.5" • 45 ft • 4 fit');
 });

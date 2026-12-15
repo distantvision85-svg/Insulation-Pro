@@ -1,15 +1,41 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { SubTab, InsulationData, CalculationResult, Project, SavedItem, GlobalPipeSpecs, AppSettings } from '../../types';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import {
+  SubTab,
+  InsulationData,
+  CalculationResult,
+  Project,
+  SavedItem,
+  GlobalPipeSpecs,
+  AppSettings
+} from '../../types';
 import SubTabNav from '../../components/SubTabNav';
-import { ICONS, PIPE_SYSTEMS, INSULATION_TYPES, JACKET_TYPES, PIPE_SIZES } from '../../constants';
+import { PIPE_SYSTEMS, INSULATION_TYPES, JACKET_TYPES, PIPE_SIZES } from '../../constants';
 import { getTakeOffSizing } from '../../utils/fittingSizing';
+import { buildAutoTakeOffName } from '../../utils/projectBom';
 import { formatResultValue } from '../../utils/units';
 import { useWakeLock } from '../../hooks/useWakeLock';
-import { Scroll, PackageCheck, Plus, Minus, Wrench , ChevronDown } from 'lucide-react';
+import {
+  Scroll,
+  PackageCheck,
+  Plus,
+  Minus,
+  Wrench,
+  ChevronDown,
+  Zap,
+  RotateCcw,
+  Pencil,
+  Check,
+  X
+} from 'lucide-react';
 
 interface InsulationCalcProps {
   projects?: Project[];
+  activeProject?: Project | null;
   onSave?: (projectId: string, item: Omit<SavedItem, 'id' | 'timestamp'>) => void;
+  onSaveDraft?: (projectId: string, draft: Partial<InsulationData>) => void;
+  editingItem?: { projectId: string; item: SavedItem } | null;
+  onUpdateItem?: (projectId: string, itemId: string, item: Omit<SavedItem, 'id' | 'timestamp'>) => void;
+  onCancelEdit?: () => void;
   pipeSpecs: GlobalPipeSpecs;
   onPipeSpecsChange: (specs: Partial<GlobalPipeSpecs>) => void;
   settings: AppSettings;
@@ -18,7 +44,7 @@ interface InsulationCalcProps {
 type DrawingView = 'section' | 'isometric' | 'pattern';
 
 const THICKNESS_OPTIONS = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0];
-const OVERLAP_OPTIONS = [1, 2, 3];
+const OVERLAP_OPTIONS = [1, 1.5, 2, 3];
 const ROLL_WIDTHS = [36, 48];
 
 const COMMON_FITTINGS = [
@@ -32,36 +58,130 @@ const COMMON_FITTINGS = [
   { id: 'endcap2pc', label: '2-Pc End Cap' },
 ];
 
-const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, pipeSpecs, onPipeSpecsChange, settings }) => {
+const emptyFittings = (): Record<string, number> =>
+  COMMON_FITTINGS.reduce<Record<string, number>>((acc, f) => ({ ...acc, [f.id]: 0 }), {});
+
+type LocalTakeOffData = Omit<InsulationData, 'pipeOD' | 'nominalSize' | 'pipeMaterial'>;
+
+function buildInitialData(settings: AppSettings, project?: Project | null): LocalTakeOffData {
+  const preset = project?.specPreset;
+  const draft = project?.draftTakeOff;
+  return {
+    thickness: draft?.thickness ?? preset?.thickness ?? 1.5,
+    length: draft?.length ?? 100,
+    layerCount: draft?.layerCount ?? preset?.layerCount ?? 1,
+    overlap: draft?.overlap ?? preset?.overlap ?? settings.defaultLap ?? 1.5,
+    rollWidth: (draft?.rollWidth ?? preset?.rollWidth ?? 36) as 36 | 48,
+    pipeSystem: draft?.pipeSystem ?? preset?.pipeSystem ?? PIPE_SYSTEMS[0],
+    insulationType: draft?.insulationType ?? preset?.insulationType ?? INSULATION_TYPES[0],
+    jacketType: draft?.jacketType ?? preset?.jacketType ?? JACKET_TYPES[0],
+    lapLength: draft?.lapLength ?? preset?.overlap ?? settings.defaultLap ?? 1.5,
+    hemLength: draft?.hemLength ?? 0.5,
+    elbowRadius: draft?.elbowRadius ?? 'LR',
+    customRadius: draft?.customRadius ?? 12,
+    fittings: { ...emptyFittings(), ...(draft?.fittings || {}) },
+  };
+}
+
+const InsulationCalc: React.FC<InsulationCalcProps> = ({
+  projects = [],
+  activeProject = null,
+  onSave,
+  onSaveDraft,
+  editingItem = null,
+  onUpdateItem,
+  onCancelEdit,
+  pipeSpecs,
+  onPipeSpecsChange,
+  settings
+}) => {
   useWakeLock(settings.wakeLock !== false);
   const [activeSubTab, setActiveSubTab] = useState<SubTab>(SubTab.INPUT);
   const [drawingView, setDrawingView] = useState<DrawingView>('section');
   const [lapClock] = useState<number>(12);
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [itemName, setItemName] = useState('');
-  const [selectedProjectId, setSelectedProjectId] = useState(projects[0]?.id || '');
+  const [selectedProjectId, setSelectedProjectId] = useState(activeProject?.id || projects[0]?.id || '');
+  const [draftSavedPulse, setDraftSavedPulse] = useState(false);
 
+  const [data, setData] = useState<LocalTakeOffData>(() => buildInitialData(settings, activeProject));
+  const lastLoadedProjectIdRef = useRef<string | null>(activeProject?.id || null);
+  const lastPresetSigRef = useRef<string>(JSON.stringify(activeProject?.specPreset || {}));
+  const lastEditIdRef = useRef<string | null>(null);
+
+  // Sync target project when activeProject changes
   useEffect(() => {
-    if (!selectedProjectId && projects[0]?.id) {
+    if (activeProject?.id) {
+      setSelectedProjectId(activeProject.id);
+    } else if (!selectedProjectId && projects[0]?.id) {
       setSelectedProjectId(projects[0].id);
     }
-  }, [projects, selectedProjectId]);
+  }, [activeProject?.id, projects, selectedProjectId]);
 
-  const [data, setData] = useState<Omit<InsulationData, 'pipeOD' | 'nominalSize' | 'pipeMaterial'>>({
-    thickness: 1.5,
-    length: 100,
-    layerCount: 1,
-    overlap: settings.defaultLap ?? 1.5,
-    rollWidth: 36,
-    pipeSystem: PIPE_SYSTEMS[0],
-    insulationType: INSULATION_TYPES[0],
-    jacketType: JACKET_TYPES[0],
-    lapLength: settings.defaultLap ?? 1.5,
-    hemLength: 0.5,
-    elbowRadius: 'LR',
-    customRadius: 12,
-    fittings: COMMON_FITTINGS.reduce<Record<string, number>>((acc, f) => ({ ...acc, [f.id]: 0 }), {})
-  });
+  // Load saved item when entering in-place edit mode
+  useEffect(() => {
+    if (editingItem && editingItem.item.id !== lastEditIdRef.current) {
+      lastEditIdRef.current = editingItem.item.id;
+      const p = editingItem.item.parameters as Partial<InsulationData> | undefined;
+      if (p) {
+        setData({
+          thickness: p.thickness ?? 1.5,
+          length: p.length ?? 0,
+          layerCount: p.layerCount ?? 1,
+          overlap: p.overlap ?? settings.defaultLap ?? 1.5,
+          rollWidth: (p.rollWidth ?? 36) as 36 | 48,
+          pipeSystem: p.pipeSystem ?? PIPE_SYSTEMS[0],
+          insulationType: p.insulationType ?? INSULATION_TYPES[0],
+          jacketType: p.jacketType ?? JACKET_TYPES[0],
+          lapLength: p.lapLength ?? p.overlap ?? settings.defaultLap ?? 1.5,
+          hemLength: p.hemLength ?? 0.5,
+          elbowRadius: p.elbowRadius ?? 'LR',
+          customRadius: p.customRadius ?? 12,
+          fittings: { ...emptyFittings(), ...(p.fittings || {}) },
+        });
+      }
+      setItemName(editingItem.item.name);
+      setActiveSubTab(SubTab.INPUT);
+    } else if (!editingItem && lastEditIdRef.current) {
+      lastEditIdRef.current = null;
+      setItemName('');
+    }
+  }, [editingItem, settings.defaultLap]);
+
+  // Restore project draft / preset when switching active project
+  useEffect(() => {
+    if (editingItem) return;
+    const pid = activeProject?.id || null;
+    if (pid && pid !== lastLoadedProjectIdRef.current) {
+      lastLoadedProjectIdRef.current = pid;
+      lastPresetSigRef.current = JSON.stringify(activeProject?.specPreset || {});
+      setData(buildInitialData(settings, activeProject));
+      if (activeProject?.draftTakeOff?.nominalSize) {
+        onPipeSpecsChange({ nominal: activeProject.draftTakeOff.nominalSize });
+      }
+    }
+  }, [activeProject, editingItem, settings, onPipeSpecsChange]);
+
+  // Apply updated project specPreset immediately if user changes preset on the active job
+  useEffect(() => {
+    if (editingItem || !activeProject?.specPreset) return;
+    const sig = JSON.stringify(activeProject.specPreset);
+    if (sig !== lastPresetSigRef.current) {
+      lastPresetSigRef.current = sig;
+      const preset = activeProject.specPreset;
+      setData(prev => ({
+        ...prev,
+        pipeSystem: preset.pipeSystem ?? prev.pipeSystem,
+        insulationType: preset.insulationType ?? prev.insulationType,
+        jacketType: preset.jacketType ?? prev.jacketType,
+        thickness: preset.thickness ?? prev.thickness,
+        layerCount: preset.layerCount ?? prev.layerCount,
+        rollWidth: preset.rollWidth ?? prev.rollWidth,
+        overlap: preset.overlap ?? prev.overlap,
+        lapLength: preset.overlap ?? prev.lapLength,
+      }));
+    }
+  }, [activeProject?.specPreset, editingItem]);
 
   const fullData: InsulationData = {
     ...data,
@@ -69,6 +189,24 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
     nominalSize: pipeSpecs.nominal,
     pipeMaterial: pipeSpecs.material
   };
+
+  // Debounced auto-save of live working draft to active project
+  useEffect(() => {
+    if (editingItem || !activeProject?.id || !onSaveDraft) return;
+    const timer = window.setTimeout(() => {
+      onSaveDraft(activeProject.id, fullData);
+      setDraftSavedPulse(true);
+      window.setTimeout(() => setDraftSavedPulse(false), 1200);
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [
+    activeProject?.id,
+    editingItem,
+    data,
+    pipeSpecs.nominal,
+    pipeSpecs.od,
+    pipeSpecs.material
+  ]);
 
   const sizing = useMemo(
     () => getTakeOffSizing(fullData.nominalSize, fullData.thickness, fullData.layerCount, fullData.jacketType),
@@ -100,7 +238,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
 
     const endLap = fullData.lapLength ?? settings.defaultLap ?? 1.5;
     const effectiveWidth = Math.max(0.5, (fullData.rollWidth - endLap) / 12);
-    const piecesNeeded = Math.ceil(fullData.length / effectiveWidth);
+    const piecesNeeded = fullData.length > 0 ? Math.ceil(fullData.length / effectiveWidth) : 0;
     const rollLinearFeet = (piecesNeeded * cutLength) / 12;
     const rolls100Ft = rollLinearFeet / 100;
 
@@ -117,10 +255,51 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
     ];
   }, [fullData, settings.precision, settings.jacketGauge, settings.defaultLap, totalFittings, sizing]);
 
-  const handleSave = () => {
-    if (onSave && selectedProjectId && itemName) {
+  const targetProjectId = activeProject?.id || selectedProjectId;
+  const targetProjectName = activeProject?.name || projects.find(p => p.id === targetProjectId)?.name || 'Active Job';
+  const autoName = buildAutoTakeOffName(fullData, totalFittings);
+
+  const handleQuickLog = (resetForNextLine: boolean) => {
+    if (editingItem && onUpdateItem) {
+      onUpdateItem(editingItem.projectId, editingItem.item.id, {
+        name: itemName.trim() || autoName,
+        type: 'insulation',
+        parameters: fullData,
+        results
+      });
+      return;
+    }
+    if (!onSave || !targetProjectId) return;
+    onSave(targetProjectId, {
+      name: autoName,
+      type: 'insulation',
+      parameters: fullData,
+      results
+    });
+    if (resetForNextLine) {
+      setData(prev => ({
+        ...prev,
+        length: 0,
+        fittings: emptyFittings(),
+      }));
+    }
+  };
+
+  const handleCustomSave = () => {
+    const finalName = itemName.trim() || autoName;
+    if (editingItem && onUpdateItem) {
+      onUpdateItem(editingItem.projectId, editingItem.item.id, {
+        name: finalName,
+        type: 'insulation',
+        parameters: fullData,
+        results
+      });
+      setShowSaveDialog(false);
+      return;
+    }
+    if (onSave && selectedProjectId) {
       onSave(selectedProjectId, {
-        name: itemName,
+        name: finalName,
         type: 'insulation',
         parameters: fullData,
         results
@@ -130,13 +309,84 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
     }
   };
 
+  const renderQuickActionBar = () => {
+    if (editingItem) {
+      return (
+        <div className="flex gap-2 pt-2">
+          <button
+            type="button"
+            onClick={() => handleQuickLog(false)}
+            className="flex-1 bg-emerald-600 text-white font-black py-4 rounded-2xl flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all text-[11px] uppercase tracking-widest"
+          >
+            <Check className="w-4 h-4" /> Update Saved Run
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setItemName(editingItem.item.name);
+              setShowSaveDialog(true);
+            }}
+            title="Rename saved run"
+            className="px-4 bg-white border border-slate-200 text-slate-600 rounded-2xl flex items-center justify-center active:scale-95 transition-all"
+          >
+            <Pencil className="w-4 h-4" />
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-2 pt-2">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={!targetProjectId}
+            onClick={() => handleQuickLog(false)}
+            className="flex-1 bg-indigo-600 text-white font-black py-4 px-3 rounded-2xl flex items-center justify-center gap-2 shadow-lg active:scale-95 disabled:opacity-40 transition-all text-[11px] uppercase tracking-wider"
+          >
+            <Zap className="w-4 h-4 text-amber-300 shrink-0" />
+            <span className="truncate">Log to {targetProjectName}</span>
+          </button>
+          <button
+            type="button"
+            disabled={!targetProjectId}
+            onClick={() => {
+              setItemName(autoName);
+              setShowSaveDialog(true);
+            }}
+            title="Custom Name / Pick Job"
+            className="px-4 bg-white border border-slate-200 text-slate-600 rounded-2xl flex items-center justify-center active:scale-95 disabled:opacity-40 transition-all shadow-sm"
+          >
+            <Pencil className="w-4 h-4" />
+          </button>
+        </div>
+        <button
+          type="button"
+          disabled={!targetProjectId}
+          onClick={() => handleQuickLog(true)}
+          className="w-full bg-slate-900 text-white font-black py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 shadow active:scale-95 disabled:opacity-40 transition-all text-[10px] uppercase tracking-widest"
+        >
+          <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
+          Log &amp; Reset For Next Line (Keep Spec)
+        </button>
+      </div>
+    );
+  };
+
   const renderContent = () => {
     switch (activeSubTab) {
       case SubTab.INPUT:
         return (
-          <div className="p-4 space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300 pb-24">
+          <div className="p-4 space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300 pb-28">
             <section className="space-y-3">
-              <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-1">System & Piping</h3>
+              <div className="flex items-center justify-between px-1">
+                <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">System &amp; Piping</h3>
+                {activeProject && !editingItem && (
+                  <span className={`text-[9px] font-black uppercase tracking-wider transition-opacity ${draftSavedPulse ? 'text-emerald-600 opacity-100' : 'text-slate-400 opacity-75'}`}>
+                    {draftSavedPulse ? 'Draft Auto-Saved ✓' : `Auto-Draft: ${activeProject.name}`}
+                  </span>
+                )}
+              </div>
               <div className="bg-white p-5 rounded-3xl border border-slate-200 space-y-4 shadow-sm">
                 <SelectField label="Pipe System" value={data.pipeSystem} options={PIPE_SYSTEMS} onChange={(v: string) => setData({ ...data, pipeSystem: v })} />
                 <div className="grid grid-cols-2 gap-4">
@@ -158,17 +408,19 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
                 </div>
                 <SelectField label="Jacket Material" value={data.jacketType} options={JACKET_TYPES} onChange={(v: string) => setData({ ...data, jacketType: v })} />
                 <div className="grid grid-cols-2 gap-4">
-                  <SelectField label="Lap (in)" value={data.overlap} options={OVERLAP_OPTIONS} onChange={(v: string) => setData({ ...data, overlap: parseFloat(v) })} />
+                  <SelectField label="Lap (in)" value={data.overlap} options={OVERLAP_OPTIONS} onChange={(v: string) => setData({ ...data, overlap: parseFloat(v), lapLength: parseFloat(v) })} />
                   <SelectField label="Insulation Layers" value={data.layerCount} options={[1, 2]} displayMap={{ "1": "1 Layer", "2": "2 Layers" }} onChange={(v: string) => setData({ ...data, layerCount: parseInt(v, 10) })} />
                 </div>
               </div>
             </section>
+
+            {renderQuickActionBar()}
           </div>
         );
 
       case SubTab.GUIDE:
         return (
-          <div className="p-4 space-y-4 animate-in fade-in duration-300 pb-24">
+          <div className="p-4 space-y-4 animate-in fade-in duration-300 pb-28">
             <div className="bg-slate-900 text-white p-6 rounded-[32px] flex items-center justify-between shadow-xl">
               <div className="flex items-center gap-3">
                 <Wrench className="w-5 h-5 text-orange-400" />
@@ -213,12 +465,14 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
                 );
               })}
             </div>
+
+            {renderQuickActionBar()}
           </div>
         );
 
       case SubTab.RESULTS:
         return (
-          <div className="p-4 space-y-4 animate-in fade-in duration-300 pb-24">
+          <div className="p-4 space-y-4 animate-in fade-in duration-300 pb-28">
             <div className="grid grid-cols-1 gap-3">
               {results.map((res, i) => {
                 const fmt = formatResultValue(res.value, res.unit, settings.unitSystem, settings.precision, settings.imperialDisplay);
@@ -239,7 +493,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
             <div className="bg-white p-5 rounded-[32px] border border-slate-200 shadow-sm space-y-3">
               <div className="flex items-center justify-between px-1">
                 <div>
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-800">Jacket & Fitting Sizing #s</h4>
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-800">Jacket &amp; Fitting Sizing #s</h4>
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                     {pipeSpecs.nominal}" NPS × {sizing.effectiveThickness}" Total Insul
                   </p>
@@ -253,7 +507,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
                 <div className="py-2.5 flex items-center justify-between">
                   <div>
                     <span className="text-xs font-black text-slate-800 uppercase block">Straight Pipe Jacket</span>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase">Cut & Roll · Fab Straps</span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase">Cut &amp; Roll · Fab Straps</span>
                   </div>
                   <span className="px-3 py-1 rounded-xl bg-indigo-600 text-white text-xs font-black tabular-nums">
                     {sizing.jacketSize}
@@ -294,9 +548,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
               </p>
             </div>
 
-            <button onClick={() => setShowSaveDialog(true)} className="w-full bg-indigo-600 text-white font-black py-5 rounded-3xl flex items-center justify-center gap-3 shadow-xl active:scale-95 transition-all mt-4 text-xs uppercase tracking-[0.2em]">
-              {ICONS.PLUS} Save Project Item
-            </button>
+            {renderQuickActionBar()}
           </div>
         );
 
@@ -346,7 +598,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
                     <path d="M 10 0 L 10 100" stroke="#f43f5e" strokeWidth="1" strokeDasharray="4 2" />
                     <path d="M 150 0 L 150 100" stroke="#f43f5e" strokeWidth="1" strokeDasharray="4 2" />
                     <text x="80" y="55" textAnchor="middle" fontSize="10" fill="#4f46e5" fontWeight="black">CUT: {cutFmt.value} {cutFmt.unit}</text>
-                    <text x="80" y="115" textAnchor="middle" fontSize="6" fill="#94a3b8" fontWeight="bold">HEM & OVERLAP ALLOWANCE INCL.</text>
+                    <text x="80" y="115" textAnchor="middle" fontSize="6" fill="#94a3b8" fontWeight="bold">HEM &amp; OVERLAP ALLOWANCE INCL.</text>
                   </g>
                 )}
               </svg>
@@ -362,16 +614,34 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({ projects = [], onSave, 
 
   return (
     <div className="flex flex-col h-full bg-slate-50">
+      {editingItem && (
+        <div className="bg-emerald-600 text-white px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
+          <div className="min-w-0">
+            <span className="text-[9px] font-black uppercase tracking-widest opacity-80 block">Editing Saved Run</span>
+            <span className="text-xs font-black uppercase truncate block">{editingItem.item.name}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => onCancelEdit?.()}
+            className="px-3 py-1.5 rounded-xl bg-white/15 text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shrink-0 active:scale-95"
+          >
+            <X className="w-3.5 h-3.5" /> Cancel
+          </button>
+        </div>
+      )}
       <SubTabNav activeSubTab={activeSubTab} setActiveSubTab={setActiveSubTab} labels={{ [SubTab.GUIDE]: 'Fittings' }} />
       <div className="flex-1 overflow-y-auto no-scrollbar">{renderContent()}</div>
       {showSaveDialog && (
         <SaveDialog
+          title={editingItem ? 'Rename & Update Run' : 'Custom Tag / Target Job'}
+          buttonLabel={editingItem ? 'Update Saved Run' : 'Save To Project'}
           itemName={itemName}
           setItemName={setItemName}
           selectedProjectId={selectedProjectId}
           setSelectedProjectId={setSelectedProjectId}
           projects={projects}
-          onSave={handleSave}
+          showProjectSelect={!editingItem}
+          onSave={handleCustomSave}
           onClose={() => setShowSaveDialog(false)}
         />
       )}
@@ -391,7 +661,7 @@ const SelectField = ({ label, value, options, onChange, displayMap }: any) => (
   </div>
 );
 
-const SaveDialog = ({ itemName, setItemName, selectedProjectId, setSelectedProjectId, projects, onSave, onClose }: any) => (
+const SaveDialog = ({ title, buttonLabel, itemName, setItemName, selectedProjectId, setSelectedProjectId, projects, showProjectSelect, onSave, onClose }: any) => (
   <div
     className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] flex items-end sm:items-center justify-center p-4"
     onClick={onClose}
@@ -401,15 +671,17 @@ const SaveDialog = ({ itemName, setItemName, selectedProjectId, setSelectedProje
       onClick={(e) => e.stopPropagation()}
     >
       <div className="p-8 space-y-5">
-        <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">Archive Take-off</h3>
+        <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">{title}</h3>
         <div className="space-y-4">
-          <input autoFocus value={itemName} onChange={(e) => setItemName(e.target.value)} placeholder="e.g. Unit 4 Steam Line" className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-600" />
-          <select value={selectedProjectId} onChange={(e) => setSelectedProjectId(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 font-bold text-slate-700">
-            {projects.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+          <input autoFocus value={itemName} onChange={(e) => setItemName(e.target.value)} placeholder="e.g. Line 402-ST-6" className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-600" />
+          {showProjectSelect && (
+            <select value={selectedProjectId} onChange={(e) => setSelectedProjectId(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 font-bold text-slate-700">
+              {projects.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          )}
         </div>
-        <button onClick={onSave} disabled={!itemName || !selectedProjectId} className="w-full py-5 text-xs font-black uppercase tracking-widest bg-indigo-600 text-white rounded-[24px] shadow-xl active:scale-95 disabled:opacity-50 transition-all">
-          Save To Project
+        <button onClick={onSave} disabled={!selectedProjectId} className="w-full py-5 text-xs font-black uppercase tracking-widest bg-indigo-600 text-white rounded-[24px] shadow-xl active:scale-95 disabled:opacity-50 transition-all">
+          {buttonLabel}
         </button>
         <button onClick={onClose} className="w-full py-2 text-[10px] font-black uppercase tracking-widest text-slate-400">
           Cancel
