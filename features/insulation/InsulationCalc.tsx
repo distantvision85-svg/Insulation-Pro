@@ -13,6 +13,7 @@ import { PIPE_SYSTEMS, INSULATION_TYPES, JACKET_TYPES, PIPE_SIZES } from '../../
 import { getTakeOffSizing } from '../../utils/fittingSizing';
 import { resolveInsulationOuterOD, FITTING_EQUIV_FT, computeHardwareTally } from '../../utils/pipingCatalog';
 import { buildAutoTakeOffName } from '../../utils/projectBom';
+import { parseVoiceTakeOff } from '../../utils/voiceParser';
 import { formatResultValue } from '../../utils/units';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import {
@@ -26,7 +27,9 @@ import {
   RotateCcw,
   Pencil,
   Check,
-  X
+  X,
+  Mic,
+  MicOff
 } from 'lucide-react';
 
 interface InsulationCalcProps {
@@ -108,6 +111,64 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
   const [itemName, setItemName] = useState('');
   const [selectedProjectId, setSelectedProjectId] = useState(activeProject?.id || projects[0]?.id || '');
   const [draftSavedPulse, setDraftSavedPulse] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceFeedback, setVoiceFeedback] = useState<string | null>(null);
+  const speechRecRef = useRef<any>(null);
+
+  const applyVoiceTranscript = (transcript: string) => {
+    const parsed = parseVoiceTakeOff(transcript);
+    if (parsed.nominalSize) {
+      onPipeSpecsChange({ nominal: parsed.nominalSize });
+    }
+    setData(prev => {
+      const nextFittings = { ...prev.fittings };
+      for (const [fid, qty] of Object.entries(parsed.fittings)) {
+        nextFittings[fid] = (nextFittings[fid] || 0) + qty;
+      }
+      return {
+        ...prev,
+        thickness: parsed.thickness ?? prev.thickness,
+        length: parsed.length ?? prev.length,
+        fittings: nextFittings,
+      };
+    });
+    setVoiceFeedback(
+      parsed.summaryParts.length > 0
+        ? `Heard: "${transcript}" → Applied ${parsed.summaryParts.join(', ')}`
+        : `Heard: "${transcript}" (try: "6 inch, 1.5 thick, 45 feet, four 90s")`
+    );
+  };
+
+  const toggleVoiceDictation = () => {
+    if (isListening && speechRecRef.current) {
+      speechRecRef.current.stop();
+      setIsListening(false);
+      return;
+    }
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      const manual = window.prompt('Voice API unavailable here — type quick take-off (e.g. "6 inch, 1.5 thick, 45 feet, four 90s, two tees"):');
+      if (manual) applyVoiceTranscript(manual);
+      return;
+    }
+    const rec = new SpeechRec();
+    rec.lang = 'en-US';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = (event: any) => {
+      const text = event?.results?.[0]?.[0]?.transcript || '';
+      if (text) applyVoiceTranscript(text);
+    };
+    rec.onerror = () => {
+      setIsListening(false);
+      setVoiceFeedback('Could not capture voice. Check microphone permission and try again.');
+    };
+    rec.onend = () => setIsListening(false);
+    speechRecRef.current = rec;
+    setIsListening(true);
+    setVoiceFeedback('Listening… say size, thickness, feet, and fittings.');
+    rec.start();
+  };
 
   const [data, setData] = useState<LocalTakeOffData>(() => buildInitialData(settings, activeProject));
   const lastLoadedProjectIdRef = useRef<string | null>(activeProject?.id || null);
@@ -411,14 +472,32 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
         return (
           <div className="p-4 space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300 pb-28">
             <section className="space-y-3">
-              <div className="flex items-center justify-between px-1">
-                <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">System &amp; Piping</h3>
-                {activeProject && !editingItem && (
-                  <span className={`text-[9px] font-black uppercase tracking-wider transition-opacity ${draftSavedPulse ? 'text-emerald-600 opacity-100' : 'text-slate-400 opacity-75'}`}>
-                    {draftSavedPulse ? 'Draft Auto-Saved ✓' : `Auto-Draft: ${activeProject.name}`}
-                  </span>
-                )}
+              <div className="flex items-center justify-between gap-2 px-1">
+                <div>
+                  <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">System &amp; Piping</h3>
+                  {activeProject && !editingItem && (
+                    <span className={`text-[9px] font-black uppercase tracking-wider block transition-opacity ${draftSavedPulse ? 'text-emerald-600 opacity-100' : 'text-slate-400 opacity-75'}`}>
+                      {draftSavedPulse ? 'Draft Auto-Saved ✓' : `Auto-Draft: ${activeProject.name}`}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={toggleVoiceDictation}
+                  className={`px-3 py-2 rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm active:scale-95 transition-all ${
+                    isListening ? 'bg-rose-600 text-white animate-pulse' : 'bg-slate-900 text-white'
+                  }`}
+                >
+                  {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5 text-orange-400" />}
+                  {isListening ? 'Stop Mic' : 'Voice Take-Off'}
+                </button>
               </div>
+              {voiceFeedback && (
+                <div className="bg-slate-900 text-emerald-300 px-4 py-2.5 rounded-2xl text-[10px] font-bold flex items-center justify-between gap-2">
+                  <span>{voiceFeedback}</span>
+                  <button type="button" onClick={() => setVoiceFeedback(null)} className="text-slate-400 hover:text-white"><X className="w-3.5 h-3.5" /></button>
+                </div>
+              )}
               <div className="bg-white p-5 rounded-3xl border border-slate-200 space-y-4 shadow-sm">
                 <SelectField label="Pipe System" value={data.pipeSystem} options={PIPE_SYSTEMS} onChange={(v: string) => setData({ ...data, pipeSystem: v })} />
                 <div className="grid grid-cols-2 gap-4">

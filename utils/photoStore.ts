@@ -121,3 +121,42 @@ export function compressBase64Thumbnail(
     img.src = src;
   });
 }
+
+export async function exportAllPhotos(): Promise<Record<string, string>> {
+  const db = await openPhotoDb();
+  if (!db) return {};
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const out: Record<string, string> = {};
+      const req = store.openCursor();
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (cursor) {
+          if (typeof cursor.key === 'string' && typeof cursor.value === 'string') {
+            out[cursor.key] = cursor.value;
+          }
+          cursor.continue();
+        } else {
+          resolve(out);
+        }
+      };
+      req.onerror = () => resolve(out);
+    } catch {
+      resolve({});
+    }
+  });
+}
+
+export async function importPhotosBatch(photos: Record<string, string>): Promise<number> {
+  const entries = Object.entries(photos || {}).filter(
+    ([k, v]) => typeof k === 'string' && typeof v === 'string' && v.startsWith('data:image/')
+  );
+  if (entries.length === 0) return 0;
+  let saved = 0;
+  for (const [id, dataUrl] of entries) {
+    if (await savePhotoThumbnail(id, dataUrl)) saved++;
+  }
+  return saved;
+}

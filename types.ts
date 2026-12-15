@@ -109,12 +109,15 @@ export interface InsulationData {
   useAstmStepped?: boolean;
 }
 
+export type ItemWorkStatus = 'measured' | 'fabricated' | 'installed';
+
 export interface SavedItem {
   id: string;
   name: string;
   type: 'insulation' | 'layout';
   timestamp: number;
   photoId?: string;
+  workStatus?: 'measured' | 'fabricated' | 'installed';
   parameters: any;
   results: CalculationResult[];
   ordinates?: Ordinate[];

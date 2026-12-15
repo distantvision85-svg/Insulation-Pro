@@ -14,6 +14,7 @@ import { developProjectSpec } from '../../services/geminiService';
 import { computeProjectBom, buildProjectBomCsv, buildBlanketScheduleCsv } from '../../utils/projectBom';
 import { getPhotoThumbnail, getPhotoThumbnails } from '../../utils/photoStore';
 import { printShopCutPacket } from '../../utils/shopPacketPrint';
+import { computeProjectCutNesting, buildCutListCsv } from '../../utils/sheetNesting';
 import {
   ArrowLeft,
   Plus,
@@ -51,6 +52,7 @@ interface ProjectListProps {
   onCreateProject: (name: string, client: string, initialSpec?: ProjectSpec, specPreset?: ProjectSpecPreset) => void;
   onDeleteProject: (projectId: string) => void;
   onDeleteItem?: (projectId: string, itemId: string) => void;
+  onCycleItemStatus?: (projectId: string, itemId: string) => void;
   onUpdateStatus: (projectId: string, status: Project['status']) => void;
   onUpdateSpec?: (projectId: string, spec: ProjectSpec) => void;
   onUpdatePreset?: (projectId: string, preset: ProjectSpecPreset) => void;
@@ -69,6 +71,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
   onCreateProject,
   onDeleteProject,
   onDeleteItem,
+  onCycleItemStatus,
   onUpdateStatus,
   onUpdateSpec,
   onUpdatePreset,
@@ -107,6 +110,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
   const [showArchived, setShowArchived] = useState(false);
   const [noteInput, setNoteInput] = useState('');
   const [selectedItemPhoto, setSelectedItemPhoto] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'measured' | 'fabricated' | 'installed'>('all');
 
   // Calculator State
   const [laborRate, setLaborRate] = useState(65);
@@ -122,6 +126,11 @@ const ProjectList: React.FC<ProjectListProps> = ({
   const bomSummary = useMemo(() => {
     if (!selectedProject) return null;
     return computeProjectBom(selectedProject);
+  }, [selectedProject]);
+
+  const cutNesting = useMemo(() => {
+    if (!selectedProject) return null;
+    return computeProjectCutNesting(selectedProject);
   }, [selectedProject]);
 
   useEffect(() => {
@@ -209,6 +218,18 @@ const ProjectList: React.FC<ProjectListProps> = ({
     const photoIds = selectedProject.items.map(i => i.photoId).filter(Boolean) as string[];
     const photos = await getPhotoThumbnails(photoIds);
     printShopCutPacket(selectedProject, photos);
+  };
+
+  const handleExportCutList = () => {
+    if (!selectedProject) return;
+    const csv = buildCutListCsv(selectedProject);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${selectedProject.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_cut_list.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   if (navStack.mode === 'list') {
@@ -685,38 +706,94 @@ const ProjectList: React.FC<ProjectListProps> = ({
               </div>
               )}
 
+              {p.items.length > 0 && (() => {
+                const counts = {
+                  measured: p.items.filter(i => (i.workStatus || 'measured') === 'measured').length,
+                  fabricated: p.items.filter(i => i.workStatus === 'fabricated').length,
+                  installed: p.items.filter(i => i.workStatus === 'installed').length,
+                };
+                return (
+                  <div className="bg-white rounded-[24px] border border-slate-200 p-3 shadow-sm space-y-2">
+                    <div className="flex items-center justify-between px-1">
+                      <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Line-List Progress ({p.progress}%)</span>
+                      <span className="text-[9px] font-black text-emerald-600 uppercase">{counts.installed}/{p.items.length} Installed</span>
+                    </div>
+                    <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+                      {([
+                        { id: 'all', label: `All (${p.items.length})` },
+                        { id: 'measured', label: `Measured (${counts.measured})` },
+                        { id: 'fabricated', label: `Fab (${counts.fabricated})` },
+                        { id: 'installed', label: `Installed (${counts.installed})` },
+                      ] as const).map(f => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => setStatusFilter(f.id)}
+                          className={`px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-wider shrink-0 transition-all ${
+                            statusFilter === f.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+
               {p.items.length === 0 ? (
                 <div className="text-center py-20 opacity-35 uppercase text-[10px] font-black tracking-widest flex flex-col items-center gap-4">
                   <Calculator className="w-12 h-12" />
                   No Calculations Recorded Yet
                 </div>
-              ) : p.items.map(item => (
-                <div key={item.id} className="bg-white p-4 rounded-[28px] border border-slate-200 flex items-center gap-3 hover:border-indigo-500 shadow-sm transition-all">
-                  <button
-                    onClick={() => setNavStack(prev => ({ ...prev, mode: 'item', itemId: item.id }))}
-                    className="flex-1 flex items-center gap-4 text-left overflow-hidden active:scale-[0.99]"
-                  >
-                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${item.type === 'insulation' ? 'bg-indigo-50 text-indigo-600' : 'bg-cyan-50 text-cyan-600'}`}>
-                      {item.type === 'insulation' ? <Layers className="w-5 h-5" /> : <Layout className="w-5 h-5" />}
+              ) : p.items
+                .filter(it => statusFilter === 'all' || (it.workStatus || 'measured') === statusFilter)
+                .map(item => {
+                  const ws = item.workStatus || 'measured';
+                  const wsStyle =
+                    ws === 'installed'
+                      ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                      : ws === 'fabricated'
+                      ? 'bg-amber-100 text-amber-700 border-amber-200'
+                      : 'bg-slate-100 text-slate-600 border-slate-200';
+                  return (
+                    <div key={item.id} className="bg-white p-4 rounded-[28px] border border-slate-200 flex items-center gap-2.5 hover:border-indigo-500 shadow-sm transition-all">
+                      <button
+                        onClick={() => setNavStack(prev => ({ ...prev, mode: 'item', itemId: item.id }))}
+                        className="flex-1 flex items-center gap-3 text-left overflow-hidden active:scale-[0.99]"
+                      >
+                        <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${item.type === 'insulation' ? 'bg-indigo-50 text-indigo-600' : 'bg-cyan-50 text-cyan-600'}`}>
+                          {item.type === 'insulation' ? <Layers className="w-5 h-5" /> : <Layout className="w-5 h-5" />}
+                        </div>
+                        <div className="flex-1 overflow-hidden">
+                          <h4 className="text-sm font-black text-slate-900 uppercase truncate">{item.name}</h4>
+                          <p className="text-[9px] text-slate-400 font-bold uppercase mt-0.5">{new Date(item.timestamp).toLocaleDateString()} • {item.type}</p>
+                        </div>
+                      </button>
+                      {onCycleItemStatus && (
+                        <button
+                          type="button"
+                          onClick={() => onCycleItemStatus(p.id, item.id)}
+                          title="Tap to advance status: Measured → Fabricated → Installed"
+                          className={`px-2.5 py-1.5 rounded-xl border text-[8px] font-black uppercase tracking-wider shrink-0 active:scale-95 transition-all ${wsStyle}`}
+                        >
+                          {ws}
+                        </button>
+                      )}
+                      {item.type === 'insulation' && onOpenTakeOff && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenTakeOff(p.id, item)}
+                          title="Edit in Take-Off Lab"
+                          className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 active:scale-90 transition-all"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                      )}
+                      <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
                     </div>
-                    <div className="flex-1 overflow-hidden">
-                      <h4 className="text-sm font-black text-slate-900 uppercase truncate">{item.name}</h4>
-                      <p className="text-[9px] text-slate-400 font-bold uppercase mt-1">{new Date(item.timestamp).toLocaleDateString()} • {item.type}</p>
-                    </div>
-                  </button>
-                  {item.type === 'insulation' && onOpenTakeOff && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenTakeOff(p.id, item)}
-                      title="Edit in Take-Off Lab"
-                      className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 active:scale-90 transition-all"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
-                  )}
-                  <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
-                </div>
-              ))}
+                  );
+                })}
             </div>
           )}
 
@@ -897,6 +974,78 @@ const ProjectList: React.FC<ProjectListProps> = ({
                   </div>
                 ))}
               </div>
+
+              {/* Sheet-Metal Cut List & 4x8 Nesting Optimizer */}
+              {cutNesting && cutNesting.totalSheetCount > 0 && (
+                <div className="bg-white rounded-[30px] border border-slate-200 p-5 shadow-sm space-y-4">
+                  <div className="flex items-center justify-between px-1">
+                    <div>
+                      <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-800">4'×8' Sheet Nesting Optimizer</h4>
+                      <span className="text-[9px] font-bold text-slate-400 uppercase">
+                        {cutNesting.totalPieceCount} Pieces • {cutNesting.totalSheetCount} Sheet(s) • {cutNesting.overallScrapPercent.toFixed(1)}% Scrap
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleExportCutList}
+                      className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[9px] font-black uppercase tracking-wider active:scale-95"
+                    >
+                      Cut List CSV
+                    </button>
+                  </div>
+
+                  <div className="space-y-3">
+                    {cutNesting.sheets.slice(0, 4).map(sh => (
+                      <div key={sh.sheetIndex} className="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-1.5">
+                        <div className="flex justify-between items-center text-[9px] font-black uppercase text-slate-500">
+                          <span>Sheet #{sh.sheetIndex} (48" × 96")</span>
+                          <span>Drop: {sh.dropHeightIn.toFixed(1)}" • Scrap {sh.scrapPercent.toFixed(0)}%</span>
+                        </div>
+                        <svg viewBox="0 0 96 48" className="w-full h-28 bg-slate-900 rounded-xl border border-slate-700">
+                          {sh.placements.map((pl, idx) => {
+                            const fill =
+                              pl.category === 'valve-box' ? '#ea580c' :
+                              pl.category === 'end-disc' ? '#0891b2' :
+                              pl.category === 'tank-gore' ? '#10b981' :
+                              pl.category === 'duct' ? '#8b5cf6' : '#4f46e5';
+                            return (
+                              <g key={idx}>
+                                <rect
+                                  x={pl.y}
+                                  y={pl.x}
+                                  width={pl.height}
+                                  height={pl.width}
+                                  fill={fill}
+                                  fillOpacity={0.78}
+                                  stroke="#0f172a"
+                                  strokeWidth="0.6"
+                                />
+                                {pl.height >= 10 && pl.width >= 6 && (
+                                  <text
+                                    x={pl.y + pl.height / 2}
+                                    y={pl.x + pl.width / 2 + 1.5}
+                                    textAnchor="middle"
+                                    fontSize="3.2"
+                                    fill="#ffffff"
+                                    fontWeight="bold"
+                                  >
+                                    {pl.label.slice(0, 12)}
+                                  </text>
+                                )}
+                              </g>
+                            );
+                          })}
+                        </svg>
+                      </div>
+                    ))}
+                    {cutNesting.sheets.length > 4 && (
+                      <p className="text-[9px] font-bold text-slate-400 uppercase text-center">
+                        + {cutNesting.sheets.length - 4} additional 4'×8' sheet(s) in Cut List CSV
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button

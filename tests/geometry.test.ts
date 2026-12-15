@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formatInchesFraction, formatLength, parseNominalInches } from '../utils/units';
 import { PIPE_SIZES } from '../constants';
-import { buildDxfContent } from '../utils/patternExport';
+import { buildDxfContent, buildTiledPrintHtml } from '../utils/patternExport';
+import { parseVoiceTakeOff } from '../utils/voiceParser';
+import { computeProjectCutNesting, buildCutListCsv } from '../utils/sheetNesting';
+import { DEFAULT_SETTINGS } from '../constants';
 import { unfoldReducerPattern, unfoldSquareToRoundPattern } from '../utils/triangulation';
 import { buildWireframeScene, circleXZ } from '../utils/wireframe3d';
 import { getTakeOffSizing } from '../utils/fittingSizing';
@@ -581,4 +584,86 @@ test('buildShopCutPacketHtml renders BOM cover sheet, blanket cut cards, and emb
   assert.ok(html.includes('CV-201'));
   assert.ok(html.includes('EMBOSSED 304 SS BLANKET TAG'));
   assert.ok(html.includes('data:image/jpeg;base64,TESTTHUMB'));
+});
+
+test('parseVoiceTakeOff extracts spoken pipe size, thickness, footage, and fittings tally', () => {
+  const parsed = parseVoiceTakeOff('6 inch, 1.5 thick, 45 feet, four 90s, two tees, one flange pair, three valves');
+  assert.equal(parsed.nominalSize, '6');
+  assert.equal(parsed.thickness, 1.5);
+  assert.equal(parsed.length, 45);
+  assert.equal(parsed.fittings['90lr'], 4);
+  assert.equal(parsed.fittings['tee'], 2);
+  assert.equal(parsed.fittings['flange'], 1);
+  assert.equal(parsed.fittings['valve'], 3);
+
+  const frac = parseVoiceTakeOff('two and a half inch pipe, 2 inch thick, 120 ft, six short radius 90s');
+  assert.equal(frac.nominalSize, '2-1/2');
+  assert.equal(frac.thickness, 2);
+  assert.equal(frac.length, 120);
+  assert.equal(frac.fittings['90sr'], 6);
+});
+
+test('computeProjectCutNesting packs wrappers, end discs, and gores onto 4x8 sheets and exports CSV', () => {
+  const proj: Project = {
+    id: 'p_nest',
+    name: 'Shop Nesting Test',
+    client: 'Refinery',
+    location: 'Shop',
+    status: 'active',
+    createdAt: Date.now(),
+    notes: '',
+    progress: 0,
+    logs: [],
+    items: [
+      {
+        id: 'vb1',
+        name: 'V-101 • 6" 300# Gate',
+        type: 'layout',
+        timestamp: Date.now(),
+        parameters: {
+          type: 'valve-box',
+          nominal: '6',
+          pressureClass: 300,
+          componentType: 'gate',
+          insulationThickness: 1.5,
+          plateRecord: { tag: 'V-101' },
+        },
+        results: [],
+      },
+      {
+        id: 'th1',
+        name: '48" Tank Head',
+        type: 'layout',
+        timestamp: Date.now(),
+        parameters: {
+          type: 'vessel-head',
+          vesselMode: 'tank-head',
+          mainDiameter: 48,
+          insulationThickness: 2,
+          numPieces: 8,
+        },
+        results: [],
+      },
+    ],
+  };
+
+  const nest = computeProjectCutNesting(proj, 48, 96);
+  assert.ok(nest.totalPieceCount >= 13, 'Should pack 1 wrapper + 4 disc halves + 8 gores');
+  assert.ok(nest.totalSheetCount >= 1);
+  assert.ok(nest.overallScrapPercent >= 0 && nest.overallScrapPercent < 100);
+  const csv = buildCutListCsv(proj);
+  assert.ok(csv.includes('SHOP SHEET-METAL CUT LIST & NESTING SCHEDULE'));
+  assert.ok(csv.includes('V-101 Wrapper'));
+});
+
+test('buildTiledPrintHtml emits 1:1 multi-page registration crosshairs and assembly map for oversized valve box', () => {
+  const html = buildTiledPrintHtml(
+    makeParams('valve-box', { nominal: '6', pressureClass: 300, componentType: 'gate', insulationThickness: 1.5 }),
+    [],
+    [],
+    DEFAULT_SETTINGS
+  );
+  assert.ok(html.includes('Multi-Page Tile Assembly Map'));
+  assert.ok(html.includes('TAPE RIGHT'));
+  assert.ok(html.includes('R1-C1'));
 });

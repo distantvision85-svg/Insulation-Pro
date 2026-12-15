@@ -192,6 +192,34 @@ const App: React.FC = () => {
     }
   };
 
+  const handleCycleItemStatus = (projectId: string, itemId: string) => {
+    const order: Array<'measured' | 'fabricated' | 'installed'> = ['measured', 'fabricated', 'installed'];
+    const weight: Record<string, number> = { measured: 25, fabricated: 65, installed: 100 };
+    setProjects(prev => prev.map(p => {
+      if (p.id !== projectId) return p;
+      let nextStatusLabel = '';
+      let targetName = '';
+      const nextItems = p.items.map(it => {
+        if (it.id !== itemId) return it;
+        const curr = it.workStatus || 'measured';
+        const next = order[(order.indexOf(curr) + 1) % order.length];
+        nextStatusLabel = next;
+        targetName = it.name;
+        return { ...it, workStatus: next };
+      });
+      const avgProgress = nextItems.length
+        ? Math.round(nextItems.reduce((acc, it) => acc + (weight[it.workStatus || 'measured'] || 25), 0) / nextItems.length)
+        : 0;
+      const newLog: ProjectLog = {
+        id: Math.random().toString(36).slice(2, 11),
+        timestamp: Date.now(),
+        type: 'status_change',
+        message: `${targetName || 'Item'} marked ${nextStatusLabel.toUpperCase()}.`,
+      };
+      return { ...p, items: nextItems, progress: avgProgress, logs: [newLog, ...(p.logs || [])] };
+    }));
+  };
+
   const handleSaveToProject = (projectId: string, item: Omit<SavedItem, 'id' | 'timestamp'>) => {
     const now = Date.now();
     const itemId = Math.random().toString(36).slice(2, 11);
@@ -406,6 +434,7 @@ const App: React.FC = () => {
             onCreateProject={handleCreateProject}
             onDeleteProject={handleDeleteProject}
             onDeleteItem={handleDeleteProjectItem}
+            onCycleItemStatus={handleCycleItemStatus}
             onUpdateStatus={handleUpdateStatus}
             onUpdateSpec={handleUpdateProjectSpec}
             onUpdatePreset={handleUpdateProjectPreset}

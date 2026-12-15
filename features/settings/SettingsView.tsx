@@ -6,6 +6,7 @@ import {
   clearProxyAuth,
   testProxyConnection
 } from '../../services/geminiService';
+import { exportAllPhotos, importPhotosBatch } from '../../utils/photoStore';
 import { ShieldCheck, KeyRound, CheckCircle2, AlertTriangle, Trash2, Wifi, Download, Upload } from 'lucide-react';
 
 interface SettingsViewProps {
@@ -48,13 +49,16 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
     setTesting(false);
   };
 
-  const handleExportBackup = () => {
+  const handleExportBackup = async () => {
+    const photos = await exportAllPhotos();
+    const photoCount = Object.keys(photos).length;
     const payload = {
       app: 'Insulation Pro',
-      version: '2.7.0',
+      version: '3.3.0',
       exportedAt: new Date().toISOString(),
       settings,
-      projects
+      projects,
+      photos
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -63,7 +67,10 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
     a.download = `insulation-pro-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setBackupMsg({ ok: true, text: `Exported ${projects.length} project(s) and settings.` });
+    setBackupMsg({
+      ok: true,
+      text: `Exported ${projects.length} project(s), settings, and ${photoCount} embedded field photo(s).`
+    });
   };
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -76,8 +83,15 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       if (!Array.isArray(importedProjects)) {
         throw new Error('Invalid backup file: missing projects array.');
       }
+      let restoredPhotos = 0;
+      if (parsed?.photos && typeof parsed.photos === 'object') {
+        restoredPhotos = await importPhotosBatch(parsed.photos);
+      }
       onImportProjects(importedProjects, parsed?.settings);
-      setBackupMsg({ ok: true, text: `Restored ${importedProjects.length} project(s) from backup.` });
+      setBackupMsg({
+        ok: true,
+        text: `Restored ${importedProjects.length} project(s) and ${restoredPhotos} field photo(s) from backup.`
+      });
     } catch (err: any) {
       setBackupMsg({ ok: false, text: err?.message || 'Could not parse backup JSON.' });
     } finally {
@@ -319,7 +333,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
         <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Offline Data Backup</h2>
         <div className="bg-slate-900 rounded-3xl border border-white/10 p-5 space-y-4 shadow-xl">
           <p className="text-[11px] font-semibold text-slate-400 leading-snug">
-            Export all projects, saved fittings, and preferences to a JSON file, or restore a saved backup on another device.
+            Export a portable JSON archive containing all projects, saved fittings, preferences, and offline field data-plate photos—or restore onto another device.
           </p>
           <div className="flex gap-2">
             <button
@@ -354,7 +368,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       <div className="pt-4 text-center space-y-1.5">
         <div className="inline-flex items-center gap-1.5 text-emerald-400">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.2.0</span>
+          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.3.0</span>
         </div>
         <p className="text-[10px] text-slate-500 uppercase tracking-widest">SMACNA / MICA / ASTM C585 Field Utility</p>
       </div>

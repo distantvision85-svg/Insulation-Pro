@@ -334,15 +334,12 @@ export function downloadSvgPattern(svgElement: SVGSVGElement | null, fittingType
   URL.revokeObjectURL(url);
 }
 
-export function printPattern1to1(
+export function buildTiledPrintHtml(
   params: LayoutParams,
   results: CalculationResult[],
   ordinates: Ordinate[],
   settings: AppSettings
-) {
-  const win = window.open('', '_blank');
-  if (!win) return;
-
+): string {
   const tileW = 7.25;
   const tileH = 9.25;
   const lap = params.lap ?? 1.5;
@@ -433,6 +430,80 @@ export function printPattern1to1(
       <path d="M ${cx.toFixed(4)},${(cy - bendR).toFixed(4)} A ${bendR.toFixed(4)},${bendR.toFixed(4)} 0 0,1 ${cx.toFixed(4)},${(cy + bendR).toFixed(4)}" fill="none" stroke="#10b981" stroke-width="0.02" stroke-dasharray="0.12,0.08" />
       <path d="${halfD}" fill="none" stroke="#0f172a" stroke-width="0.03" />
     `;
+  } else if (params.type === 'valve-box') {
+    const spec = calculateValveBoxSpec({
+      nominal: params.nominal || params.mainNominal || '6',
+      pressureClass: (params.pressureClass === 300 || params.pressureClass === 600 ? params.pressureClass : 150) as PressureClass,
+      componentType: (params.componentType as CatalogComponentType) || 'gate',
+      insulationThickness: Math.max(0.5, params.insulationThickness ?? params.thickness ?? 1.5),
+      boltPullClearance: params.boltPullClearance,
+      lap,
+      manufacturer: params.manufacturer,
+      bonnetHeightOverride: params.bonnetHeight,
+    });
+    const ox = 0.25;
+    const oy = 0.25;
+    patternW = spec.wrapperStretchout + 0.5;
+    patternH = spec.boxLength + 0.5;
+    stretchoutLabel = `Valve Box Wrapper: ${spec.wrapperStretchout.toFixed(2)}" × ${spec.boxLength.toFixed(2)}" (Box OD ${spec.boxOD.toFixed(2)}")`;
+    const bonnetCircle = spec.hasBonnet && spec.bonnetDiameter > 0
+      ? `<circle cx="${(ox + (spec.wrapperStretchout - lap) / 2).toFixed(4)}" cy="${(oy + spec.boxLength / 2).toFixed(4)}" r="${(spec.bonnetDiameter / 2).toFixed(4)}" fill="none" stroke="#0f172a" stroke-width="0.03" />` +
+        (spec.stemCutoutDiameter > 0
+          ? `<circle cx="${(ox + (spec.wrapperStretchout - lap) / 2).toFixed(4)}" cy="${(oy + spec.boxLength / 2).toFixed(4)}" r="${(spec.stemCutoutDiameter / 2).toFixed(4)}" fill="none" stroke="#10b981" stroke-width="0.02" stroke-dasharray="0.1,0.06" />`
+          : '')
+      : '';
+    svgInner = `
+      <rect x="${ox}" y="${oy}" width="${spec.wrapperStretchout.toFixed(4)}" height="${spec.boxLength.toFixed(4)}" fill="none" stroke="#0f172a" stroke-width="0.03" />
+      <line x1="${(ox + spec.wrapperStretchout - lap).toFixed(4)}" y1="${oy}" x2="${(ox + spec.wrapperStretchout - lap).toFixed(4)}" y2="${(oy + spec.boxLength).toFixed(4)}" stroke="#ea580c" stroke-width="0.02" stroke-dasharray="0.12,0.08" />
+      ${bonnetCircle}
+    `;
+  } else if (params.type === 'vessel-head') {
+    if (params.vesselMode === 'rect-duct') {
+      const duct = calculateRectDuctSpec({
+        width: Number(params.sideWidth ?? 24),
+        height: Number(params.sideLength ?? 18),
+        lengthFt: Number(params.height ?? 10),
+        insulationThickness: Number(params.insulationThickness ?? params.thickness ?? 2.0),
+        cornerAllowance: Number(params.lap ?? 1.0),
+      });
+      const ox = 0.25;
+      const oy = 0.25;
+      const h = 36;
+      patternW = duct.stretchoutWidth + 0.5;
+      patternH = h + 0.5;
+      stretchoutLabel = `Rect. Duct Wrapper (3-ft Section): ${duct.stretchoutWidth.toFixed(2)}" × 36.00"`;
+      const b1 = ox + duct.insulatedWidth;
+      const b2 = ox + duct.insulatedWidth + duct.insulatedHeight;
+      const b3 = ox + 2 * duct.insulatedWidth + duct.insulatedHeight;
+      svgInner = `
+        <rect x="${ox}" y="${oy}" width="${duct.stretchoutWidth.toFixed(4)}" height="${h}" fill="none" stroke="#0f172a" stroke-width="0.03" />
+        <line x1="${b1.toFixed(4)}" y1="${oy}" x2="${b1.toFixed(4)}" y2="${oy + h}" stroke="#10b981" stroke-width="0.02" stroke-dasharray="0.12,0.08" />
+        <line x1="${b2.toFixed(4)}" y1="${oy}" x2="${b2.toFixed(4)}" y2="${oy + h}" stroke="#10b981" stroke-width="0.02" stroke-dasharray="0.12,0.08" />
+        <line x1="${b3.toFixed(4)}" y1="${oy}" x2="${b3.toFixed(4)}" y2="${oy + h}" stroke="#10b981" stroke-width="0.02" stroke-dasharray="0.12,0.08" />
+      `;
+    } else {
+      const head = calculateTankHeadSpec({
+        bareDiameter: Number(params.mainDiameter ?? 48),
+        insulationThickness: Number(params.insulationThickness ?? params.thickness ?? 2.0),
+        headProfile: (params.headProfile as HeadProfileType) || '2to1-ellipsoidal',
+        shellLengthFt: Number(params.height ?? 10),
+        numGores: Number(params.numPieces ?? 12),
+        lapAllowance: Number(params.lap ?? 1.5),
+        stationCount: 12,
+      });
+      const cx = head.baseGoreWidth / 2 + 0.25;
+      const yBase = head.meridianLength + 0.25;
+      patternW = head.baseGoreWidth + 0.5;
+      patternH = head.meridianLength + 0.5;
+      stretchoutLabel = `Tank Head Gore (Cut ${head.numGores}×): Base ${head.baseGoreWidth.toFixed(2)}" × Arc ${head.meridianLength.toFixed(2)}"`;
+      const leftPts = head.stations.map(s => `${(cx - s.halfWidth).toFixed(4)},${(yBase - s.arcFromBase).toFixed(4)}`);
+      const rightPts = [...head.stations].reverse().map(s => `${(cx + s.halfWidth).toFixed(4)},${(yBase - s.arcFromBase).toFixed(4)}`);
+      const goreD = `M ${leftPts.join(' L ')} L ${rightPts.join(' L ')} Z`;
+      svgInner = `
+        <line x1="${cx.toFixed(4)}" y1="0.25" x2="${cx.toFixed(4)}" y2="${yBase.toFixed(4)}" stroke="#64748b" stroke-width="0.015" stroke-dasharray="0.1,0.08" />
+        <path d="${goreD}" fill="none" stroke="#0f172a" stroke-width="0.03" />
+      `;
+    }
   } else {
     const stretchout = extractStretchoutInches(params, results, ordinates);
     const bodyWidth = Math.max(1, stretchout - lap);
@@ -468,25 +539,55 @@ export function printPattern1to1(
   const cols = Math.max(1, Math.ceil(patternW / tileW));
   const rows = Math.max(1, Math.ceil(patternH / tileH));
 
+  const crosshair = (x: number, y: number) => `
+    <g stroke="#ea580c" stroke-width="0.015">
+      <line x1="${(x - 0.14).toFixed(4)}" y1="${y.toFixed(4)}" x2="${(x + 0.14).toFixed(4)}" y2="${y.toFixed(4)}" />
+      <line x1="${x.toFixed(4)}" y1="${(y - 0.14).toFixed(4)}" x2="${x.toFixed(4)}" y2="${(y + 0.14).toFixed(4)}" />
+      <circle cx="${x.toFixed(4)}" cy="${y.toFixed(4)}" r="0.07" fill="none" />
+    </g>`;
+
   const tilesHtml: string[] = [];
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const vx = (c * tileW).toFixed(4);
-      const vy = (r * tileH).toFixed(4);
+      const x0 = c * tileW;
+      const y0 = r * tileH;
+      const vx = x0.toFixed(4);
+      const vy = y0.toFixed(4);
+      const joinBadges = [
+        c < cols - 1 ? `TAPE RIGHT → R${r + 1}-C${c + 2}` : '',
+        r < rows - 1 ? `TAPE BOTTOM ↓ R${r + 2}-C${c + 1}` : '',
+      ].filter(Boolean).join(' • ');
       tilesHtml.push(`
         <div class="tile-page">
           <div class="tile-header">
             <span><strong>${params.type.toUpperCase()}</strong> — 1:1 Full-Scale Template (Sheet R${r + 1}-C${c + 1} of ${rows}×${cols})</span>
-            <span>Lap: ${lap}" | Gauge: ${settings.jacketGauge ?? 0.016}"</span>
+            <span>${joinBadges || 'FINAL EDGE'} | Lap: ${lap}"</span>
           </div>
           <svg width="${tileW}in" height="${tileH}in" viewBox="${vx} ${vy} ${tileW} ${tileH}" xmlns="http://www.w3.org/2000/svg" class="tile-svg">
-            <rect x="${vx}" y="${vy}" width="${tileW}" height="${tileH}" fill="none" stroke="#cbd5e1" stroke-width="0.01" stroke-dasharray="0.1,0.1" />
+            <rect x="${vx}" y="${vy}" width="${tileW}" height="${tileH}" fill="none" stroke="#94a3b8" stroke-width="0.012" stroke-dasharray="0.12,0.1" />
+            ${crosshair(x0 + 0.18, y0 + 0.18)}
+            ${crosshair(x0 + tileW - 0.18, y0 + 0.18)}
+            ${crosshair(x0 + 0.18, y0 + tileH - 0.18)}
+            ${crosshair(x0 + tileW - 0.18, y0 + tileH - 0.18)}
             ${svgInner}
           </svg>
         </div>
       `);
     }
   }
+
+  const assemblyGridHtml = rows * cols > 1
+    ? `<div style="margin:12px 0;padding:10px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;">
+         <div style="font-size:8.5pt;font-weight:800;text-transform:uppercase;margin-bottom:6px;">Multi-Page Tile Assembly Map (${rows} Rows × ${cols} Cols — Align Orange ⌖ Crosshairs)</div>
+         <div style="display:grid;grid-template-columns:repeat(${cols},minmax(44px,72px));gap:4px;">
+           ${Array.from({ length: rows * cols }).map((_, i) => {
+             const rr = Math.floor(i / cols) + 1;
+             const cc = (i % cols) + 1;
+             return `<div style="border:1px solid #64748b;padding:6px 4px;text-align:center;font-size:8pt;font-weight:700;background:#fff;">R${rr}-C${cc}</div>`;
+           }).join('')}
+         </div>
+       </div>`
+    : '';
 
   const ordRows = ordinates.map((o) => {
     const fmt = formatLength(o.value, settings.unitSystem, settings.precision, settings.imperialDisplay);
@@ -499,7 +600,7 @@ export function printPattern1to1(
     return `<div class="kv"><span>${r.label}</span><strong>${fmt.value} ${fmt.unit}</strong></div>`;
   }).join('');
 
-  win.document.write(`<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8" />
@@ -535,10 +636,22 @@ export function printPattern1to1(
       <div class="cal-box">1.00" × 1.00"<br/>CAL CHECK</div>
     </div>
     <div class="grid">${summaryRows}</div>
+    ${assemblyGridHtml}
     ${ordinates.length > 0 ? `<table><thead><tr><th>Station</th><th>${tri ? 'True Length' : 'Cutback Ordinate'}</th><th>Divider Step</th></tr></thead><tbody>${ordRows}</tbody></table>` : ''}
   </div>
   ${tilesHtml.join('')}
 </body>
-</html>`);
+</html>`;
+}
+
+export function printPattern1to1(
+  params: LayoutParams,
+  results: CalculationResult[],
+  ordinates: Ordinate[],
+  settings: AppSettings
+) {
+  const win = window.open('', '_blank');
+  if (!win) return;
+  win.document.write(buildTiledPrintHtml(params, results, ordinates, settings));
   win.document.close();
 }
