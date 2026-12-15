@@ -15,7 +15,8 @@ import {
   DataPlateRecord,
   matchCatalogFromDataPlate,
   normalizeNominalFromPlate,
-  PressureClass
+  PressureClass,
+  resolveBodyMaterialRating
 } from '../../utils/pipingCatalog';
 import {
   Zap,
@@ -120,6 +121,11 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
   const catalogMatch = useMemo(
     () => matchCatalogFromDataPlate(plateRecord, plateInsulThk),
     [plateRecord, plateInsulThk]
+  );
+
+  const materialRating = useMemo(
+    () => resolveBodyMaterialRating(plateRecord.bodyMaterial, plateRecord.pressureClass),
+    [plateRecord.bodyMaterial, plateRecord.pressureClass]
   );
 
   const stopCamera = () => {
@@ -273,8 +279,21 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
       pressureClass: catalogMatch.pressureClass,
       componentType: catalogMatch.componentType,
       boltPullClearance: catalogMatch.boltPullClearance,
+      manufacturer: plateRecord.manufacturer || undefined,
+      bonnetHeight: catalogMatch.hasBonnet ? catalogMatch.bonnetHeight : undefined,
       lap: 1.5,
     });
+  };
+
+  const handleSendPlateToThermal = () => {
+    setSelectedPipeSize(catalogMatch.nominal);
+    setTemp(materialRating.suggestedServiceTempF);
+    const matchedMat = INSULATION_TYPES.find(m =>
+      m.toLowerCase().includes(materialRating.recommendedInsulation.toLowerCase())
+    );
+    if (matchedMat) setSelectedMaterial(matchedMat);
+    setThermalThk(plateInsulThk);
+    setActiveTab('thermal');
   };
 
   const handleLogPlateToProject = () => {
@@ -293,6 +312,8 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
         pressureClass: catalogMatch.pressureClass,
         componentType: catalogMatch.componentType,
         boltPullClearance: catalogMatch.boltPullClearance,
+        manufacturer: plateRecord.manufacturer || undefined,
+        bonnetHeight: catalogMatch.hasBonnet ? catalogMatch.bonnetHeight : undefined,
         lap: 1.5,
         plateRecord,
       },
@@ -302,7 +323,14 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
         { label: 'Finished Box OD', value: catalogMatch.boxOD.toFixed(3), unit: 'in' },
         { label: 'ASME Flange / Housing OD', value: catalogMatch.flangeOD.toFixed(3), unit: 'in' },
         { label: '2-PC End-Disc Cut Ø', value: catalogMatch.endDiscCutOD.toFixed(3), unit: 'in' },
-        { label: 'Removable Blanket Area', value: catalogMatch.blanketAreaSqFt.toFixed(2), unit: 'sq ft' },
+        ...(catalogMatch.hasBonnet
+          ? [
+              { label: 'Bonnet Height (C-to-Top)', value: catalogMatch.bonnetHeight.toFixed(2), unit: 'in' },
+              { label: 'Stem Cutout Ø', value: catalogMatch.stemCutoutDiameter > 0 ? catalogMatch.stemCutoutDiameter.toFixed(2) : 'Closed', unit: catalogMatch.stemCutoutDiameter > 0 ? 'in' : '' },
+            ]
+          : []),
+        { label: 'Total Blanket (Body+Bonnet)', value: catalogMatch.totalBlanketAreaSqFt.toFixed(2), unit: 'sq ft' },
+        { label: 'D-Ring / Lace Straps', value: catalogMatch.dRingStraps, unit: 'straps' },
       ],
     });
   };
@@ -637,18 +665,29 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                     </div>
                   </div>
 
-                  <div>
-                    <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Component Type</label>
-                    <select
-                      value={plateRecord.componentType}
-                      onChange={e => setPlateRecord({ ...plateRecord, componentType: e.target.value as CatalogComponentType })}
-                      style={{ colorScheme: 'dark' }}
-                      className="w-full bg-slate-800 border border-white/10 rounded-xl p-3 text-xs font-bold text-white"
-                    >
-                      {(Object.keys(COMPONENT_LABELS) as CatalogComponentType[]).map(k => (
-                        <option key={k} value={k}>{COMPONENT_LABELS[k]}</option>
-                      ))}
-                    </select>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div className="col-span-2">
+                      <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Component Type</label>
+                      <select
+                        value={plateRecord.componentType}
+                        onChange={e => setPlateRecord({ ...plateRecord, componentType: e.target.value as CatalogComponentType })}
+                        style={{ colorScheme: 'dark' }}
+                        className="w-full bg-slate-800 border border-white/10 rounded-xl p-2.5 text-xs font-bold text-white"
+                      >
+                        {(Object.keys(COMPONENT_LABELS) as CatalogComponentType[]).map(k => (
+                          <option key={k} value={k}>{COMPONENT_LABELS[k]}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Body Mat.</label>
+                      <input
+                        value={plateRecord.bodyMaterial || ''}
+                        onChange={e => setPlateRecord({ ...plateRecord, bodyMaterial: e.target.value.toUpperCase() })}
+                        placeholder="WCB / CF8M"
+                        className="w-full bg-slate-800 border border-white/10 rounded-xl p-2.5 text-xs font-bold text-white uppercase outline-none"
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -687,6 +726,49 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                         {catalogMatch.endDiscCutOD.toFixed(2)}" (Hole {catalogMatch.pipeJacketOD.toFixed(2)}")
                       </span>
                     </div>
+                    {catalogMatch.hasBonnet && (
+                      <div className="bg-emerald-50/70 p-3 rounded-2xl border border-emerald-100">
+                        <span className="text-[8px] font-black text-emerald-700 uppercase block">Bonnet H / Stem Cutout</span>
+                        <span className="text-sm font-black text-emerald-900 tabular-nums">
+                          {catalogMatch.bonnetHeight.toFixed(2)}" H • {catalogMatch.stemCutoutDiameter > 0 ? `${catalogMatch.stemCutoutDiameter.toFixed(2)}" Ø` : 'Closed Cap'}
+                        </span>
+                        <span className="text-[8px] font-bold text-emerald-600 uppercase block mt-0.5">{catalogMatch.bonnetNote}</span>
+                      </div>
+                    )}
+                    <div className={`bg-slate-900 text-white p-3 rounded-2xl ${catalogMatch.hasBonnet ? '' : 'col-span-2'}`}>
+                      <span className="text-[8px] font-black text-slate-400 uppercase block">Removable Blanket &amp; Straps</span>
+                      <span className="text-sm font-black text-white tabular-nums">
+                        {catalogMatch.totalBlanketAreaSqFt.toFixed(2)} sq ft • {catalogMatch.dRingStraps} D-Ring Straps
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* ASME B16.34 Body Material -> C680 Thermal Pre-Fill */}
+                  <div className={`p-3.5 rounded-2xl border space-y-2 ${
+                    materialRating.coldServiceFlag
+                      ? 'bg-cyan-50/80 border-cyan-200'
+                      : materialRating.highTempFlag
+                      ? 'bg-amber-50/80 border-amber-200'
+                      : 'bg-slate-50 border-slate-200'
+                  }`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <span className="text-[8px] font-black uppercase tracking-widest text-slate-500 block">
+                          ASME B16.34 Material Rating · Max {materialRating.maxTempF}°F
+                        </span>
+                        <span className="text-xs font-black text-slate-900">{materialRating.gradeLabel}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleSendPlateToThermal}
+                        className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[9px] font-black uppercase tracking-wider flex items-center gap-1 shrink-0 active:scale-95 transition-all"
+                      >
+                        <Zap className="w-3 h-3 text-amber-400" /> C680 Thermal
+                      </button>
+                    </div>
+                    <p className="text-[10px] font-bold text-slate-600 leading-snug">
+                      {materialRating.serviceNote} (Default: {materialRating.suggestedServiceTempF}°F · {materialRating.recommendedInsulation})
+                    </p>
                   </div>
 
                   <div className="flex gap-2">

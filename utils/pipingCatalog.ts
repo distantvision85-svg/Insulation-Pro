@@ -61,7 +61,35 @@ export interface ValveBoxDimensions {
   wrapperStretchout: number;  // Flat sheet circumference + lap
   pipeJacketOD: number;       // Cutout diameter on 2-PC split end discs
   endDiscCutOD: number;       // Outer cut diameter for 2-PC split end discs (with flange)
-  blanketAreaSqFt: number;    // Removable blanket / pad area
+  blanketAreaSqFt: number;    // Body wrapper + end discs surface area (sq ft)
+  hasBonnet: boolean;         // True for valves, false for flange-pair & grooved-coupling
+  bonnetHeight: number;       // Centerline to top of bonnet/packing gland (in)
+  bonnetDiameter: number;     // Insulated bonnet hood OD (in)
+  stemCutoutDiameter: number; // Packing gland / yoke stem cutout Ø (in)
+  bonnetAreaSqFt: number;     // Bonnet hood + top collar area (sq ft)
+  totalBlanketAreaSqFt: number; // Body + bonnet total removable blanket area (sq ft)
+  dRingStraps: number;        // Recommended D-ring / lace-hook strap count
+  bonnetNote: string;         // API 600/623/608 or manufacturer profile note
+}
+
+export interface BonnetProfile {
+  hasBonnet: boolean;
+  bonnetHeight: number;
+  bonnetNeckOD: number;
+  stemCutoutDiameter: number;
+  note: string;
+}
+
+export interface BodyMaterialRating {
+  code: string;
+  gradeLabel: string;
+  maxTempF: number;
+  minTempF: number;
+  suggestedServiceTempF: number;
+  recommendedInsulation: string;
+  highTempFlag: boolean;
+  coldServiceFlag: boolean;
+  serviceNote: string;
 }
 
 export const COMPONENT_LABELS: Record<CatalogComponentType, string> = {
@@ -338,6 +366,191 @@ export function computeHardwareTally(
   };
 }
 
+
+const MANUFACTURER_BONNET_MULTIPLIER: Record<string, { factor: number; label: string }> = {
+  velan: { factor: 1.04, label: 'Velan API 600/623 Cast Steel' },
+  crane: { factor: 1.00, label: 'Crane API 600/623 Standard' },
+  kitz: { factor: 0.97, label: 'KITZ API 600 Compact' },
+  powell: { factor: 1.02, label: 'Powell API 600 Bolted Bonnet' },
+  vogt: { factor: 0.96, label: 'Vogt API 602/600 Forged/Cast' },
+  cameron: { factor: 1.00, label: 'Cameron API 608 / 6D' },
+  jamesbury: { factor: 0.95, label: 'Jamesbury Ball / Butterfly' },
+  nibco: { factor: 0.94, label: 'NIBCO Commercial / Industrial' },
+};
+
+export function getValveBonnetProfile(
+  nominal: string,
+  pressureClass: PressureClass,
+  componentType: CatalogComponentType,
+  manufacturer?: string
+): BonnetProfile {
+  if (componentType === 'flange-pair' || componentType === 'grooved-coupling') {
+    return {
+      hasBonnet: false,
+      bonnetHeight: 0,
+      bonnetNeckOD: 0,
+      stemCutoutDiameter: 0,
+      note: 'No bonnet/stem cutout required',
+    };
+  }
+
+  const pipeEntry = PIPE_SIZES.find(s => s.nominal === nominal) || PIPE_SIZES.find(s => s.nominal === '6')!;
+  const pipeOD = pipeEntry.ips || 6.625;
+  const flange = ASME_B16_5_FLANGES[pressureClass]?.[nominal] || ASME_B16_5_FLANGES[150]['6'];
+  const classFactor = pressureClass === 600 ? 1.18 : pressureClass === 300 ? 1.08 : 1.0;
+
+  let mfgFactor = 1.0;
+  let mfgNote = 'API 600 / 623 / 608 Baseline';
+  if (manufacturer) {
+    const lower = manufacturer.toLowerCase();
+    for (const key of Object.keys(MANUFACTURER_BONNET_MULTIPLIER)) {
+      if (lower.includes(key)) {
+        mfgFactor = MANUFACTURER_BONNET_MULTIPLIER[key].factor;
+        mfgNote = MANUFACTURER_BONNET_MULTIPLIER[key].label;
+        break;
+      }
+    }
+  }
+
+  let baseHeight = 0;
+  let neckRatio = 0.52;
+  let stemRatio = 0.24;
+
+  switch (componentType) {
+    case 'gate':
+      baseHeight = flange.od * 0.62 + pipeOD * 0.55 + 2.5;
+      neckRatio = 0.56;
+      stemRatio = 0.28;
+      break;
+    case 'globe':
+      baseHeight = flange.od * 0.68 + pipeOD * 0.50 + 2.8;
+      neckRatio = 0.58;
+      stemRatio = 0.28;
+      break;
+    case 'ball':
+      baseHeight = flange.od * 0.52 + 1.8;
+      neckRatio = 0.42;
+      stemRatio = 0.22;
+      break;
+    case 'check':
+      baseHeight = flange.od * 0.54 + 1.5;
+      neckRatio = 0.60;
+      stemRatio = 0;
+      break;
+    case 'butterfly':
+      baseHeight = flange.od * 0.56 + 2.0;
+      neckRatio = 0.36;
+      stemRatio = 0.20;
+      break;
+  }
+
+  const bonnetHeight = Math.round(baseHeight * classFactor * mfgFactor * 4) / 4;
+  const bonnetNeckOD = Math.round(Math.max(2.5, Math.min(flange.od * 0.72, pipeOD * neckRatio + 1.5)) * 4) / 4;
+  const stemCutoutDiameter =
+    stemRatio > 0 ? Math.round(Math.max(1.5, Math.min(bonnetNeckOD * 0.7, pipeOD * stemRatio + 1.0)) * 4) / 4 : 0;
+
+  return {
+    hasBonnet: true,
+    bonnetHeight,
+    bonnetNeckOD,
+    stemCutoutDiameter,
+    note: mfgNote,
+  };
+}
+
+export function resolveBodyMaterialRating(
+  bodyMaterial: string | undefined,
+  pressureClass: PressureClass = 150
+): BodyMaterialRating {
+  const raw = (bodyMaterial || '').trim().toUpperCase();
+
+  if (/(WC6|WC9|F11|F22|C5|C12|F5|CR-MO|ALLOY)/.test(raw)) {
+    const isWC9 = /WC9|F22/.test(raw);
+    const code = raw || (isWC9 ? 'WC9' : 'WC6');
+    return {
+      code,
+      gradeLabel: isWC9 ? 'ASTM A217 WC9 / F22 (2¼Cr-1Mo)' : 'ASTM A217 WC6 / F11 (1¼Cr-½Mo)',
+      maxTempF: 1000,
+      minTempF: -20,
+      suggestedServiceTempF: pressureClass === 600 ? 850 : pressureClass === 300 ? 750 : 650,
+      recommendedInsulation: 'Calcium Silicate',
+      highTempFlag: true,
+      coldServiceFlag: false,
+      serviceNote: 'High-temp alloy steel (flanged B16.34 limit 1000°F). Use Mineral Wool or Calcium Silicate; verify 140°F burn protection.',
+    };
+  }
+
+  if (/(LCB|LCC|LF2|LOW\s*TEMP)/.test(raw)) {
+    return {
+      code: raw || 'LCB',
+      gradeLabel: 'ASTM A352 LCB / A350 LF2 (Low-Temp CS)',
+      maxTempF: 650,
+      minTempF: -50,
+      suggestedServiceTempF: 35,
+      recommendedInsulation: 'Cellular Glass',
+      highTempFlag: false,
+      coldServiceFlag: true,
+      serviceNote: 'Low-temp carbon steel rated to -50°F. Vapor-tight Cellular Glass or Elastomeric Foam recommended for dew-point control.',
+    };
+  }
+
+  if (/(CF8M|CF3M|CF8|316|304|F316|F304|SS|STAINLESS)/.test(raw)) {
+    const is316 = /M|316/.test(raw);
+    return {
+      code: raw || (is316 ? 'CF8M' : 'CF8'),
+      gradeLabel: is316 ? 'ASTM A351 CF8M / 316 SS' : 'ASTM A351 CF8 / 304 SS',
+      maxTempF: 1000,
+      minTempF: -325,
+      suggestedServiceTempF: pressureClass === 600 ? 600 : pressureClass === 300 ? 450 : 300,
+      recommendedInsulation: 'Mineral Wool',
+      highTempFlag: pressureClass >= 300,
+      coldServiceFlag: false,
+      serviceNote: 'Austenitic stainless (chloride-free ASTM C795 insulation required to prevent stress-corrosion cracking).',
+    };
+  }
+
+  if (/(BRONZE|B62|B61|BRASS|C83600|C84400)/.test(raw)) {
+    return {
+      code: raw || 'B62',
+      gradeLabel: 'ASTM B62 Cast Bronze',
+      maxTempF: 550,
+      minTempF: -20,
+      suggestedServiceTempF: 220,
+      recommendedInsulation: 'Fiberglass',
+      highTempFlag: false,
+      coldServiceFlag: false,
+      serviceNote: 'Bronze body (max 550°F per ASME B16.24). Standard Fiberglass or Elastomeric for hydronic/low-pressure steam.',
+    };
+  }
+
+  if (/(A126|A395|CAST IRON|DUCTILE|DI|CI)/.test(raw)) {
+    return {
+      code: raw || 'A395',
+      gradeLabel: 'ASTM A395 Ductile / A126 Cast Iron',
+      maxTempF: 450,
+      minTempF: -20,
+      suggestedServiceTempF: 180,
+      recommendedInsulation: 'Fiberglass',
+      highTempFlag: false,
+      coldServiceFlag: false,
+      serviceNote: 'Iron body (max 450°F). Typical for HVAC, chilled/hot water, and low-pressure utility lines.',
+    };
+  }
+
+  const suggested = pressureClass === 600 ? 650 : pressureClass === 300 ? 500 : 350;
+  return {
+    code: raw || 'WCB',
+    gradeLabel: 'ASTM A216 WCB / A105 Carbon Steel',
+    maxTempF: 800,
+    minTempF: -20,
+    suggestedServiceTempF: suggested,
+    recommendedInsulation: pressureClass >= 300 ? 'Mineral Wool' : 'Fiberglass',
+    highTempFlag: true,
+    coldServiceFlag: false,
+    serviceNote: 'ASME B16.34 Carbon Steel (max 800°F continuous). Check 140°F personnel protection on Class 150#–600# steam/process.',
+  };
+}
+
 export function calculateValveBoxSpec(params: {
   nominal: string;
   pressureClass: PressureClass;
@@ -346,6 +559,8 @@ export function calculateValveBoxSpec(params: {
   boltPullClearance?: number;
   lap?: number;
   flangeSkirt?: number;
+  manufacturer?: string;
+  bonnetHeightOverride?: number;
 }): ValveBoxDimensions {
   const pipeEntry = PIPE_SIZES.find(s => s.nominal === params.nominal) || PIPE_SIZES.find(s => s.nominal === '6')!;
   const pipeOD = pipeEntry.ips || 6.625;
@@ -392,10 +607,34 @@ export function calculateValveBoxSpec(params: {
   const pipeJacketOD = pipeOD + 2 * insul;
   const endDiscCutOD = boxOD + 2 * skirt;
 
-  // Removable blanket area: cylindrical wrapper + 2 annular end discs
+  const bonnetProfile = getValveBonnetProfile(
+    params.nominal,
+    params.pressureClass,
+    params.componentType,
+    params.manufacturer
+  );
+  const bonnetHeight =
+    bonnetProfile.hasBonnet && params.bonnetHeightOverride && params.bonnetHeightOverride > 0
+      ? params.bonnetHeightOverride
+      : bonnetProfile.bonnetHeight;
+  const bonnetDiameter = bonnetProfile.hasBonnet ? bonnetProfile.bonnetNeckOD + 2 * insul : 0;
+  const stemCutoutDiameter = bonnetProfile.stemCutoutDiameter;
+
+  // Removable blanket area: cylindrical wrapper + 2 annular end discs + bonnet hood
   const wrapperSqFt = (Math.PI * boxOD * boxLength) / 144;
   const endDiscsSqFt = (2 * Math.PI * ((boxOD / 2) ** 2 - (pipeJacketOD / 2) ** 2)) / 144;
   const blanketAreaSqFt = Math.max(0.5, wrapperSqFt + endDiscsSqFt);
+
+  let bonnetAreaSqFt = 0;
+  if (bonnetProfile.hasBonnet && bonnetHeight > boxOD / 2) {
+    const exposedBonnetH = Math.max(1.5, bonnetHeight - boxOD / 2);
+    const bonnetCylSqFt = (Math.PI * bonnetDiameter * exposedBonnetH) / 144;
+    const bonnetTopSqFt =
+      (Math.PI * Math.max(0, (bonnetDiameter / 2) ** 2 - (stemCutoutDiameter / 2) ** 2)) / 144;
+    bonnetAreaSqFt = bonnetCylSqFt + bonnetTopSqFt;
+  }
+  const totalBlanketAreaSqFt = blanketAreaSqFt + bonnetAreaSqFt;
+  const dRingStraps = Math.max(2, Math.ceil(boxLength / 8) + 1) + (bonnetProfile.hasBonnet ? 1 : 0);
 
   return {
     nominal: params.nominal,
@@ -414,6 +653,14 @@ export function calculateValveBoxSpec(params: {
     pipeJacketOD,
     endDiscCutOD,
     blanketAreaSqFt,
+    hasBonnet: bonnetProfile.hasBonnet,
+    bonnetHeight,
+    bonnetDiameter,
+    stemCutoutDiameter,
+    bonnetAreaSqFt,
+    totalBlanketAreaSqFt,
+    dRingStraps,
+    bonnetNote: bonnetProfile.note,
   };
 }
 
@@ -449,5 +696,6 @@ export function matchCatalogFromDataPlate(
     pressureClass,
     componentType: plate.componentType || 'gate',
     insulationThickness,
+    manufacturer: plate.manufacturer,
   });
 }

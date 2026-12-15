@@ -11,7 +11,7 @@ import {
 } from '../../types';
 import { JACKET_TYPES, PIPE_SYSTEMS, INSULATION_TYPES } from '../../constants';
 import { developProjectSpec } from '../../services/geminiService';
-import { computeProjectBom, buildProjectBomCsv } from '../../utils/projectBom';
+import { computeProjectBom, buildProjectBomCsv, buildBlanketScheduleCsv } from '../../utils/projectBom';
 import {
   ArrowLeft,
   Plus,
@@ -172,6 +172,18 @@ const ProjectList: React.FC<ProjectListProps> = ({
     const a = document.createElement('a');
     a.href = url;
     a.download = `${selectedProject.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_bom.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportBlanketSchedule = () => {
+    if (!selectedProject) return;
+    const csv = buildBlanketScheduleCsv(selectedProject);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${selectedProject.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_blanket_schedule.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -755,6 +767,50 @@ const ProjectList: React.FC<ProjectListProps> = ({
                       <span className="text-sm font-black text-slate-900 tabular-nums">{bomSummary.totalScrews} <small className="text-[9px] text-slate-400">PCS</small></span>
                     </div>
                   </div>
+                </div>
+              )}
+
+              {/* Removable Blanket Tag Schedule */}
+              {bomSummary.blanketSchedule.length > 0 && (
+                <div className="bg-white rounded-[30px] border border-slate-200 p-5 shadow-sm space-y-3">
+                  <div className="flex items-center justify-between px-1">
+                    <div className="flex items-center gap-2">
+                      <ScrollText className="w-4 h-4 text-cyan-600" />
+                      <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-800">Blanket Tag Schedule</h4>
+                    </div>
+                    <span className="text-[9px] font-black text-cyan-700 uppercase">
+                      {bomSummary.blanketSchedule.length} Tags • {bomSummary.totalBlanketSqFt.toFixed(1)} sq ft • {bomSummary.totalBlanketStraps} Straps
+                    </span>
+                  </div>
+                  <div className="divide-y divide-slate-100">
+                    {bomSummary.blanketSchedule.map(b => (
+                      <div key={b.itemId} className="py-3 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="text-xs font-black text-slate-900 uppercase block truncate">
+                            {b.tag} · {b.nominal}" {b.pressureClass}# {b.componentLabel}
+                          </span>
+                          <span className="text-[10px] font-bold text-slate-400 uppercase block">
+                            Box {b.boxOD.toFixed(1)}" Ø × {b.boxLength.toFixed(1)}" L
+                            {b.bonnetHeight > 0 ? ` • Bonnet ${b.bonnetHeight.toFixed(1)}"` : ''}
+                            {b.stemCutoutDiameter > 0 ? ` • Stem ${b.stemCutoutDiameter.toFixed(1)}" Ø` : ''}
+                          </span>
+                          <span className="text-[9px] font-bold text-cyan-600 uppercase">
+                            {b.bodyMaterial} • {b.recommendedInsulation} • {b.dRingStraps} D-Ring Straps
+                          </span>
+                        </div>
+                        <span className="px-2.5 py-1.5 rounded-xl bg-cyan-50 text-cyan-700 text-xs font-black tabular-nums shrink-0">
+                          {b.blanketSqFt.toFixed(1)} ft²
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleExportBlanketSchedule}
+                    className="w-full py-3 bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-95 transition-all"
+                  >
+                    <Download className="w-3.5 h-3.5 text-cyan-400" /> Export Blanket Schedule CSV
+                  </button>
                 </div>
               )}
 

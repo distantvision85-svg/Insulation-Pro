@@ -9,7 +9,7 @@ import {
   COMPONENT_LABELS,
   PressureClass,
 } from '../../../utils/pipingCatalog';
-import { Vec3, circleYZ } from '../../../utils/wireframe3d';
+import { Vec3, circleYZ, circleXZ } from '../../../utils/wireframe3d';
 import { ChevronDown, Box, ShieldCheck } from 'lucide-react';
 
 const COLORS = {
@@ -43,6 +43,8 @@ function resolveBox(params: any) {
       boltPullClearance,
       lap,
       flangeSkirt,
+      manufacturer: params.manufacturer,
+      bonnetHeightOverride: params.bonnetHeight ? Number(params.bonnetHeight) : undefined,
     }),
     lap,
     flangeSkirt,
@@ -88,7 +90,15 @@ export const ValveBoxModule: LayoutModule = {
         { label: 'Valve / Flange F-to-F', value: spec.faceToFace.toFixed(3), unit: 'in' },
         { label: '2-PC End-Disc Cut Ø', value: spec.endDiscCutOD.toFixed(3), unit: 'in' },
         { label: 'End-Disc Pipe Hole Ø', value: spec.pipeJacketOD.toFixed(3), unit: 'in' },
-        { label: 'Removable Blanket Area', value: spec.blanketAreaSqFt.toFixed(2), unit: 'sq ft' },
+        ...(spec.hasBonnet
+          ? [
+              { label: 'Bonnet Height (C-to-Top)', value: spec.bonnetHeight.toFixed(2), unit: 'in' },
+              { label: 'Bonnet Hood OD', value: spec.bonnetDiameter.toFixed(2), unit: 'in' },
+              { label: 'Stem / Yoke Cutout Ø', value: spec.stemCutoutDiameter > 0 ? spec.stemCutoutDiameter.toFixed(2) : 'Closed Cap', unit: spec.stemCutoutDiameter > 0 ? 'in' : '' },
+            ]
+          : []),
+        { label: 'Total Blanket (Body+Bonnet)', value: spec.totalBlanketAreaSqFt.toFixed(2), unit: 'sq ft' },
+        { label: 'D-Ring / Lace Straps', value: spec.dRingStraps, unit: 'straps' },
       ],
       ordinates: [],
       validation: {
@@ -215,11 +225,36 @@ export const ValveBoxModule: LayoutModule = {
           </div>
         </div>
 
+        {spec.hasBonnet && (
+          <div className="bg-slate-900 p-5 rounded-[32px] border border-white/5 space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest">
+                Bonnet C-to-Top Override (in)
+              </label>
+              <span className="text-[9px] font-black text-cyan-400 uppercase">{spec.bonnetNote}</span>
+            </div>
+            <input
+              type="number"
+              min="0"
+              step="0.25"
+              placeholder={`Auto: ${spec.bonnetHeight.toFixed(2)}"`}
+              value={params.bonnetHeight ?? ''}
+              onChange={(e) => setParams({ ...params, bonnetHeight: e.target.value ? parseFloat(e.target.value) : undefined })}
+              className="w-full bg-slate-800 p-3 rounded-2xl font-black text-white border border-white/5 text-xs outline-none"
+            />
+          </div>
+        )}
+
         <div className="bg-slate-900/80 p-5 rounded-[32px] border border-emerald-500/20 flex items-center gap-3">
           <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
           <div className="text-[10px] font-bold text-slate-300 uppercase leading-relaxed">
             <span className="text-emerald-400 block">{spec.standardRef}</span>
             Flange OD {spec.flangeOD.toFixed(2)}" • F-to-F {spec.faceToFace.toFixed(2)}" → Box {spec.boxOD.toFixed(2)}" Ø × {spec.boxLength.toFixed(2)}" L
+            {spec.hasBonnet && (
+              <span className="block text-cyan-400 mt-0.5">
+                Bonnet H {spec.bonnetHeight.toFixed(2)}" • Stem Cutout {spec.stemCutoutDiameter > 0 ? `${spec.stemCutoutDiameter.toFixed(2)}" Ø` : 'Closed Cap'} • {spec.dRingStraps} Straps
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -243,6 +278,23 @@ export const ValveBoxModule: LayoutModule = {
           <rect x={-sBoxL / 2 - 42} y={-sPipeJacR} width={sBoxL + 84} height={sPipeJacR * 2} fill="rgba(71,85,105,0.22)" stroke={COLORS.HEADER} strokeWidth="1.6" />
           {/* Internal ASME flange / valve envelope */}
           <rect x={-sFF / 2} y={-sFlangeR} width={sFF} height={sFlangeR * 2} fill="rgba(6,182,212,0.12)" stroke={COLORS.PROJECTION} strokeWidth="1.4" strokeDasharray="4 3" />
+          {/* Bonnet hood chimney on valves */}
+          {spec.hasBonnet && spec.bonnetHeight > spec.boxOD / 2 && (() => {
+            const sBonnetW = spec.bonnetDiameter * scale;
+            const sBonnetTopY = -Math.min(spec.bonnetHeight * scale, sBoxR + 48);
+            const sStemW = spec.stemCutoutDiameter * scale;
+            return (
+              <g>
+                <rect x={-sBonnetW / 2} y={sBonnetTopY} width={sBonnetW} height={-sBoxR - sBonnetTopY} fill="rgba(16,185,129,0.14)" stroke={COLORS.BEND} strokeWidth="2" />
+                {sStemW > 0 && (
+                  <line x1={-sStemW / 2} y1={sBonnetTopY} x2={sStemW / 2} y2={sBonnetTopY} stroke={COLORS.INTERSECT} strokeWidth="3" />
+                )}
+                <text x={0} y={sBonnetTopY - 6} textAnchor="middle" fontSize="7" fill={COLORS.BEND} fontWeight="black">
+                  BONNET H: {spec.bonnetHeight.toFixed(1)}"
+                </text>
+              </g>
+            );
+          })()}
           {/* Outer removable metal valve/flange box */}
           <rect x={-sBoxL / 2} y={-sBoxR} width={sBoxL} height={sBoxR * 2} fill="rgba(249,115,22,0.12)" stroke={COLORS.BRANCH_ARC} strokeWidth="2.6" />
           <line x1={-sBoxL / 2 - 48} y1={0} x2={sBoxL / 2 + 48} y2={0} stroke={COLORS.AXIS} strokeWidth="0.9" strokeDasharray="6 3" />
@@ -290,6 +342,29 @@ export const ValveBoxModule: LayoutModule = {
           <MetalSheet d={rectD} fill="rgba(6,182,212,0.08)" stroke={COLORS.INTERSECT} />
           <path d={rectD} fill="none" stroke={COLORS.INTERSECT} strokeWidth="2.4" filter="url(#glow)" />
           <line x1={x0 + rw - lapW} y1={y0} x2={x0 + rw - lapW} y2={y0 + rh} stroke={COLORS.BRANCH_ARC} strokeWidth="1.3" strokeDasharray="4 3" />
+          {spec.hasBonnet && spec.bonnetDiameter > 0 && (
+            <g>
+              <circle
+                cx={x0 + (rw - lapW) / 2}
+                cy={y0 + rh / 2}
+                r={(spec.bonnetDiameter / 2) * wScale}
+                fill="rgba(16,185,129,0.14)"
+                stroke={COLORS.BEND}
+                strokeWidth="1.8"
+              />
+              {spec.stemCutoutDiameter > 0 && (
+                <circle
+                  cx={x0 + (rw - lapW) / 2}
+                  cy={y0 + rh / 2}
+                  r={(spec.stemCutoutDiameter / 2) * wScale}
+                  fill="#0f172a"
+                  stroke={COLORS.INTERSECT}
+                  strokeWidth="1.3"
+                  strokeDasharray="3 2"
+                />
+              )}
+            </g>
+          )}
           <DimensionLine x1={x0} y1={y0 - 14} x2={x0 + rw} y2={y0 - 14} label={`Stretchout: ${spec.wrapperStretchout.toFixed(2)}"`} color={COLORS.TEXT_ORANGE} />
           <DimensionLine x1={x0 + rw + 14} y1={y0} x2={x0 + rw + 14} y2={y0 + rh} label={`L: ${spec.boxLength.toFixed(2)}"`} color={COLORS.TEXT_CYAN} />
           <text x={0} y={y0 + rh + 24} textAnchor="middle" fontSize="8.5" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.16em]">
@@ -340,6 +415,25 @@ export const ValveBoxModule: LayoutModule = {
           strokeWidth: 0.8,
           opacity: 0.55,
         });
+      }
+
+      if (spec.hasBonnet && spec.bonnetHeight > boxR) {
+        const bonR = spec.bonnetDiameter / 2;
+        const bonTop = spec.bonnetHeight;
+        rawLines.push({ pts3: circleXZ(0, boxR, 0, bonR, 20), closed: true, stroke: COLORS.BEND, strokeWidth: 1.6 });
+        rawLines.push({ pts3: circleXZ(0, bonTop, 0, bonR, 20), closed: true, stroke: COLORS.BEND, strokeWidth: 1.8 });
+        if (spec.stemCutoutDiameter > 0) {
+          rawLines.push({ pts3: circleXZ(0, bonTop, 0, spec.stemCutoutDiameter / 2, 16), closed: true, stroke: COLORS.INTERSECT, strokeWidth: 1.4, dash: '2 2' });
+        }
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2;
+          rawLines.push({
+            pts3: [[bonR * Math.cos(a), boxR, bonR * Math.sin(a)], [bonR * Math.cos(a), bonTop, bonR * Math.sin(a)]],
+            stroke: COLORS.BEND,
+            strokeWidth: 0.9,
+            opacity: 0.75,
+          });
+        }
       }
 
       return (

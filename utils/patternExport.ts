@@ -204,6 +204,13 @@ export function buildDxfContent(
     addLine(w, h, 0, h, 'OUTLINE');
     addLine(0, h, 0, 0, 'OUTLINE');
     addLine(w - lap, 0, w - lap, h, 'SEAM_ALLOWANCE');
+    // Centered bonnet cutout circle on top of wrapper for valves
+    if (spec.hasBonnet && spec.bonnetDiameter > 0) {
+      addCircle((w - lap) / 2, h / 2, spec.bonnetDiameter / 2, 'OUTLINE');
+      if (spec.stemCutoutDiameter > 0) {
+        addCircle((w - lap) / 2, h / 2, spec.stemCutoutDiameter / 2, 'FOLD_LINE');
+      }
+    }
     // End-disc 2-PC half placed to the right of wrapper
     const cx = w + 3;
     const cy = h / 2;

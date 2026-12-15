@@ -1,5 +1,12 @@
 import { InsulationData, LayoutParams, Project } from '../types';
 import { getTakeOffSizing } from './fittingSizing';
+import {
+  calculateValveBoxSpec,
+  CatalogComponentType,
+  DataPlateRecord,
+  PressureClass,
+  resolveBodyMaterialRating,
+} from './pipingCatalog';
 
 export interface BomJacketLine {
   key: string;
@@ -22,6 +29,24 @@ export interface BomFittingLine {
   qty: number;
 }
 
+export interface BlanketScheduleRow {
+  itemId: string;
+  tag: string;
+  nominal: string;
+  pressureClass: PressureClass;
+  componentLabel: string;
+  manufacturer: string;
+  bodyMaterial: string;
+  boxOD: number;
+  boxLength: number;
+  bonnetHeight: number;
+  stemCutoutDiameter: number;
+  blanketSqFt: number;
+  dRingStraps: number;
+  insulationThickness: number;
+  recommendedInsulation: string;
+}
+
 export interface ProjectBomSummary {
   totalSqFt: number;
   totalRollFt: number;
@@ -31,9 +56,12 @@ export interface ProjectBomSummary {
   totalBandFt: number;
   totalWingSeals: number;
   totalScrews: number;
+  totalBlanketSqFt: number;
+  totalBlanketStraps: number;
   itemCount: number;
   jacketLines: BomJacketLine[];
   fittingLines: BomFittingLine[];
+  blanketSchedule: BlanketScheduleRow[];
 }
 
 export function buildAutoTakeOffName(data: InsulationData, totalFittings: number): string {
@@ -62,8 +90,11 @@ export function computeProjectBom(project: Project): ProjectBomSummary {
   let totalWingSeals = 0;
   let totalScrews = 0;
 
+  let totalBlanketSqFt = 0;
+  let totalBlanketStraps = 0;
   const jacketMap = new Map<string, BomJacketLine>();
   const fittingMap = new Map<string, BomFittingLine>();
+  const blanketSchedule: BlanketScheduleRow[] = [];
 
   for (const item of project.items) {
     const areaRes = item.results.find(r => r.label === 'Net Surface Area' || r.label === 'Total Area');
@@ -139,6 +170,44 @@ export function computeProjectBom(project: Project): ProjectBomSummary {
           });
         }
       }
+    } else if (item.type === 'layout' && item.parameters?.type === 'valve-box') {
+      const p = item.parameters as any;
+      const plate: Partial<DataPlateRecord> = p.plateRecord || {};
+      const nominal = p.nominal || plate.nominal || '6';
+      const pressureClass: PressureClass =
+        p.pressureClass === 300 || p.pressureClass === 600 ? p.pressureClass : 150;
+      const componentType: CatalogComponentType = p.componentType || plate.componentType || 'gate';
+      const insul = Math.max(0.5, Number(p.insulationThickness ?? p.thickness ?? 1.5));
+      const spec = calculateValveBoxSpec({
+        nominal,
+        pressureClass,
+        componentType,
+        insulationThickness: insul,
+        boltPullClearance: p.boltPullClearance,
+        manufacturer: p.manufacturer || plate.manufacturer,
+        bonnetHeightOverride: p.bonnetHeight,
+      });
+      const matRating = resolveBodyMaterialRating(plate.bodyMaterial, pressureClass);
+      const tag = plate.tag || item.name.split('•')[0].trim() || `TAG-${blanketSchedule.length + 1}`;
+      totalBlanketSqFt += spec.totalBlanketAreaSqFt;
+      totalBlanketStraps += spec.dRingStraps;
+      blanketSchedule.push({
+        itemId: item.id,
+        tag,
+        nominal: spec.nominal,
+        pressureClass: spec.pressureClass,
+        componentLabel: spec.componentLabel,
+        manufacturer: plate.manufacturer || p.manufacturer || 'ASME Standard',
+        bodyMaterial: matRating.code,
+        boxOD: spec.boxOD,
+        boxLength: spec.boxLength,
+        bonnetHeight: spec.bonnetHeight,
+        stemCutoutDiameter: spec.stemCutoutDiameter,
+        blanketSqFt: spec.totalBlanketAreaSqFt,
+        dRingStraps: spec.dRingStraps,
+        insulationThickness: insul,
+        recommendedInsulation: matRating.recommendedInsulation,
+      });
     }
   }
 
@@ -164,9 +233,12 @@ export function computeProjectBom(project: Project): ProjectBomSummary {
     totalBandFt,
     totalWingSeals,
     totalScrews,
+    totalBlanketSqFt,
+    totalBlanketStraps,
     itemCount: project.items.length,
     jacketLines,
     fittingLines,
+    blanketSchedule,
   };
 }
 
@@ -200,6 +272,29 @@ export function buildProjectBomCsv(project: Project): string {
     ['Fitting', 'Size #', 'Chart / Standard', 'Qty (pcs)'],
     ...bom.fittingLines.map(f => [f.label, f.sizeNumber, f.standard, String(f.qty)]),
     [],
+    ...(bom.blanketSchedule.length > 0
+      ? [
+          ['REMOVABLE BLANKET TAG SCHEDULE'],
+          ['Tag #', 'NPS', 'Class', 'Component', 'Manufacturer', 'Body Mat', 'Insul (in)', 'Box OD (in)', 'Box Length (in)', 'Bonnet H (in)', 'Stem Cutout Ø (in)', 'Blanket Area (sq ft)', 'D-Ring Straps', 'Rec. Insulation'],
+          ...bom.blanketSchedule.map(b => [
+            b.tag,
+            `${b.nominal}"`,
+            `${b.pressureClass}#`,
+            b.componentLabel,
+            b.manufacturer,
+            b.bodyMaterial,
+            b.insulationThickness.toFixed(1),
+            b.boxOD.toFixed(2),
+            b.boxLength.toFixed(2),
+            b.bonnetHeight > 0 ? b.bonnetHeight.toFixed(2) : 'N/A',
+            b.stemCutoutDiameter > 0 ? b.stemCutoutDiameter.toFixed(2) : 'None',
+            b.blanketSqFt.toFixed(2),
+            String(b.dRingStraps),
+            b.recommendedInsulation,
+          ]),
+          [],
+        ]
+      : []),
     ['INDIVIDUAL SAVED ITEMS'],
     ['Item Name', 'Type', 'Date', 'Primary Metric', 'All Results'],
   ];
@@ -218,5 +313,37 @@ export function buildProjectBomCsv(project: Project): string {
     ]);
   }
 
+  return rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+}
+
+export function buildBlanketScheduleCsv(project: Project): string {
+  const bom = computeProjectBom(project);
+  const rows: string[][] = [
+    ['BLANKET FABRICATION & SEWING TAG SCHEDULE'],
+    ['Project', project.name],
+    ['Client', project.client],
+    ['Exported', new Date().toISOString()],
+    ['Total Blankets', String(bom.blanketSchedule.length)],
+    ['Total Blanket Area (sq ft)', bom.totalBlanketSqFt.toFixed(2)],
+    ['Total D-Ring / Lace Straps', String(bom.totalBlanketStraps)],
+    [],
+    ['Tag #', 'NPS', 'Class', 'Component', 'Manufacturer', 'Body Material', 'Insul (in)', 'Box OD (in)', 'Box Length (in)', 'Bonnet H (in)', 'Stem Cutout Ø (in)', 'Blanket Area (sq ft)', 'D-Ring Straps', 'Rec. Insulation'],
+    ...bom.blanketSchedule.map(b => [
+      b.tag,
+      `${b.nominal}"`,
+      `${b.pressureClass}#`,
+      b.componentLabel,
+      b.manufacturer,
+      b.bodyMaterial,
+      b.insulationThickness.toFixed(1),
+      b.boxOD.toFixed(2),
+      b.boxLength.toFixed(2),
+      b.bonnetHeight > 0 ? b.bonnetHeight.toFixed(2) : 'N/A',
+      b.stemCutoutDiameter > 0 ? b.stemCutoutDiameter.toFixed(2) : 'None',
+      b.blanketSqFt.toFixed(2),
+      String(b.dRingStraps),
+      b.recommendedInsulation,
+    ]),
+  ];
   return rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
 }

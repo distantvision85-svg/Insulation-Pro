@@ -6,7 +6,7 @@ import { buildDxfContent } from '../utils/patternExport';
 import { unfoldReducerPattern, unfoldSquareToRoundPattern } from '../utils/triangulation';
 import { buildWireframeScene, circleXZ } from '../utils/wireframe3d';
 import { getTakeOffSizing } from '../utils/fittingSizing';
-import { computeProjectBom, buildProjectBomCsv, buildAutoTakeOffName } from '../utils/projectBom';
+import { computeProjectBom, buildProjectBomCsv, buildBlanketScheduleCsv, buildAutoTakeOffName } from '../utils/projectBom';
 import { ElbowModule } from '../features/layout/modules/elbowModule';
 import { ConeModule } from '../features/layout/modules/coneModule';
 import { OffsetModule } from '../features/layout/modules/offsetModule';
@@ -21,6 +21,8 @@ import {
   matchCatalogFromDataPlate,
   computeHardwareTally,
   normalizeNominalFromPlate,
+  getValveBonnetProfile,
+  resolveBodyMaterialRating,
 } from '../utils/pipingCatalog';
 import { calculateOfflineThermal } from '../utils/thermalCalc';
 import { LayoutParams, LayoutType, Project } from '../types';
@@ -393,4 +395,94 @@ test('computeHardwareTally computes banding feet, wing seals, and screws', () =>
   assert.ok(hw.bandLinearFt > 0);
   assert.equal(hw.wingSeals, hw.bandCount);
   assert.ok(hw.screwsCount > 0);
+});
+
+test('getValveBonnetProfile computes bonnet height, stem cutout, and DXF cutout circle for valves', () => {
+  const gateBonnet = getValveBonnetProfile('6', 300, 'gate', 'Velan');
+  assert.equal(gateBonnet.hasBonnet, true);
+  assert.ok(gateBonnet.bonnetHeight > 10);
+  assert.ok(gateBonnet.stemCutoutDiameter > 1.5);
+  assert.ok(gateBonnet.note.includes('Velan'));
+
+  const flangeBonnet = getValveBonnetProfile('6', 300, 'flange-pair');
+  assert.equal(flangeBonnet.hasBonnet, false);
+  assert.equal(flangeBonnet.bonnetHeight, 0);
+
+  const boxParams = makeParams('valve-box', {
+    mainNominal: '6',
+    pressureClass: 300,
+    componentType: 'gate',
+    insulationThickness: 1.5,
+  });
+  const out = ValveBoxModule.calculate(boxParams);
+  assert.ok(out.results.some(r => r.label === 'Bonnet Height (C-to-Top)'));
+  assert.ok(out.results.some(r => r.label === 'D-Ring / Lace Straps'));
+  const dxf = buildDxfContent(boxParams, out.results, out.ordinates);
+  assert.ok(dxf.includes('\nCIRCLE\n'), 'Valve Box DXF should emit bonnet cutout CIRCLE entity');
+});
+
+test('resolveBodyMaterialRating maps ASME B16.34 metallurgy to max temp and C680 defaults', () => {
+  const wcb = resolveBodyMaterialRating('WCB', 300);
+  assert.equal(wcb.maxTempF, 800);
+  assert.equal(wcb.suggestedServiceTempF, 500);
+  assert.equal(wcb.highTempFlag, true);
+
+  const wc6 = resolveBodyMaterialRating('WC6', 600);
+  assert.equal(wc6.maxTempF, 1000);
+  assert.equal(wc6.recommendedInsulation, 'Calcium Silicate');
+
+  const lcb = resolveBodyMaterialRating('LCB', 150);
+  assert.equal(lcb.coldServiceFlag, true);
+  assert.equal(lcb.recommendedInsulation, 'Cellular Glass');
+});
+
+test('computeProjectBom builds Blanket Tag Schedule and exports dedicated sewing CSV', () => {
+  const proj: Project = {
+    id: 'p2',
+    name: 'Steam Header Blankets',
+    client: 'Plant A',
+    location: 'Boiler House',
+    status: 'active',
+    createdAt: Date.now(),
+    notes: '',
+    progress: 10,
+    logs: [],
+    items: [
+      {
+        id: 'vb1',
+        name: 'V-301 • 6" 300# Gate Valve (Velan)',
+        type: 'layout',
+        timestamp: Date.now(),
+        parameters: {
+          type: 'valve-box',
+          nominal: '6',
+          pressureClass: 300,
+          componentType: 'gate',
+          insulationThickness: 2.0,
+          plateRecord: {
+            tag: 'V-301',
+            manufacturer: 'Velan',
+            nominal: '6',
+            pressureClass: 300,
+            componentType: 'gate',
+            bodyMaterial: 'WC6',
+          },
+        },
+        results: [{ label: 'Wrapper Stretchout', value: '50.000', unit: 'in' }],
+      },
+    ],
+  };
+
+  const bom = computeProjectBom(proj);
+  assert.equal(bom.blanketSchedule.length, 1);
+  assert.equal(bom.blanketSchedule[0].tag, 'V-301');
+  assert.equal(bom.blanketSchedule[0].bodyMaterial, 'WC6');
+  assert.ok(bom.blanketSchedule[0].bonnetHeight > 10);
+  assert.ok(bom.totalBlanketSqFt > 5);
+  assert.ok(bom.totalBlanketStraps >= 4);
+
+  const csv = buildBlanketScheduleCsv(proj);
+  assert.ok(csv.includes('BLANKET FABRICATION & SEWING TAG SCHEDULE'));
+  assert.ok(csv.includes('"V-301"'));
+  assert.ok(csv.includes('"Calcium Silicate"'));
 });

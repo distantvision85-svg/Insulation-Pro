@@ -219,4 +219,6 @@ export interface LayoutParams {
   pressureClass?: 150 | 300 | 600;
   componentType?: string;
   boltPullClearance?: number;
+  bonnetHeight?: number;
+  manufacturer?: string;
 }
