@@ -10,6 +10,7 @@ export interface CutPiece {
   height: number; // inches (along sheet length)
   qty: number;
   category: 'valve-box' | 'end-disc' | 'tank-gore' | 'duct' | 'pipe-sheet';
+  spliced?: boolean;
 }
 
 export interface PlacedPiece {
@@ -20,6 +21,7 @@ export interface PlacedPiece {
   height: number;
   rotated: boolean;
   category: CutPiece['category'];
+  spliced?: boolean;
 }
 
 export interface NestedSheet {
@@ -37,6 +39,7 @@ export interface NestingResult {
   sheetHeight: number;
   pieces: CutPiece[];
   totalPieceCount: number;
+  splicedPieceCount: number;
   sheets: NestedSheet[];
   totalSheetCount: number;
   totalUsedSqFt: number;
@@ -45,15 +48,75 @@ export interface NestingResult {
 }
 
 /**
+ * Splits any cut piece that exceeds the chosen stock sheet dimensions in both 0° and 90° orientations
+ * into spliced sub-panels with a 1.5" lap allowance per interior seam.
+ */
+function normalizeAndSplicePiece(
+  pc: CutPiece,
+  sheetWidth: number,
+  sheetHeight: number,
+  spliceLap = 1.5
+): CutPiece[] {
+  const rawW = Math.max(1, pc.width);
+  const rawH = Math.max(1, pc.height);
+
+  // Fits directly without splicing
+  if (rawW <= sheetWidth + 1e-6 && rawH <= sheetHeight + 1e-6) {
+    return [{ ...pc, width: rawW, height: rawH, spliced: false }];
+  }
+  // Fits rotated 90° without splicing
+  if (rawH <= sheetWidth + 1e-6 && rawW <= sheetHeight + 1e-6) {
+    return [{ ...pc, width: rawH, height: rawW, spliced: false }];
+  }
+
+  // Pick the orientation that minimizes total splice seams
+  const calcSplits = (w: number, h: number) => {
+    const effW = Math.max(4, sheetWidth - spliceLap);
+    const effH = Math.max(4, sheetHeight - spliceLap);
+    const cols = w <= sheetWidth ? 1 : Math.ceil(w / effW);
+    const rows = h <= sheetHeight ? 1 : Math.ceil(h / effH);
+    return { cols, rows, total: cols * rows };
+  };
+  const direct = calcSplits(rawW, rawH);
+  const rotated = calcSplits(rawH, rawW);
+  const useW = rotated.total < direct.total ? rawH : rawW;
+  const useH = rotated.total < direct.total ? rawW : rawH;
+  const { cols, rows, total } = rotated.total < direct.total ? rotated : direct;
+
+  const subW = Math.min(sheetWidth, useW / cols + (cols > 1 ? spliceLap * ((cols - 1) / cols) : 0));
+  const subH = Math.min(sheetHeight, useH / rows + (rows > 1 ? spliceLap * ((rows - 1) / rows) : 0));
+
+  const out: CutPiece[] = [];
+  let idx = 1;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      out.push({
+        id: `${pc.id}_s${idx}`,
+        label: `${pc.label} (${idx}/${total})`,
+        sourceItem: pc.sourceItem,
+        width: subW,
+        height: subH,
+        qty: pc.qty,
+        category: pc.category,
+        spliced: true,
+      });
+      idx++;
+    }
+  }
+  return out;
+}
+
+/**
  * Extracts shearable flat sheet-metal cut pieces from a project's saved layouts & take-offs
- * and packs them onto standard flat sheets (default 48" × 96" = 4'×8') using FFDH shelf nesting.
+ * and packs them onto standard flat sheets (default 48" × 96" = 4'×8') or roll stock (e.g. 36" × 120")
+ * using FFDH shelf nesting with automatic oversize splicing.
  */
 export function computeProjectCutNesting(
   project: Project,
   sheetWidth = 48,
   sheetHeight = 96
 ): NestingResult {
-  const pieces: CutPiece[] = [];
+  const rawPieces: CutPiece[] = [];
 
   for (const item of project.items) {
     if (item.type === 'layout' && item.parameters?.type === 'valve-box') {
@@ -68,24 +131,24 @@ export function computeProjectCutNesting(
         bonnetHeightOverride: p.bonnetHeight,
       });
       const tag = p.plateRecord?.tag || item.name.split('•')[0].trim() || `${spec.nominal}" Box`;
-      pieces.push({
+      rawPieces.push({
         id: `${item.id}_wrap`,
         label: `${tag} Wrapper`,
         sourceItem: item.name,
-        width: Math.min(sheetWidth, spec.wrapperStretchout),
-        height: Math.min(sheetHeight, spec.boxLength),
+        width: spec.wrapperStretchout,
+        height: spec.boxLength,
         qty: 1,
         category: 'valve-box',
       });
       // 4× 2-PC split end-disc halves
       const halfW = spec.endDiscCutOD / 2 + 1.0;
       const halfH = spec.endDiscCutOD;
-      pieces.push({
+      rawPieces.push({
         id: `${item.id}_discs`,
         label: `${tag} End-Disc Half`,
         sourceItem: item.name,
-        width: Math.min(sheetWidth, halfW),
-        height: Math.min(sheetHeight, halfH),
+        width: halfW,
+        height: halfH,
         qty: 4,
         category: 'end-disc',
       });
@@ -100,11 +163,11 @@ export function computeProjectCutNesting(
           cornerAllowance: Number(p.lap ?? 1.0),
         });
         const sections = Math.max(1, Math.ceil((duct.lengthFt * 12) / 36));
-        pieces.push({
+        rawPieces.push({
           id: `${item.id}_duct`,
           label: `${item.name.slice(0, 18)} Panel`,
           sourceItem: item.name,
-          width: Math.min(sheetWidth, duct.insulatedWidth + duct.cornerAllowance),
+          width: duct.insulatedWidth + duct.cornerAllowance,
           height: 36,
           qty: Math.min(24, sections * 2),
           category: 'duct',
@@ -118,12 +181,12 @@ export function computeProjectCutNesting(
           numGores: Number(p.numPieces ?? 12),
           lapAllowance: Number(p.lap ?? 1.5),
         });
-        pieces.push({
+        rawPieces.push({
           id: `${item.id}_gore`,
           label: `${item.name.slice(0, 16)} Gore`,
           sourceItem: item.name,
-          width: Math.min(sheetWidth, head.baseGoreWidth),
-          height: Math.min(sheetHeight, head.meridianLength),
+          width: head.baseGoreWidth,
+          height: head.meridianLength,
           qty: head.numGores,
           category: 'tank-gore',
         });
@@ -136,12 +199,12 @@ export function computeProjectCutNesting(
       const sheetQty = sheetsResult ? Math.min(40, Math.round(parseFloat(String(sheetsResult.value)) || 0)) : 0;
       const rollW = Number(p?.rollWidth || 36);
       if (stretchout > 2 && sheetQty > 0) {
-        pieces.push({
+        rawPieces.push({
           id: `${item.id}_pipe`,
           label: `${p?.nominalSize || ''}" Jacket`,
           sourceItem: item.name,
-          width: Math.min(sheetWidth, stretchout),
-          height: Math.min(sheetHeight, rollW),
+          width: stretchout,
+          height: rollW,
           qty: sheetQty,
           category: 'pipe-sheet',
         });
@@ -149,21 +212,27 @@ export function computeProjectCutNesting(
     }
   }
 
+  // Auto-splice any piece exceeding chosen stock dimensions
+  const pieces: CutPiece[] = [];
+  for (const raw of rawPieces) {
+    pieces.push(...normalizeAndSplicePiece(raw, sheetWidth, sheetHeight));
+  }
+
   // Expand quantities into individual rectangles for FFDH shelf packing
-  const expanded: Array<{ label: string; w: number; h: number; category: CutPiece['category'] }> = [];
+  const expanded: Array<{ label: string; w: number; h: number; category: CutPiece['category']; spliced?: boolean }> = [];
+  let splicedPieceCount = 0;
   for (const pc of pieces) {
     const count = Math.max(1, Math.min(60, pc.qty));
+    if (pc.spliced) splicedPieceCount += count;
     for (let i = 0; i < count; i++) {
-      // Orient so the shorter dimension is height if it fits better, or keep within sheetWidth
       let w = Math.max(1, Math.min(sheetWidth, pc.width));
       let h = Math.max(1, Math.min(sheetHeight, pc.height));
       if (h <= sheetWidth && w <= sheetHeight && h < w) {
-        // Prefer lower shelf height for tighter packing
         const tmp = w;
         w = h;
         h = tmp;
       }
-      expanded.push({ label: pc.label, w, h, category: pc.category });
+      expanded.push({ label: pc.label, w, h, category: pc.category, spliced: pc.spliced });
     }
   }
 
@@ -187,7 +256,6 @@ export function computeProjectCutNesting(
     let placed = false;
 
     for (const sh of workingSheets) {
-      // Try existing shelves
       for (const shelf of sh.shelves) {
         if (rect.h <= shelf.height && shelf.usedX + rect.w <= sheetWidth + 1e-6) {
           sh.placements.push({
@@ -198,13 +266,13 @@ export function computeProjectCutNesting(
             height: rect.h,
             rotated: false,
             category: rect.category,
+            spliced: rect.spliced,
           });
           shelf.usedX += rect.w;
           sh.usedArea += rect.w * rect.h;
           placed = true;
           break;
         }
-        // Try rotated 90° on same shelf
         if (rect.w <= shelf.height && shelf.usedX + rect.h <= sheetWidth + 1e-6) {
           sh.placements.push({
             label: rect.label,
@@ -214,6 +282,7 @@ export function computeProjectCutNesting(
             height: rect.w,
             rotated: true,
             category: rect.category,
+            spliced: rect.spliced,
           });
           shelf.usedX += rect.h;
           sh.usedArea += rect.w * rect.h;
@@ -223,7 +292,6 @@ export function computeProjectCutNesting(
       }
       if (placed) break;
 
-      // Try new shelf on this sheet
       const topY = sh.shelves.reduce((acc, s) => acc + s.height, 0);
       if (topY + rect.h <= sheetHeight + 1e-6) {
         sh.shelves.push({ y: topY, height: rect.h, usedX: rect.w });
@@ -235,6 +303,7 @@ export function computeProjectCutNesting(
           height: rect.h,
           rotated: false,
           category: rect.category,
+          spliced: rect.spliced,
         });
         sh.usedArea += rect.w * rect.h;
         placed = true;
@@ -254,6 +323,7 @@ export function computeProjectCutNesting(
             height: rect.h,
             rotated: false,
             category: rect.category,
+            spliced: rect.spliced,
           },
         ],
         usedArea: rect.w * rect.h,
@@ -287,6 +357,7 @@ export function computeProjectCutNesting(
     sheetHeight,
     pieces,
     totalPieceCount: expanded.length,
+    splicedPieceCount,
     sheets,
     totalSheetCount: sheets.length,
     totalUsedSqFt: totalUsedSqIn / 144,
@@ -295,23 +366,25 @@ export function computeProjectCutNesting(
   };
 }
 
-export function buildCutListCsv(project: Project): string {
-  const nest = computeProjectCutNesting(project);
+export function buildCutListCsv(project: Project, sheetWidth = 48, sheetHeight = 96): string {
+  const nest = computeProjectCutNesting(project, sheetWidth, sheetHeight);
   const rows: string[][] = [
     ['SHOP SHEET-METAL CUT LIST & NESTING SCHEDULE'],
     ['Project', project.name],
-    ['Stock Sheet Size', `${nest.sheetWidth}" × ${nest.sheetHeight}"`],
-    ['Total 4x8 Sheets Required', String(nest.totalSheetCount)],
+    ['Stock Size', `${nest.sheetWidth}" × ${nest.sheetHeight}"`],
+    ['Total Stock Sheets/Cuts Required', String(nest.totalSheetCount)],
     ['Used Metal Area (sq ft)', nest.totalUsedSqFt.toFixed(1)],
     ['Overall Scrap %', `${nest.overallScrapPercent.toFixed(1)}%`],
+    ['Auto-Spliced Sub-Panels', String(nest.splicedPieceCount)],
     [],
-    ['Cut Piece', 'Category', 'Width (in)', 'Length (in)', 'Qty', 'Source Item'],
+    ['Cut Piece', 'Category', 'Width (in)', 'Length (in)', 'Qty', 'Spliced', 'Source Item'],
     ...nest.pieces.map((p) => [
       p.label,
       p.category,
       p.width.toFixed(2),
       p.height.toFixed(2),
       String(p.qty),
+      p.spliced ? 'YES (+1.5" lap)' : 'NO',
       p.sourceItem,
     ]),
   ];

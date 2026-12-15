@@ -667,3 +667,74 @@ test('buildTiledPrintHtml emits 1:1 multi-page registration crosshairs and assem
   assert.ok(html.includes('TAPE RIGHT'));
   assert.ok(html.includes('R1-C1'));
 });
+
+test('computeProjectCutNesting auto-splices oversized pieces and supports 36"x120" roll stock', () => {
+  const bigProj: Project = {
+    id: 'p_oversize',
+    name: 'Oversize Vessel & Duct',
+    client: 'Refinery',
+    location: 'Area 9',
+    status: 'active',
+    createdAt: Date.now(),
+    notes: '',
+    progress: 0,
+    logs: [],
+    items: [
+      {
+        id: 'big_duct',
+        name: '60x48 Main Header Duct',
+        type: 'layout',
+        timestamp: Date.now(),
+        parameters: {
+          type: 'vessel-head',
+          vesselMode: 'rect-duct',
+          sideWidth: 60,
+          sideLength: 48,
+          height: 6,
+          insulationThickness: 2.0,
+          lap: 1.0,
+        },
+        results: [],
+      },
+    ],
+  };
+
+  const rollNest = computeProjectCutNesting(bigProj, 36, 120);
+  assert.equal(rollNest.sheetWidth, 36);
+  assert.equal(rollNest.sheetHeight, 120);
+  assert.ok(rollNest.totalSheetCount >= 1);
+  for (const sh of rollNest.sheets) {
+    for (const pl of sh.placements) {
+      assert.ok(pl.x + pl.width <= 36 + 1e-4, 'placement fits within 36" width');
+      assert.ok(pl.y + pl.height <= 120 + 1e-4, 'placement fits within 120" length');
+    }
+  }
+
+  const hugeValveProj: Project = {
+    ...bigProj,
+    items: [
+      {
+        id: 'big_valve_wrap',
+        name: '24" 600# Gate Box',
+        type: 'layout',
+        timestamp: Date.now(),
+        parameters: {
+          type: 'valve-box',
+          nominal: '24',
+          pressureClass: 600,
+          componentType: 'gate',
+          insulationThickness: 3.0,
+        },
+        results: [],
+      },
+    ],
+  };
+  const splicedNest = computeProjectCutNesting(hugeValveProj, 48, 96);
+  assert.ok(splicedNest.splicedPieceCount > 0, 'oversized 24" 600# wrapper should auto-splice');
+  for (const sh of splicedNest.sheets) {
+    for (const pl of sh.placements) {
+      assert.ok(pl.x + pl.width <= 48 + 1e-4, 'spliced piece fits within 48" width');
+      assert.ok(pl.y + pl.height <= 96 + 1e-4, 'spliced piece fits within 96" height');
+    }
+  }
+});

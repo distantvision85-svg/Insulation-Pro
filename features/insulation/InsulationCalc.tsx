@@ -113,6 +113,8 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
   const [draftSavedPulse, setDraftSavedPulse] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [voiceFeedback, setVoiceFeedback] = useState<string | null>(null);
+  const [showManualVoice, setShowManualVoice] = useState(false);
+  const [manualVoiceText, setManualVoiceText] = useState('');
   const speechRecRef = useRef<any>(null);
 
   const applyVoiceTranscript = (transcript: string) => {
@@ -147,8 +149,8 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
     }
     const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRec) {
-      const manual = window.prompt('Voice API unavailable here — type quick take-off (e.g. "6 inch, 1.5 thick, 45 feet, four 90s, two tees"):');
-      if (manual) applyVoiceTranscript(manual);
+      setShowManualVoice(prev => !prev);
+      setVoiceFeedback('Browser mic API unavailable — type a quick take-off phrase below.');
       return;
     }
     const rec = new SpeechRec();
@@ -481,17 +483,56 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                     </span>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={toggleVoiceDictation}
-                  className={`px-3 py-2 rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm active:scale-95 transition-all ${
-                    isListening ? 'bg-rose-600 text-white animate-pulse' : 'bg-slate-900 text-white'
-                  }`}
-                >
-                  {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5 text-orange-400" />}
-                  {isListening ? 'Stop Mic' : 'Voice Take-Off'}
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={toggleVoiceDictation}
+                    className={`px-3 py-2 rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm active:scale-95 transition-all ${
+                      isListening ? 'bg-rose-600 text-white animate-pulse' : 'bg-slate-900 text-white'
+                    }`}
+                  >
+                    {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5 text-orange-400" />}
+                    {isListening ? 'Stop Mic' : 'Voice Take-Off'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowManualVoice(prev => !prev)}
+                    title="Type quick take-off phrase"
+                    className={`px-2.5 py-2 rounded-xl text-[9px] font-black uppercase tracking-wider border active:scale-95 transition-all ${
+                      showManualVoice ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'
+                    }`}
+                  >
+                    Type
+                  </button>
+                </div>
               </div>
+              {showManualVoice && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!manualVoiceText.trim()) return;
+                    applyVoiceTranscript(manualVoiceText.trim());
+                    setManualVoiceText('');
+                    setShowManualVoice(false);
+                  }}
+                  className="bg-slate-900 p-3 rounded-2xl border border-slate-800 flex items-center gap-2 shadow-sm"
+                >
+                  <input
+                    type="text"
+                    value={manualVoiceText}
+                    onChange={(e) => setManualVoiceText(e.target.value)}
+                    placeholder='e.g. 6 inch, 1.5 thick, 45 feet, four 90s, two tees'
+                    className="flex-1 bg-slate-800 text-white placeholder-slate-400 text-xs font-bold px-3 py-2 rounded-xl outline-none border border-slate-700 focus:border-orange-500"
+                    autoFocus
+                  />
+                  <button
+                    type="submit"
+                    className="px-3.5 py-2 rounded-xl bg-orange-600 text-white text-[10px] font-black uppercase tracking-wider active:scale-95 shrink-0"
+                  >
+                    Apply
+                  </button>
+                </form>
+              )}
               {voiceFeedback && (
                 <div className="bg-slate-900 text-emerald-300 px-4 py-2.5 rounded-2xl text-[10px] font-bold flex items-center justify-between gap-2">
                   <span>{voiceFeedback}</span>

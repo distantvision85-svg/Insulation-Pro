@@ -111,6 +111,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
   const [noteInput, setNoteInput] = useState('');
   const [selectedItemPhoto, setSelectedItemPhoto] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'measured' | 'fabricated' | 'installed'>('all');
+  const [nestingStock, setNestingStock] = useState<'48x96' | '36x120'>('48x96');
 
   // Calculator State
   const [laborRate, setLaborRate] = useState(65);
@@ -128,10 +129,12 @@ const ProjectList: React.FC<ProjectListProps> = ({
     return computeProjectBom(selectedProject);
   }, [selectedProject]);
 
+  const stockDims = nestingStock === '36x120' ? { w: 36, h: 120, label: '36" × 120" Roll Cut' } : { w: 48, h: 96, label: '48" × 96" Flat Sheet' };
+
   const cutNesting = useMemo(() => {
     if (!selectedProject) return null;
-    return computeProjectCutNesting(selectedProject);
-  }, [selectedProject]);
+    return computeProjectCutNesting(selectedProject, stockDims.w, stockDims.h);
+  }, [selectedProject, stockDims.w, stockDims.h]);
 
   useEffect(() => {
     let active = true;
@@ -222,7 +225,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
 
   const handleExportCutList = () => {
     if (!selectedProject) return;
-    const csv = buildCutListCsv(selectedProject);
+    const csv = buildCutListCsv(selectedProject, stockDims.w, stockDims.h);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -975,33 +978,52 @@ const ProjectList: React.FC<ProjectListProps> = ({
                 ))}
               </div>
 
-              {/* Sheet-Metal Cut List & 4x8 Nesting Optimizer */}
+              {/* Sheet-Metal Cut List & Nesting Optimizer */}
               {cutNesting && cutNesting.totalSheetCount > 0 && (
                 <div className="bg-white rounded-[30px] border border-slate-200 p-5 shadow-sm space-y-4">
-                  <div className="flex items-center justify-between px-1">
+                  <div className="flex items-center justify-between gap-2 px-1">
                     <div>
-                      <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-800">4'×8' Sheet Nesting Optimizer</h4>
+                      <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-800">Sheet-Metal Nesting Optimizer</h4>
                       <span className="text-[9px] font-bold text-slate-400 uppercase">
-                        {cutNesting.totalPieceCount} Pieces • {cutNesting.totalSheetCount} Sheet(s) • {cutNesting.overallScrapPercent.toFixed(1)}% Scrap
+                        {cutNesting.totalPieceCount} Pieces • {cutNesting.totalSheetCount} {nestingStock === '36x120' ? 'Roll Cut(s)' : 'Sheet(s)'} • {cutNesting.overallScrapPercent.toFixed(1)}% Scrap
+                        {cutNesting.splicedPieceCount > 0 ? ` • ${cutNesting.splicedPieceCount} Spliced` : ''}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={handleExportCutList}
-                      className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[9px] font-black uppercase tracking-wider active:scale-95"
+                      className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[9px] font-black uppercase tracking-wider active:scale-95 shrink-0"
                     >
                       Cut List CSV
                     </button>
+                  </div>
+
+                  <div className="flex gap-1.5">
+                    {([
+                      { id: '48x96', label: '48" × 96" Flat Sheet' },
+                      { id: '36x120', label: '36" × 120" Roll Stock' },
+                    ] as const).map(opt => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setNestingStock(opt.id)}
+                        className={`flex-1 py-2 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all ${
+                          nestingStock === opt.id ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-500'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
                   </div>
 
                   <div className="space-y-3">
                     {cutNesting.sheets.slice(0, 4).map(sh => (
                       <div key={sh.sheetIndex} className="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-1.5">
                         <div className="flex justify-between items-center text-[9px] font-black uppercase text-slate-500">
-                          <span>Sheet #{sh.sheetIndex} (48" × 96")</span>
+                          <span>{nestingStock === '36x120' ? 'Roll Cut' : 'Sheet'} #{sh.sheetIndex} ({sh.sheetWidth}" × {sh.sheetHeight}")</span>
                           <span>Drop: {sh.dropHeightIn.toFixed(1)}" • Scrap {sh.scrapPercent.toFixed(0)}%</span>
                         </div>
-                        <svg viewBox="0 0 96 48" className="w-full h-28 bg-slate-900 rounded-xl border border-slate-700">
+                        <svg viewBox={`0 0 ${sh.sheetHeight} ${sh.sheetWidth}`} className="w-full h-28 bg-slate-900 rounded-xl border border-slate-700">
                           {sh.placements.map((pl, idx) => {
                             const fill =
                               pl.category === 'valve-box' ? '#ea580c' :
@@ -1040,7 +1062,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                     ))}
                     {cutNesting.sheets.length > 4 && (
                       <p className="text-[9px] font-bold text-slate-400 uppercase text-center">
-                        + {cutNesting.sheets.length - 4} additional 4'×8' sheet(s) in Cut List CSV
+                        + {cutNesting.sheets.length - 4} additional {stockDims.label.toLowerCase()}(s) in Cut List CSV
                       </p>
                     )}
                   </div>

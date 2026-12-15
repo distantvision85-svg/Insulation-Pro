@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import {
   Tab,
   AppSettings,
@@ -15,13 +15,15 @@ import { DEFAULT_SETTINGS, PIPE_SIZES, PIPE_MATERIALS, JACKET_TYPES, INSULATION_
 import LayoutWrapper from './components/LayoutWrapper';
 import { CheckCircle2, Undo2 } from 'lucide-react';
 
-// Features
+import { deletePhotoThumbnail, pruneOrphanPhotos } from './utils/photoStore';
+
+// Features (keep CoverPage eager for instant first paint; lazy-load secondary views)
 import CoverPage from './features/home/CoverPage';
-import ProjectList from './features/projects/ProjectList';
-import InsulationCalc from './features/insulation/InsulationCalc';
-import LayoutCalc from './features/layout/LayoutCalc';
-import AdvancedTools from './features/advanced/AdvancedToolsView';
-import SettingsView from './features/settings/SettingsView';
+const ProjectList = lazy(() => import('./features/projects/ProjectList'));
+const InsulationCalc = lazy(() => import('./features/insulation/InsulationCalc'));
+const LayoutCalc = lazy(() => import('./features/layout/LayoutCalc'));
+const AdvancedTools = lazy(() => import('./features/advanced/AdvancedToolsView'));
+const SettingsView = lazy(() => import('./features/settings/SettingsView'));
 
 const PROJECTS_STORAGE_KEY = 'ironmaster_projects_v4';
 const SETTINGS_STORAGE_KEY = 'insulation_pro_settings_v1';
@@ -172,21 +174,30 @@ const App: React.FC = () => {
   };
 
   const handleDeleteProjectItem = (projectId: string, itemId: string) => {
-    setProjects(prev => prev.map(p => {
-      if (p.id !== projectId) return p;
-      const target = p.items.find(i => i.id === itemId);
-      const newLog: ProjectLog = {
-        id: Math.random().toString(36).slice(2, 11),
-        timestamp: Date.now(),
-        type: 'note_added',
-        message: `Removed item: ${target?.name || itemId}`
-      };
-      return {
-        ...p,
-        items: p.items.filter(i => i.id !== itemId),
-        logs: [newLog, ...(p.logs || [])]
-      };
-    }));
+    setProjects(prev => {
+      let deletedPhotoId: string | undefined;
+      const next = prev.map(p => {
+        if (p.id !== projectId) return p;
+        const target = p.items.find(i => i.id === itemId);
+        deletedPhotoId = target?.photoId;
+        const newLog: ProjectLog = {
+          id: Math.random().toString(36).slice(2, 11),
+          timestamp: Date.now(),
+          type: 'note_added',
+          message: `Removed item: ${target?.name || itemId}`
+        };
+        return {
+          ...p,
+          items: p.items.filter(i => i.id !== itemId),
+          logs: [newLog, ...(p.logs || [])]
+        };
+      });
+      if (deletedPhotoId) {
+        const stillUsed = next.some(p => p.items.some(i => i.photoId === deletedPhotoId));
+        if (!stillUsed) void deletePhotoThumbnail(deletedPhotoId);
+      }
+      return next;
+    });
     if (editingTakeOff?.item.id === itemId) {
       setEditingTakeOff(null);
     }
@@ -345,7 +356,21 @@ const App: React.FC = () => {
   };
 
   const handleDeleteProject = (projectId: string) => {
-    setProjects(prev => prev.filter(p => p.id !== projectId));
+    setProjects(prev => {
+      const target = prev.find(p => p.id === projectId);
+      const next = prev.filter(p => p.id !== projectId);
+      if (target) {
+        const remainingPhotoIds = new Set(
+          next.flatMap(p => p.items.map(i => i.photoId).filter(Boolean) as string[])
+        );
+        for (const it of target.items) {
+          if (it.photoId && !remainingPhotoIds.has(it.photoId)) {
+            void deletePhotoThumbnail(it.photoId);
+          }
+        }
+      }
+      return next;
+    });
     if (editingTakeOff?.projectId === projectId) {
       setEditingTakeOff(null);
     }
@@ -426,6 +451,13 @@ const App: React.FC = () => {
             features={settings.features}
           />
         )}
+        <Suspense
+          fallback={
+            <div className="flex items-center justify-center h-64 text-[10px] font-black uppercase tracking-widest text-slate-400">
+              Loading Module…
+            </div>
+          }
+        >
         {activeTab === Tab.PROJECTS && (
           <ProjectList
             projects={projects}
@@ -487,9 +519,14 @@ const App: React.FC = () => {
             onImportProjects={(importedProjects, importedSettings) => {
               setProjects(importedProjects);
               if (importedSettings) setSettings({ ...DEFAULT_SETTINGS, ...importedSettings });
+              const activePhotoIds = importedProjects.flatMap(p =>
+                p.items.map(i => i.photoId).filter(Boolean) as string[]
+              );
+              void pruneOrphanPhotos(activePhotoIds);
             }}
           />
         )}
+        </Suspense>
 
         {toast && (
           <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[250] w-[calc(100%-2rem)] max-w-md animate-in slide-in-from-bottom-5 fade-in duration-200">

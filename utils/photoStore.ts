@@ -83,6 +83,34 @@ export async function deletePhotoThumbnail(photoId: string): Promise<void> {
   });
 }
 
+export async function pruneOrphanPhotos(activePhotoIds: Iterable<string>): Promise<number> {
+  const db = await openPhotoDb();
+  if (!db) return 0;
+  const keep = new Set(activePhotoIds);
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      let removed = 0;
+      const req = store.openCursor();
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (cursor) {
+          if (typeof cursor.key === 'string' && !keep.has(cursor.key)) {
+            cursor.delete();
+            removed++;
+          }
+          cursor.continue();
+        }
+      };
+      tx.oncomplete = () => resolve(removed);
+      tx.onerror = () => resolve(removed);
+    } catch {
+      resolve(0);
+    }
+  });
+}
+
 /**
  * Compresses a raw base64 image string (with or without data URL prefix) into a lightweight JPEG data URL
  * suitable for offline IndexedDB storage and printed shop cut cards.

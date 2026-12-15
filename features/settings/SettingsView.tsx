@@ -6,7 +6,7 @@ import {
   clearProxyAuth,
   testProxyConnection
 } from '../../services/geminiService';
-import { exportAllPhotos, importPhotosBatch } from '../../utils/photoStore';
+import { exportAllPhotos, importPhotosBatch, pruneOrphanPhotos } from '../../utils/photoStore';
 import { ShieldCheck, KeyRound, CheckCircle2, AlertTriangle, Trash2, Wifi, Download, Upload } from 'lucide-react';
 
 interface SettingsViewProps {
@@ -50,11 +50,13 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
   };
 
   const handleExportBackup = async () => {
+    const activePhotoIds = projects.flatMap(p => p.items.map(i => i.photoId).filter(Boolean) as string[]);
+    await pruneOrphanPhotos(activePhotoIds);
     const photos = await exportAllPhotos();
     const photoCount = Object.keys(photos).length;
     const payload = {
       app: 'Insulation Pro',
-      version: '3.3.0',
+      version: '3.3.1',
       exportedAt: new Date().toISOString(),
       settings,
       projects,
@@ -368,7 +370,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       <div className="pt-4 text-center space-y-1.5">
         <div className="inline-flex items-center gap-1.5 text-emerald-400">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.3.0</span>
+          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.3.1</span>
         </div>
         <p className="text-[10px] text-slate-500 uppercase tracking-widest">SMACNA / MICA / ASTM C585 Field Utility</p>
       </div>
