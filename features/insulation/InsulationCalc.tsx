@@ -15,7 +15,7 @@ import { getTakeOffSizing } from '../../utils/fittingSizing';
 import { resolveInsulationOuterOD, FITTING_EQUIV_FT, computeHardwareTally } from '../../utils/pipingCatalog';
 import { buildAutoTakeOffName } from '../../utils/projectBom';
 import { parseVoiceTakeOff } from '../../utils/voiceParser';
-import { formatResultValue } from '../../utils/units';
+import { formatLength, formatResultValue, getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode } from '../../utils/units';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import {
   Scroll,
@@ -44,6 +44,7 @@ interface InsulationCalcProps {
   pipeSpecs: GlobalPipeSpecs;
   onPipeSpecsChange: (specs: Partial<GlobalPipeSpecs>) => void;
   settings: AppSettings;
+  onUpdateSettings?: (patch: Partial<AppSettings>) => void;
 }
 
 type DrawingView = 'section' | 'isometric' | 'pattern';
@@ -102,7 +103,8 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
   onCancelEdit,
   pipeSpecs,
   onPipeSpecsChange,
-  settings
+  settings,
+  onUpdateSettings
 }) => {
   useWakeLock(settings.wakeLock !== false);
   const [activeSubTab, setActiveSubTab] = useState<SubTab>(SubTab.INPUT);
@@ -485,6 +487,21 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                   )}
                 </div>
                 <div className="flex items-center gap-1.5">
+                  {onUpdateSettings && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cur = getUnitReadoutMode(settings);
+                        const idx = UNIT_MODE_OPTIONS.findIndex(o => o.id === cur);
+                        const next = UNIT_MODE_OPTIONS[(idx + 1) % UNIT_MODE_OPTIONS.length];
+                        onUpdateSettings(unitSettingsForMode(next.id));
+                      }}
+                      className="px-2.5 py-2 rounded-xl text-[9px] font-black uppercase tracking-wider bg-slate-200 text-slate-700 hover:bg-slate-300 active:scale-95 transition-all"
+                      title="Tap to switch Fractional / Decimal / Metric / SI"
+                    >
+                      {UNIT_MODE_OPTIONS.find(o => o.id === getUnitReadoutMode(settings))?.shortLabel}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={toggleVoiceDictation}
@@ -573,6 +590,31 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                 </div>
               </div>
             </section>
+
+            <div className="bg-slate-900 text-white px-4 py-3 rounded-2xl flex items-center justify-between gap-2 shadow-md">
+              <div>
+                <span className="block text-[8px] font-black uppercase tracking-widest text-slate-400">Live Jacket OD</span>
+                <span className="text-xs font-black text-orange-400 tabular-nums">
+                  {(() => {
+                    const fmt = formatLength(odInfo.outerOD, settings.unitSystem, settings.precision, settings.imperialDisplay);
+                    return `${fmt.value} ${fmt.unit}`;
+                  })()}
+                </span>
+              </div>
+              <div className="text-center">
+                <span className="block text-[8px] font-black uppercase tracking-widest text-slate-400">Size #</span>
+                <span className="text-xs font-black text-cyan-300 tabular-nums">{sizing.safetyJacs || '—'}</span>
+              </div>
+              <div className="text-right">
+                <span className="block text-[8px] font-black uppercase tracking-widest text-slate-400">Run</span>
+                <span className="text-xs font-black text-emerald-300 tabular-nums">
+                  {(() => {
+                    const fmt = formatResultValue(data.length, 'lin ft', settings.unitSystem, settings.precision, settings.imperialDisplay);
+                    return `${fmt.value} ${fmt.unit}`;
+                  })()}
+                </span>
+              </div>
+            </div>
 
             {renderQuickActionBar()}
           </div>

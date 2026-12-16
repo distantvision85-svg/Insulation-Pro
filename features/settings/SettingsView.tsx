@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
-import { AppSettings, DraftingVisualSettings, FeatureFlags, ImperialDisplay, Project } from '../../types';
+import { AppSettings, DraftingVisualSettings, FeatureFlags, Project, UnitReadoutMode } from '../../types';
+import { getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode } from '../../utils/units';
 import {
   hasProxyAuth,
   setProxyAuth,
@@ -8,7 +9,7 @@ import {
 } from '../../services/geminiService';
 import { exportAllPhotos, importPhotosBatch, pruneOrphanPhotos } from '../../utils/photoStore';
 import { DEFAULT_DRAFTING_VISUALS } from '../layout/DraftingPrimitives';
-import { ShieldCheck, KeyRound, CheckCircle2, AlertTriangle, Trash2, Wifi, Download, Upload } from 'lucide-react';
+import { ShieldCheck, KeyRound, CheckCircle2, AlertTriangle, Trash2, Wifi, Download, Upload, ChevronDown } from 'lucide-react';
 
 interface SettingsViewProps {
   settings: AppSettings;
@@ -105,7 +106,14 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
     }
   };
 
-  const imperialDisplay: ImperialDisplay = settings.imperialDisplay || 'decimal';
+  const unitMode: UnitReadoutMode = getUnitReadoutMode(settings);
+  const [openSections, setOpenSections] = useState<{ auth: boolean; features: boolean; backup: boolean }>({
+    auth: false,
+    features: false,
+    backup: false,
+  });
+  const toggleSection = (key: 'auth' | 'features' | 'backup') =>
+    setOpenSections(prev => ({ ...prev, [key]: !prev[key] }));
   const draftingVisuals: DraftingVisualSettings = {
     ...DEFAULT_DRAFTING_VISUALS,
     ...(settings.draftingVisuals || {}),
@@ -125,13 +133,20 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
   return (
     <div className="p-4 space-y-6 pb-24">
       <section className="space-y-3">
-        <div className="flex items-center justify-between px-1">
+        <button
+          type="button"
+          onClick={() => toggleSection('auth')}
+          className="w-full flex items-center justify-between px-1 text-left"
+        >
           <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest">Cloud Run AI Proxy Auth</h2>
-          <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest ${savedAuth ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}`}>
-            {savedAuth ? 'Configured' : 'Not Set'}
-          </span>
-        </div>
-        <div className="bg-slate-900 rounded-3xl border border-white/10 p-5 space-y-4 shadow-xl">
+          <div className="flex items-center gap-2">
+            <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest ${savedAuth ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}`}>
+              {savedAuth ? 'Configured' : 'Not Set'}
+            </span>
+            <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${openSections.auth ? 'rotate-180' : ''}`} />
+          </div>
+        </button>
+        {openSections.auth && <div className="bg-slate-900 rounded-3xl border border-white/10 p-5 space-y-4 shadow-xl">
           <div className="flex items-center gap-3 text-slate-300">
             <KeyRound className="w-4 h-4 text-orange-400 shrink-0" />
             <p className="text-[11px] font-semibold leading-snug text-slate-400">
@@ -187,43 +202,32 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
               <span>{statusMsg.text}</span>
             </div>
           )}
-        </div>
+        </div>}
       </section>
 
       <section className="space-y-3">
         <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Unit & Shop Allowance Preferences</h2>
         <div className="bg-slate-900 rounded-3xl border border-white/10 divide-y divide-white/5 overflow-hidden shadow-xl">
-          <div className="p-4 flex justify-between items-center">
-            <span className="font-bold text-sm text-slate-200">Unit System</span>
-            <div className="flex bg-slate-800 p-1 rounded-xl">
-              <button
-                onClick={() => setSettings({ ...settings, unitSystem: 'imperial' })}
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${settings.unitSystem === 'imperial' ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-400'}`}
-              >
-                Imperial
-              </button>
-              <button
-                onClick={() => setSettings({ ...settings, unitSystem: 'metric' })}
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${settings.unitSystem === 'metric' ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-400'}`}
-              >
-                Metric
-              </button>
+          <div className="p-4 space-y-2.5">
+            <div className="flex justify-between items-center">
+              <span className="font-bold text-sm text-slate-200">Unit &amp; Readout Mode</span>
+              <span className="text-[10px] font-black uppercase tracking-wider text-orange-400">
+                {UNIT_MODE_OPTIONS.find(o => o.id === unitMode)?.label}
+              </span>
+            </div>
+            <div className="grid grid-cols-5 gap-1.5 bg-slate-800 p-1.5 rounded-2xl">
+              {UNIT_MODE_OPTIONS.map(opt => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setSettings({ ...settings, ...unitSettingsForMode(opt.id) })}
+                  className={`py-2 px-1 rounded-xl text-[10px] font-black uppercase tracking-tight transition-all ${unitMode === opt.id ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}
+                >
+                  {opt.shortLabel}
+                </button>
+              ))}
             </div>
           </div>
-          {settings.unitSystem === 'imperial' && (
-            <div className="p-4 flex justify-between items-center">
-              <span className="font-bold text-sm text-slate-200">Tape Measure Readout</span>
-              <select
-                value={imperialDisplay}
-                onChange={(e) => setSettings({ ...settings, imperialDisplay: e.target.value as ImperialDisplay })}
-                className="bg-slate-800 border border-white/10 text-white rounded-xl px-3 py-1.5 text-sm font-bold outline-none"
-              >
-                <option value="decimal">Decimal (9.625 in)</option>
-                <option value="fraction16">Fractions (1/16")</option>
-                <option value="fraction32">Fractions (1/32")</option>
-              </select>
-            </div>
-          )}
           <div className="p-4 flex justify-between items-center">
             <span className="font-bold text-sm text-slate-200">Display Precision</span>
             <select
@@ -432,8 +436,15 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Feature Visibility</h2>
-        <div className="bg-slate-900 rounded-3xl border border-white/10 divide-y divide-white/5 overflow-hidden shadow-xl">
+        <button
+          type="button"
+          onClick={() => toggleSection('features')}
+          className="w-full flex items-center justify-between px-1 text-left"
+        >
+          <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest">Feature Visibility</h2>
+          <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${openSections.features ? 'rotate-180' : ''}`} />
+        </button>
+        {openSections.features && <div className="bg-slate-900 rounded-3xl border border-white/10 divide-y divide-white/5 overflow-hidden shadow-xl">
           {([
             { key: 'bomTab', label: 'BOM / Shop Tab', desc: 'Consolidated Size # order sheet & CSV export' },
             { key: 'costingTab', label: 'Estimate Tab', desc: 'Labor rate & budget estimation inside projects' },
@@ -465,12 +476,19 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
               </div>
             );
           })}
-        </div>
+        </div>}
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Offline Data Backup</h2>
-        <div className="bg-slate-900 rounded-3xl border border-white/10 p-5 space-y-4 shadow-xl">
+        <button
+          type="button"
+          onClick={() => toggleSection('backup')}
+          className="w-full flex items-center justify-between px-1 text-left"
+        >
+          <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest">Offline Data Backup</h2>
+          <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${openSections.backup ? 'rotate-180' : ''}`} />
+        </button>
+        {openSections.backup && <div className="bg-slate-900 rounded-3xl border border-white/10 p-5 space-y-4 shadow-xl">
           <p className="text-[11px] font-semibold text-slate-400 leading-snug">
             Export a portable JSON archive containing all projects, saved fittings, preferences, and offline field data-plate photos—or restore onto another device.
           </p>
@@ -501,13 +519,13 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
               <span>{backupMsg.text}</span>
             </div>
           )}
-        </div>
+        </div>}
       </section>
 
       <div className="pt-4 text-center space-y-1.5">
         <div className="inline-flex items-center gap-1.5 text-emerald-400">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.6.0</span>
+          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.7.0</span>
         </div>
         <p className="text-[10px] text-slate-500 uppercase tracking-widest">SMACNA / MICA / ASTM C585 Field Utility</p>
       </div>

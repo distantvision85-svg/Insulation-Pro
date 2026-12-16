@@ -1,10 +1,45 @@
-import { ImperialDisplay } from '../types';
+import { AppSettings, ImperialDisplay, UnitReadoutMode, UnitSystemType } from '../types';
 
-export type UnitSystem = 'imperial' | 'metric';
+export type UnitSystem = UnitSystemType;
 
 export const IN_TO_MM = 25.4;
+export const IN_TO_M = 0.0254;
 export const FT_TO_M = 0.3048;
 export const SQFT_TO_SQM = 0.092903;
+export const BTU_SQFT_TO_W_SQM = 3.15459;
+export const BTU_FT_TO_W_M = 0.96128;
+export const PSI_TO_KPA = 6.89476;
+export const PSI_TO_BAR = 0.0689476;
+
+export const UNIT_MODE_OPTIONS: { id: UnitReadoutMode; label: string; shortLabel: string }[] = [
+  { id: 'fraction16', label: 'Fractional (1/16")', shortLabel: '1/16"' },
+  { id: 'fraction32', label: 'Fractional (1/32")', shortLabel: '1/32"' },
+  { id: 'decimal', label: 'Decimal (in)', shortLabel: 'Dec in' },
+  { id: 'metric', label: 'Metric (mm / m)', shortLabel: 'mm' },
+  { id: 'si', label: 'SI (m / °C / W)', shortLabel: 'SI' },
+];
+
+export function getUnitReadoutMode(settings: Pick<AppSettings, 'unitSystem' | 'imperialDisplay'>): UnitReadoutMode {
+  if (settings.unitSystem === 'si') return 'si';
+  if (settings.unitSystem === 'metric') return 'metric';
+  if (settings.imperialDisplay === 'fraction16') return 'fraction16';
+  if (settings.imperialDisplay === 'fraction32') return 'fraction32';
+  return 'decimal';
+}
+
+export function unitSettingsForMode(mode: UnitReadoutMode): Pick<AppSettings, 'unitSystem' | 'imperialDisplay'> {
+  if (mode === 'si') return { unitSystem: 'si', imperialDisplay: 'decimal' };
+  if (mode === 'metric') return { unitSystem: 'metric', imperialDisplay: 'decimal' };
+  return { unitSystem: 'imperial', imperialDisplay: mode };
+}
+
+export function fToC(tempF: number): number {
+  return ((tempF - 32) * 5) / 9;
+}
+
+export function mphToMs(mph: number): number {
+  return mph * 0.44704;
+}
 
 export function parseNominalInches(nominal?: string): number {
   if (!nominal) return 6;
@@ -61,6 +96,9 @@ export function formatLength(
   precision = 3,
   imperialDisplay: ImperialDisplay = 'decimal'
 ): { value: string; unit: string } {
+  if (unitSystem === 'si') {
+    return { value: (valueInches * IN_TO_M).toFixed(Math.max(precision, 3)), unit: 'm' };
+  }
   if (unitSystem === 'metric') {
     return { value: (valueInches * IN_TO_MM).toFixed(Math.min(precision, 2)), unit: 'mm' };
   }
@@ -83,7 +121,7 @@ export function formatResultValue(
   const num = typeof value === 'number' ? value : parseFloat(value);
   const u = unit.toLowerCase().trim();
 
-  if (unitSystem !== 'metric') {
+  if (unitSystem === 'imperial') {
     if (!isNaN(num) && u === 'in' && (imperialDisplay === 'fraction16' || imperialDisplay === 'fraction32')) {
       return {
         value: formatInchesFraction(num, imperialDisplay === 'fraction32' ? 32 : 16),
@@ -96,13 +134,52 @@ export function formatResultValue(
   if (isNaN(num)) return { value: String(value), unit };
 
   if (u === 'in') {
+    if (unitSystem === 'si') {
+      return { value: (num * IN_TO_M).toFixed(Math.max(precision, 3)), unit: 'm' };
+    }
     return { value: (num * IN_TO_MM).toFixed(Math.min(precision, 2)), unit: 'mm' };
   }
   if (u === 'lin ft' || u === 'ft') {
     return { value: (num * FT_TO_M).toFixed(2), unit: 'm' };
   }
   if (u === 'sq ft') {
-    return { value: (num * SQFT_TO_SQM).toFixed(2), unit: 'sq m' };
+    return { value: (num * SQFT_TO_SQM).toFixed(2), unit: unitSystem === 'si' ? 'm²' : 'sq m' };
+  }
+  if (u === '°f' || u === 'f') {
+    return { value: fToC(num).toFixed(1), unit: '°C' };
+  }
+  if (u === 'mph') {
+    return unitSystem === 'si'
+      ? { value: mphToMs(num).toFixed(2), unit: 'm/s' }
+      : { value: (num * 1.60934).toFixed(1), unit: 'km/h' };
+  }
+  if (u === 'psi') {
+    return unitSystem === 'si'
+      ? { value: (num * PSI_TO_KPA).toFixed(1), unit: 'kPa' }
+      : { value: (num * PSI_TO_BAR).toFixed(2), unit: 'bar' };
+  }
+  if (u.includes('btu/hr') && u.includes('ft²')) {
+    return { value: (num * BTU_SQFT_TO_W_SQM).toFixed(1), unit: 'W/m²' };
+  }
+  if (u.includes('btu/hr') && u.includes('ft')) {
+    return { value: (num * BTU_FT_TO_W_M).toFixed(1), unit: 'W/m' };
   }
   return { value: String(value), unit };
+}
+
+export function formatSvgInchesLabel(
+  label: string,
+  unitSystem: UnitSystem,
+  precision = 2,
+  imperialDisplay: ImperialDisplay = 'decimal'
+): string {
+  if (unitSystem === 'imperial' && imperialDisplay === 'decimal') return label;
+  return label.replace(/(\b\d+(?:\.\d+)?)"/g, (_, numStr) => {
+    const val = parseFloat(numStr);
+    if (isNaN(val)) return `${numStr}"`;
+    if (unitSystem === 'si') return `${(val * IN_TO_M).toFixed(3)}m`;
+    if (unitSystem === 'metric') return `${(val * IN_TO_MM).toFixed(1)}mm`;
+    const frac = formatInchesFraction(val, imperialDisplay === 'fraction32' ? 32 : 16);
+    return `${frac}"`;
+  });
 }

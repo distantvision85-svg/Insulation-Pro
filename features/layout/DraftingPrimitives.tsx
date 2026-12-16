@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useRef, useState } from 'react';
-import { DraftingVisualSettings } from '../../types';
+import { DraftingVisualSettings, ImperialDisplay, UnitSystemType } from '../../types';
+import { formatSvgInchesLabel } from '../../utils/units';
 import { Vec3, OrbitAngles, DEFAULT_ORBIT, buildWireframeScene, ptsToPath } from '../../utils/wireframe3d';
 
 export const WireframeOrbitContext = createContext<OrbitAngles>(DEFAULT_ORBIT);
@@ -20,6 +21,9 @@ export interface DraftingVisualContextValue {
   onOffsetChange?: (id: string, dx: number, dy: number) => void;
   zoom: number;
   svgRef?: React.RefObject<SVGSVGElement | null>;
+  unitSystem?: UnitSystemType;
+  imperialDisplay?: ImperialDisplay;
+  precision?: number;
 }
 
 export const DraftingVisualContext = createContext<DraftingVisualContextValue>({
@@ -149,12 +153,13 @@ export const DimensionLine: React.FC<{
   fontSize?: number;
   showTicks?: boolean;
 }> = ({ id, x1, y1, x2, y2, label, color, fontSize = 6.5, showTicks = true }) => {
-  const { visuals } = useContext(DraftingVisualContext);
+  const { visuals, unitSystem = 'imperial', imperialDisplay = 'decimal', precision = 2 } = useContext(DraftingVisualContext);
   if (!visuals.showDimensions) return null;
 
+  const displayLabel = formatSvgInchesLabel(label, unitSystem, precision, imperialDisplay);
   const activeColor = color || visuals.dimensionColor || '#38bdf8';
   const scaledFont = Number((fontSize * visuals.labelScale).toFixed(2));
-  const boxW = Math.max(38, label.length * scaledFont * 0.62 + 12);
+  const boxW = Math.max(38, displayLabel.length * scaledFont * 0.62 + 12);
   const boxH = scaledFont + 7;
   const rx = visuals.labelBackground === 'pill' ? boxH / 2 : 2;
   const midX = (x1 + x2) / 2;
@@ -194,7 +199,7 @@ export const DimensionLine: React.FC<{
             fontWeight="900"
             className="select-none tracking-tight"
           >
-            {label}
+            {displayLabel}
           </text>
         </g>
       </MovableSvgGroup>
@@ -212,12 +217,13 @@ export const DraftLabel: React.FC<{
   textAnchor?: 'start' | 'middle' | 'end';
   className?: string;
 }> = ({ id, x, y, text, color, fontSize = 7.5, textAnchor = 'middle', className = '' }) => {
-  const { visuals } = useContext(DraftingVisualContext);
+  const { visuals, unitSystem = 'imperial', imperialDisplay = 'decimal', precision = 2 } = useContext(DraftingVisualContext);
   if (!visuals.showLabels) return null;
 
+  const displayText = formatSvgInchesLabel(text, unitSystem, precision, imperialDisplay);
   const activeColor = color || visuals.labelColor || '#f8fafc';
   const scaledFont = Number((fontSize * visuals.labelScale).toFixed(2));
-  const boxW = Math.max(44, text.length * scaledFont * 0.56 + 14);
+  const boxW = Math.max(44, displayText.length * scaledFont * 0.56 + 14);
   const boxH = scaledFont + 7;
   const rx = visuals.labelBackground === 'pill' ? boxH / 2 : 2;
   const rectX = textAnchor === 'middle' ? x - boxW / 2 : textAnchor === 'end' ? x - boxW : x - 4;
@@ -246,7 +252,7 @@ export const DraftLabel: React.FC<{
           fontWeight="800"
           className={`select-none ${className}`}
         >
-          {text}
+          {displayText}
         </text>
       </g>
     </MovableSvgGroup>

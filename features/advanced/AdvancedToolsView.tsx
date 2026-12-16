@@ -13,6 +13,7 @@ import {
   searchTechnicalLibrary
 } from '../../services/geminiService';
 import { calculateOfflineThermal } from '../../utils/thermalCalc';
+import { BTU_FT_TO_W_M, formatLength, fToC } from '../../utils/units';
 import { compressBase64Thumbnail, savePhotoThumbnail } from '../../utils/photoStore';
 import {
   CatalogComponentType,
@@ -78,6 +79,7 @@ const THICKNESS_STEPS = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0];
 
 const AdvancedTools: React.FC<AdvancedToolsProps> = ({
   pipeSpecs,
+  settings,
   activeProject = null,
   onSaveToProject,
   onBatchSaveToProject,
@@ -549,14 +551,20 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
                   <span className="text-[8px] font-black uppercase text-slate-400 block">Jacket Surface Temp</span>
-                  <span className="text-2xl font-black text-white tabular-nums">{offlineThermal.surfaceTempF.toFixed(1)}°F</span>
+                  <span className="text-2xl font-black text-white tabular-nums">
+                    {settings.unitSystem === 'imperial'
+                      ? `${offlineThermal.surfaceTempF.toFixed(1)}°F`
+                      : `${fToC(offlineThermal.surfaceTempF).toFixed(1)}°C`}
+                  </span>
                 </div>
                 <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
                   <span className="text-[8px] font-black uppercase text-slate-400 block">
                     {offlineThermal.isHotService ? 'Heat Loss' : 'Heat Gain'}
                   </span>
                   <span className="text-2xl font-black text-orange-400 tabular-nums">
-                    {Math.abs(offlineThermal.heatFluxBtuHrFt).toFixed(1)} <small className="text-[10px] text-slate-400">BTU/h·ft</small>
+                    {settings.unitSystem === 'imperial'
+                      ? <>{Math.abs(offlineThermal.heatFluxBtuHrFt).toFixed(1)} <small className="text-[10px] text-slate-400">BTU/h·ft</small></>
+                      : <>{(Math.abs(offlineThermal.heatFluxBtuHrFt) * BTU_FT_TO_W_M).toFixed(1)} <small className="text-[10px] text-slate-400">W/m</small></>}
                   </span>
                 </div>
               </div>
@@ -571,11 +579,23 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                   <div>
                     <span className="text-[10px] font-black uppercase tracking-wider block">
                       {offlineThermal.isHotService
-                        ? (offlineThermal.personnelProtectionOk ? '140°F Personnel Protection: PASS' : '140°F Burn Risk: INCREASE THICKNESS')
-                        : (offlineThermal.condensationControlOk ? `Dew Point (${offlineThermal.dewPointF.toFixed(1)}°F): NO SWEAT` : `Sweat Risk (< ${offlineThermal.dewPointF.toFixed(1)}°F Dew Point)`)}
+                        ? (offlineThermal.personnelProtectionOk
+                            ? `${settings.unitSystem === 'imperial' ? '140°F' : '60°C'} Personnel Protection: PASS`
+                            : `${settings.unitSystem === 'imperial' ? '140°F' : '60°C'} Burn Risk: INCREASE THICKNESS`)
+                        : (() => {
+                            const dp = settings.unitSystem === 'imperial'
+                              ? `${offlineThermal.dewPointF.toFixed(1)}°F`
+                              : `${fToC(offlineThermal.dewPointF).toFixed(1)}°C`;
+                            return offlineThermal.condensationControlOk ? `Dew Point (${dp}): NO SWEAT` : `Sweat Risk (< ${dp} Dew Point)`;
+                          })()}
                     </span>
                     <span className="text-[9px] font-bold opacity-80 uppercase">
-                      k = {offlineThermal.kValue.toFixed(3)} • Min Recommended: {offlineThermal.recommendedMinThickness.toFixed(1)}"
+                      {settings.unitSystem === 'si'
+                        ? `k = ${(offlineThermal.kValue * 0.144228).toFixed(3)} W/m·K`
+                        : `k = ${offlineThermal.kValue.toFixed(3)}`} • Min: {(() => {
+                          const minFmt = formatLength(offlineThermal.recommendedMinThickness, settings.unitSystem, settings.precision, settings.imperialDisplay);
+                          return `${minFmt.value} ${minFmt.unit}`;
+                        })()}
                     </span>
                   </div>
                 </div>

@@ -3,7 +3,7 @@ import { TRADE_NOTEBOOKS } from '../utils/tradeNotebooks';
 import { parseMaterialLabelText, reconcileManifestAgainstBom, mergeIntoMaterialsGuide, buildManifestCsv, DEFAULT_MATERIALS_GUIDE } from '../utils/materialManifest';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatInchesFraction, formatLength, parseNominalInches } from '../utils/units';
+import { formatInchesFraction, formatLength, formatResultValue, formatSvgInchesLabel, getUnitReadoutMode, parseNominalInches, unitSettingsForMode } from '../utils/units';
 import { PIPE_SIZES } from '../constants';
 import { buildDxfContent, buildTiledPrintHtml } from '../utils/patternExport';
 import { parseVoiceTakeOff } from '../utils/voiceParser';
@@ -829,4 +829,21 @@ test('resolveDraftingVisuals applies readable defaults and custom settings overr
   assert.equal(custom.showDimensions, false);
   assert.equal(custom.labelBackground, 'none');
   assert.equal(custom.showLabels, DEFAULT_DRAFTING_VISUALS.showLabels);
+});
+
+test('4-way unit engine formats Fractional, Decimal, Metric, SI, and SVG dimension labels', () => {
+  assert.equal(getUnitReadoutMode({ unitSystem: 'si' }), 'si');
+  assert.deepEqual(unitSettingsForMode('fraction16'), { unitSystem: 'imperial', imperialDisplay: 'fraction16' });
+
+  assert.deepEqual(formatLength(6.5, 'imperial', 3, 'fraction16'), { value: '6-1/2', unit: 'in' });
+  assert.deepEqual(formatLength(1, 'metric', 2, 'decimal'), { value: '25.40', unit: 'mm' });
+  assert.deepEqual(formatLength(10, 'si', 3, 'decimal'), { value: '0.254', unit: 'm' });
+
+  const siHeat = formatResultValue(100, 'BTU/hr·ft²', 'si', 2, 'decimal');
+  assert.equal(siHeat.unit, 'W/m²');
+  assert.ok(Number(siHeat.value) > 315 && Number(siHeat.value) < 316);
+
+  assert.equal(formatSvgInchesLabel('D1: 6.50"', 'imperial', 2, 'fraction16'), 'D1: 6-1/2"');
+  assert.equal(formatSvgInchesLabel('D1: 1.00"', 'metric', 2, 'decimal'), 'D1: 25.4mm');
+  assert.equal(formatSvgInchesLabel('D1: 10.00"', 'si', 3, 'decimal'), 'D1: 0.254m');
 });

@@ -215,6 +215,8 @@ export interface Project {
 }
 
 export type ImperialDisplay = 'decimal' | 'fraction16' | 'fraction32';
+export type UnitSystemType = 'imperial' | 'metric' | 'si';
+export type UnitReadoutMode = 'fraction16' | 'fraction32' | 'decimal' | 'metric' | 'si';
 
 export interface FeatureFlags {
   bomTab: boolean;
@@ -237,7 +239,7 @@ export interface DraftingVisualSettings {
 }
 
 export interface AppSettings {
-  unitSystem: 'imperial' | 'metric';
+  unitSystem: UnitSystemType;
   imperialDisplay?: ImperialDisplay;
   themeColor: string;
   showGrid: boolean;

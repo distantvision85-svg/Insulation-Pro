@@ -6,7 +6,7 @@ import { LayoutModule } from './LayoutModuleInterface';
 import { DraftingDefs, DraftingVisualContext, resolveDraftingVisuals, WireframeOrbitContext } from './DraftingPrimitives';
 import { DEFAULT_ORBIT, OrbitAngles } from '../../utils/wireframe3d';
 import { reviewLayoutGeometry } from '../../services/geminiService';
-import { formatLength, formatResultValue } from '../../utils/units';
+import { formatLength, formatResultValue, getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode } from '../../utils/units';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { downloadDxfPattern, downloadSvgPattern, printPattern1to1 } from '../../utils/patternExport';
 import { buildAutoLayoutName } from '../../utils/projectBom';
@@ -769,6 +769,21 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                     <Plus className="w-3.5 h-3.5" />
                   </button>
                 </div>
+                {onUpdateSettings && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cur = getUnitReadoutMode(settings);
+                      const idx = UNIT_MODE_OPTIONS.findIndex(o => o.id === cur);
+                      const next = UNIT_MODE_OPTIONS[(idx + 1) % UNIT_MODE_OPTIONS.length];
+                      onUpdateSettings(unitSettingsForMode(next.id));
+                    }}
+                    className="px-3 h-10 rounded-2xl bg-slate-900/90 border border-white/10 text-indigo-300 text-[10px] font-black uppercase tracking-wider backdrop-blur-md active:scale-95 transition-all shadow-xl"
+                    title="Tap to cycle unit mode (1/16, 1/32, Dec, mm, SI)"
+                  >
+                    {UNIT_MODE_OPTIONS.find(o => o.id === getUnitReadoutMode(settings))?.shortLabel}
+                  </button>
+                )}
                 {hasMovedLabels && (
                   <button
                     type="button"
@@ -794,6 +809,9 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                         onOffsetChange: handleLabelOffsetChange,
                         zoom,
                         svgRef,
+                        unitSystem: settings.unitSystem,
+                        imperialDisplay: settings.imperialDisplay,
+                        precision: settings.precision,
                       }}
                     >
                       <WireframeOrbitContext.Provider value={orbit}>
@@ -808,6 +826,28 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                   )}
                 </g>
               </svg>
+
+              <div
+                className={`absolute bottom-20 left-1/2 -translate-x-1/2 z-[110] flex items-center gap-1 bg-slate-900/90 backdrop-blur-md p-1 rounded-2xl border border-white/10 shadow-xl transition-opacity ${isImmersive ? 'opacity-20 hover:opacity-100' : 'opacity-100'}`}
+                onMouseDown={e => e.stopPropagation()}
+                onTouchStart={e => e.stopPropagation()}
+              >
+                {[
+                  { id: DraftView.ELEVATION, label: 'Elev' },
+                  { id: DraftView.PROFILE, label: 'Plan' },
+                  { id: DraftView.PATTERN, label: 'Pattern' },
+                  { id: DraftView.GHOST, label: '3D' },
+                ].map(v => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => setDraftView(v.id)}
+                    className={`px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all ${draftView === v.id ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}
+                  >
+                    {v.label}
+                  </button>
+                ))}
+              </div>
 
               <div className={`absolute bottom-6 left-8 flex flex-col gap-1 pointer-events-none transition-opacity ${isImmersive ? 'opacity-20' : 'opacity-100'}`}>
                 <div className="flex items-center gap-3">
