@@ -15,7 +15,7 @@ import { getTakeOffSizing } from '../../utils/fittingSizing';
 import { resolveInsulationOuterOD, FITTING_EQUIV_FT, computeHardwareTally } from '../../utils/pipingCatalog';
 import { buildAutoTakeOffName } from '../../utils/projectBom';
 import { parseVoiceTakeOff } from '../../utils/voiceParser';
-import { formatLength, formatNominalDisplay, formatResultValue, formatThicknessDisplay, FT_TO_M, getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode } from '../../utils/units';
+import { formatLength, formatNominalDisplay, formatResultValue, formatThicknessDisplay, FT_TO_M, getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode, formatLapOption, getLapOptions } from '../../utils/units';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import {
   Scroll,
@@ -632,7 +632,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                 )}
                 <SelectField label="Jacket Material" value={data.jacketType} options={JACKET_TYPES} onChange={(v: string) => setData({ ...data, jacketType: v })} />
                 <div className="grid grid-cols-3 gap-3">
-                  <SelectField label={settings.unitSystem === "imperial" ? "Lap (in)" : "Lap (mm)"} value={data.overlap} options={OVERLAP_OPTIONS} displayMap={Object.fromEntries(OVERLAP_OPTIONS.map(l => [String(l), formatThicknessDisplay(l, settings.unitSystem, settings.imperialDisplay)]))} onChange={(v: string) => setData({ ...data, overlap: parseFloat(v), lapLength: parseFloat(v) })} />
+                  <SelectField label={settings.unitSystem === "imperial" ? "Lap (in)" : "Lap (mm)"} value={data.overlap} options={getLapOptions(settings, data.overlap)} displayMap={Object.fromEntries(getLapOptions(settings, data.overlap).map(l => [String(l), formatLapOption(l, settings.unitSystem, settings.imperialDisplay)]))} onChange={(v: string) => setData({ ...data, overlap: parseFloat(v), lapLength: parseFloat(v) })} />
                   <SelectField label="Layers" value={data.layerCount} options={[1, 2]} displayMap={{ "1": "1 Layer", "2": "2 Layers" }} onChange={(v: string) => setData({ ...data, layerCount: parseInt(v, 10) })} />
                   <SelectField label="Waste %" value={data.wastePercent ?? 10} options={WASTE_OPTIONS} displayMap={{ "0": "0%", "5": "5%", "10": "10%", "15": "15%" }} onChange={(v: string) => setData({ ...data, wastePercent: parseInt(v, 10) })} />
                 </div>

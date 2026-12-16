@@ -1,6 +1,7 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { PIPE_SIZES } from '../../../constants';
+import { formatLapOption, getLapOptions } from '../../../utils/units';
 import { DraftView } from '../../../types';
 import { DimensionLine, DraftLabel, MetalSheet, ProjectionLine, Wireframe3D } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
@@ -85,7 +86,7 @@ export const BullheadTeeModule: LayoutModule = {
     };
   },
 
-  Inputs: ({ params, setParams }) => (
+  Inputs: ({ params, setParams, settings }) => (
     <div className="space-y-6 pb-20 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="bg-slate-900 p-6 rounded-[40px] border border-white/5 shadow-2xl space-y-6">
         <div className="flex items-center gap-2 px-1">
@@ -130,8 +131,8 @@ export const BullheadTeeModule: LayoutModule = {
           <div className="space-y-1">
             <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Lap Allowance</label>
             <div className="relative">
-              <select value={params.lap ?? 1.5} onChange={e => setParams({ ...params, lap: parseFloat(e.target.value) })} className="w-full bg-slate-800 p-3 pr-8 rounded-2xl font-black text-white border border-white/5 text-[10px] appearance-none outline-none">
-                {[0, 1, 1.5, 2, 2.5, 3].map(v => <option key={v} value={v}>{v.toFixed(1)}" Lap</option>)}
+              <select value={params.lap ?? settings?.defaultLap ?? 1.5} onChange={e => setParams({ ...params, lap: parseFloat(e.target.value) })} className="w-full bg-slate-800 p-3 pr-8 rounded-2xl font-black text-white border border-white/5 text-[10px] appearance-none outline-none">
+                {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 1.5).map(v => <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)} Lap</option>)}
               </select>
               <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
             </div>

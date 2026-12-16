@@ -1,3 +1,4 @@
+import { formatLapOption, getLapOptions } from '../../../utils/units';
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
@@ -111,7 +112,7 @@ export const ValveBoxModule: LayoutModule = {
     };
   },
 
-  Inputs: ({ params, setParams, pipeSpecs, onPipeSpecsChange }) => {
+  Inputs: ({ params, setParams, pipeSpecs, onPipeSpecsChange, settings }) => {
     const nominal = params.nominal || pipeSpecs.nominal || '6';
     const pressureClass: PressureClass =
       params.pressureClass === 300 || params.pressureClass === 600 ? params.pressureClass : 150;
@@ -215,15 +216,21 @@ export const ValveBoxModule: LayoutModule = {
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Lap (in)</label>
-              <input
-                type="number"
-                min="0.5"
-                step="0.5"
-                value={params.lap ?? 1.5}
-                onChange={(e) => setParams({ ...params, lap: parseFloat(e.target.value) || 1.5 })}
-                className="w-full bg-slate-800 p-3.5 rounded-2xl font-black text-white border border-white/5 text-xs outline-none"
-              />
+              <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Lap</label>
+              <div className="relative">
+                <select
+                  value={params.lap ?? settings?.defaultLap ?? 1.5}
+                  onChange={(e) => setParams({ ...params, lap: parseFloat(e.target.value) })}
+                  className="w-full bg-slate-800 p-3.5 pr-7 rounded-2xl font-black text-white border border-white/5 text-xs appearance-none outline-none"
+                >
+                  {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 1.5).map((v) => (
+                    <option key={v} value={v}>
+                      {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
+              </div>
             </div>
           </div>
         </div>

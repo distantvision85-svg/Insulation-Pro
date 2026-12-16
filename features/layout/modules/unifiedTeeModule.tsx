@@ -6,6 +6,7 @@ import { MetalSheet, FabLine, ProjectionLine, DimensionLine, DraftLabel, CenterP
 import { circleYZ, Vec3 } from '../../../utils/wireframe3d';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
+import { formatLapOption, getLapOptions } from '../../../utils/units';
 import { Box, ChevronDown, Ruler, Layers, Activity } from 'lucide-react';
 
 const COLORS = {
@@ -85,7 +86,7 @@ export const UnifiedTeeModule: LayoutModule = {
     };
   },
 
-  Inputs: ({ params, setParams, pipeSpecs }) => {
+  Inputs: ({ params, setParams, pipeSpecs, settings }) => {
     const isCopper = pipeSpecs.material.toLowerCase().includes('copper');
     const getOd = (s: typeof PIPE_SIZES[number]) => (isCopper && s.cts > 0 ? s.cts : s.ips);
     const availableSizes = PIPE_SIZES.filter(s => getOd(s) > 0);
@@ -165,18 +166,21 @@ export const UnifiedTeeModule: LayoutModule = {
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-400 uppercase">Lap Size (in)</label>
-              <input
-                type="number"
-                min="0"
-                step="0.5"
-                value={params.lap ?? 1.5}
-                onChange={e => {
-                  const v = parseFloat(e.target.value);
-                  setParams({ ...params, lap: Number.isFinite(v) ? Math.max(0, v) : 0 });
-                }}
-                className="w-full bg-transparent text-center font-black text-white border-b border-white/20 pb-1 outline-none focus:border-indigo-500"
-              />
+              <label className="text-[7px] font-black text-slate-400 uppercase">Lap Size</label>
+              <div className="relative">
+                <select
+                  value={params.lap ?? settings?.defaultLap ?? 1.5}
+                  onChange={e => setParams({ ...params, lap: parseFloat(e.target.value) })}
+                  className="w-full bg-slate-800 rounded-lg px-2 py-1.5 pr-6 text-[10px] font-black text-white border border-white/10 outline-none appearance-none"
+                >
+                  {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 1.5).map(v => (
+                    <option key={v} value={v}>
+                      {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-400 pointer-events-none" />
+              </div>
             </div>
             <div className="space-y-1">
               <label className="text-[7px] font-black text-slate-400 uppercase">Ordinates</label>

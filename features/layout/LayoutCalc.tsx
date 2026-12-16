@@ -326,7 +326,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
               </div>
             </div>
 
-            {activeModule && <activeModule.Inputs params={params} setParams={setParams} pipeSpecs={pipeSpecs} onPipeSpecsChange={onPipeSpecsChange} />}
+            {activeModule && <activeModule.Inputs params={params} setParams={setParams} pipeSpecs={pipeSpecs} onPipeSpecsChange={onPipeSpecsChange} settings={settings} />}
 
             <div className="grid grid-cols-2 gap-3 pt-1">
               <button

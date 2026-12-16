@@ -1,3 +1,4 @@
+import { formatLapOption, getLapOptions } from '../../../utils/units';
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
@@ -84,7 +85,7 @@ export const ConeModule: LayoutModule = {
     };
   },
 
-  Inputs: ({ params, setParams }) => {
+  Inputs: ({ params, setParams, settings }) => {
     const { d1, d2, h } = resolveConeDims(params);
     return (
       <div className="space-y-6 pb-20 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -147,11 +148,11 @@ export const ConeModule: LayoutModule = {
           <div className="space-y-2">
             <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Vertical Seam Lap</label>
             <select
-              value={params.lap ?? 2.0}
+              value={params.lap ?? settings?.defaultLap ?? 2.0}
               onChange={e => setParams({ ...params, lap: parseFloat(e.target.value) })}
               className="w-full bg-slate-800 p-4 rounded-2xl font-black text-white border border-white/5 outline-none"
             >
-              {[0.5, 1.0, 1.5, 2.0, 2.5, 3.0].map(v => <option key={v} value={v}>{v.toFixed(1)}" Overlap</option>)}
+              {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 2.0).map(v => <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)} Overlap</option>)}
             </select>
           </div>
         </div>

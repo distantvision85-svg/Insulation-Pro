@@ -3,6 +3,7 @@ import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
 import { DimensionLine, DraftLabel, MetalSheet, Wireframe3D } from '../DraftingPrimitives';
 import { PIPE_SIZES } from '../../../constants';
+import { formatLapOption, getLapOptions } from '../../../utils/units';
 import { Vec3, circleYZ } from '../../../utils/wireframe3d';
 import { ChevronDown, CircleDot, Scissors, SplitSquareHorizontal } from 'lucide-react';
 
@@ -81,8 +82,9 @@ const SharedInputs: React.FC<{
   setParams: (p: any) => void;
   pipeSpecs: any;
   onPipeSpecsChange: (s: any) => void;
+  settings?: any;
   showSplitLap: boolean;
-}> = ({ params, setParams, pipeSpecs, onPipeSpecsChange, showSplitLap }) => (
+}> = ({ params, setParams, pipeSpecs, onPipeSpecsChange, settings, showSplitLap }) => (
   <div className="space-y-4 pb-20 animate-in fade-in slide-in-from-bottom-4 duration-500">
     <div className="bg-slate-900 p-6 rounded-[36px] border border-white/5 shadow-2xl space-y-5">
       <div className="flex items-center gap-2 px-1">
@@ -152,13 +154,13 @@ const SharedInputs: React.FC<{
             <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Split Lap (in)</label>
             <div className="relative">
               <select
-                value={params.lap ?? 1.0}
+                value={params.lap ?? settings?.defaultLap ?? 1.0}
                 onChange={(e) => setParams({ ...params, lap: parseFloat(e.target.value) })}
                 className="w-full bg-slate-800 p-3.5 pr-7 rounded-2xl font-black text-white border border-white/5 text-xs appearance-none outline-none"
               >
-                {[0.5, 0.75, 1.0, 1.5, 2.0].map((v) => (
+                {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 1.0).map((v) => (
                   <option key={v} value={v}>
-                    {v.toFixed(2)}"
+                    {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
                   </option>
                 ))}
               </select>

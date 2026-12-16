@@ -3,7 +3,7 @@ import { TRADE_NOTEBOOKS } from '../utils/tradeNotebooks';
 import { parseMaterialLabelText, reconcileManifestAgainstBom, mergeIntoMaterialsGuide, buildManifestCsv, DEFAULT_MATERIALS_GUIDE } from '../utils/materialManifest';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cToF, formatInchesFraction, formatLength, formatNominalDisplay, formatResultValue, formatSvgInchesLabel, formatThicknessDisplay, getUnitReadoutMode, parseNominalInches, unitSettingsForMode } from '../utils/units';
+import { cToF, formatInchesFraction, formatLength, formatNominalDisplay, formatResultValue, formatSvgInchesLabel, formatThicknessDisplay, getUnitReadoutMode, parseNominalInches, unitSettingsForMode, formatLapOption, getLapOptions } from '../utils/units';
 import { PIPE_SIZES } from '../constants';
 import { buildDxfContent, buildTiledPrintHtml } from '../utils/patternExport';
 import { parseVoiceTakeOff } from '../utils/voiceParser';
@@ -914,4 +914,21 @@ test('v3.8.0: 2-layer stepped BOM split, DN/mm input helpers, spec presets, and 
   const html = buildShopCutPacketHtml(valveProj);
   assert.ok(html.includes('Printable Field Tag &amp; QR Stickers'));
   assert.ok(html.includes('V-301'));
+});
+
+test('v3.9.1: getLapOptions defaults to 1-5 in and respects custom Settings min/max/step', () => {
+  const defaults = getLapOptions();
+  assert.equal(defaults[0], 1);
+  assert.equal(defaults[defaults.length - 1], 5);
+  assert.ok(defaults.includes(1.5) && defaults.includes(2) && defaults.includes(3.5));
+
+  const custom = getLapOptions({ lapMin: 1, lapMax: 6, lapStep: 1 });
+  assert.deepEqual(custom, [1, 2, 3, 4, 5, 6]);
+
+  const withLegacy = getLapOptions({ lapMin: 1, lapMax: 5, lapStep: 1 }, 0.5);
+  assert.equal(withLegacy[0], 0.5);
+
+  assert.equal(formatLapOption(1.5, 'imperial', 'fraction16'), '1-1/2"');
+  assert.equal(formatLapOption(2, 'metric'), '51 mm');
+  assert.equal(formatLapOption(2, 'si'), '0.051 m');
 });

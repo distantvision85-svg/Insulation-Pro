@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { AppSettings, DraftingVisualSettings, FeatureFlags, Project, SavedSpecPreset, UnitReadoutMode } from '../../types';
 import { DEFAULT_SPEC_PRESETS, INSULATION_TYPES, JACKET_TYPES, PIPE_SYSTEMS } from '../../constants';
-import { getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode } from '../../utils/units';
+import { DEFAULT_LAP_MAX, DEFAULT_LAP_MIN, DEFAULT_LAP_STEP, formatLapOption, getLapOptions, getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode } from '../../utils/units';
 import {
   hasProxyAuth,
   setProxyAuth,
@@ -255,10 +255,81 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
               onChange={(e) => setSettings({ ...settings, defaultLap: parseFloat(e.target.value) })}
               className="bg-slate-800 border border-white/10 text-white rounded-xl px-3 py-1.5 text-sm font-bold outline-none"
             >
-              <option value={1}>1.0 in</option>
-              <option value={1.5}>1.5 in</option>
-              <option value={2}>2.0 in</option>
+              {getLapOptions(settings, settings.defaultLap ?? 1.5).map((v) => (
+                <option key={v} value={v}>
+                  {formatLapOption(v, settings.unitSystem, settings.imperialDisplay)}
+                </option>
+              ))}
             </select>
+          </div>
+          <div className="p-4 space-y-2.5">
+            <div className="flex justify-between items-center">
+              <div>
+                <span className="block font-bold text-sm text-slate-200">Lap Length Dropdown Range</span>
+                <span className="text-[10px] font-semibold text-slate-500">Applies to Layouts &amp; Take-Off lap menus</span>
+              </div>
+              <span className="text-[10px] font-black uppercase tracking-wider text-orange-400">
+                {formatLapOption(settings.lapMin ?? DEFAULT_LAP_MIN, settings.unitSystem, settings.imperialDisplay)} – {formatLapOption(settings.lapMax ?? DEFAULT_LAP_MAX, settings.unitSystem, settings.imperialDisplay)}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <div className="space-y-1">
+                <label className="text-[9px] font-black uppercase text-slate-500 ml-1">Min</label>
+                <select
+                  value={settings.lapMin ?? DEFAULT_LAP_MIN}
+                  onChange={(e) => {
+                    const nextMin = parseFloat(e.target.value);
+                    const curMax = settings.lapMax ?? DEFAULT_LAP_MAX;
+                    setSettings({
+                      ...settings,
+                      lapMin: nextMin,
+                      lapMax: Math.max(nextMin, curMax),
+                    });
+                  }}
+                  className="w-full bg-slate-800 border border-white/10 text-white rounded-xl px-2.5 py-2 text-xs font-bold outline-none"
+                >
+                  {[0, 0.5, 1, 1.5, 2].map((v) => (
+                    <option key={v} value={v}>
+                      {formatLapOption(v, settings.unitSystem, settings.imperialDisplay)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-[9px] font-black uppercase text-slate-500 ml-1">Max</label>
+                <select
+                  value={settings.lapMax ?? DEFAULT_LAP_MAX}
+                  onChange={(e) => {
+                    const nextMax = parseFloat(e.target.value);
+                    const curMin = settings.lapMin ?? DEFAULT_LAP_MIN;
+                    setSettings({
+                      ...settings,
+                      lapMin: Math.min(curMin, nextMax),
+                      lapMax: nextMax,
+                    });
+                  }}
+                  className="w-full bg-slate-800 border border-white/10 text-white rounded-xl px-2.5 py-2 text-xs font-bold outline-none"
+                >
+                  {[2, 3, 4, 5, 6, 8, 10, 12].map((v) => (
+                    <option key={v} value={v}>
+                      {formatLapOption(v, settings.unitSystem, settings.imperialDisplay)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-[9px] font-black uppercase text-slate-500 ml-1">Step</label>
+                <select
+                  value={settings.lapStep ?? DEFAULT_LAP_STEP}
+                  onChange={(e) => setSettings({ ...settings, lapStep: parseFloat(e.target.value) })}
+                  className="w-full bg-slate-800 border border-white/10 text-white rounded-xl px-2.5 py-2 text-xs font-bold outline-none"
+                >
+                  <option value={0.25}>1/4"</option>
+                  <option value={0.5}>1/2"</option>
+                  <option value={1}>1"</option>
+                </select>
+              </div>
+            </div>
           </div>
           <div className="p-4 flex justify-between items-center">
             <span className="font-bold text-sm text-slate-200">Jacket Gauge</span>
@@ -629,7 +700,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       <div className="pt-4 text-center space-y-1.5">
         <div className="inline-flex items-center gap-1.5 text-emerald-400">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.9.0</span>
+          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.9.1</span>
         </div>
         <p className="text-[10px] text-slate-500 uppercase tracking-widest">SMACNA / MICA / ASTM C585 Field Utility</p>
       </div>

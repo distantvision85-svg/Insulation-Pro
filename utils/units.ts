@@ -223,3 +223,54 @@ export function formatThicknessDisplay(
   }
   return `${inches}"`;
 }
+
+export const DEFAULT_LAP_MIN = 1;
+export const DEFAULT_LAP_MAX = 5;
+export const DEFAULT_LAP_STEP = 0.5;
+
+export function getLapOptions(
+  settings?: { lapMin?: number; lapMax?: number; lapStep?: number },
+  includeValue?: number
+): number[] {
+  const minRaw = settings?.lapMin ?? DEFAULT_LAP_MIN;
+  const maxRaw = settings?.lapMax ?? DEFAULT_LAP_MAX;
+  const stepRaw = settings?.lapStep ?? DEFAULT_LAP_STEP;
+
+  const min = Math.max(0, Math.min(10, Number.isFinite(minRaw) ? minRaw : DEFAULT_LAP_MIN));
+  const max = Math.max(min, Math.min(12, Number.isFinite(maxRaw) ? maxRaw : DEFAULT_LAP_MAX));
+  const step = stepRaw === 0.25 || stepRaw === 0.5 || stepRaw === 1 ? stepRaw : DEFAULT_LAP_STEP;
+
+  const opts: number[] = [];
+  const count = Math.round((max - min) / step);
+  for (let i = 0; i <= count && i <= 60; i++) {
+    const val = Number((min + i * step).toFixed(4));
+    if (val <= max + 1e-6) opts.push(val);
+  }
+  if (opts.length === 0) opts.push(min);
+
+  if (typeof includeValue === 'number' && Number.isFinite(includeValue) && includeValue >= 0) {
+    const normalized = Number(includeValue.toFixed(4));
+    if (!opts.some(v => Math.abs(v - normalized) < 1e-4)) {
+      opts.push(normalized);
+      opts.sort((a, b) => a - b);
+    }
+  }
+  return opts;
+}
+
+export function formatLapOption(
+  inches: number,
+  unitSystem: UnitSystem = 'imperial',
+  imperialDisplay: ImperialDisplay = 'decimal'
+): string {
+  if (unitSystem === 'si') {
+    return `${(inches * IN_TO_M).toFixed(3)} m`;
+  }
+  if (unitSystem === 'metric') {
+    return `${Math.round(inches * IN_TO_MM)} mm`;
+  }
+  if (imperialDisplay === 'fraction16' || imperialDisplay === 'fraction32') {
+    return `${formatInchesFraction(inches, imperialDisplay === 'fraction32' ? 32 : 16)}"`;
+  }
+  return `${Number.isInteger(inches) ? inches.toFixed(0) : Number(inches.toFixed(2))}"`;
+}

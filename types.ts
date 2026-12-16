@@ -259,6 +259,9 @@ export interface AppSettings {
   hapticFeedback: boolean;
   wakeLock?: boolean;
   defaultLap?: number;
+  lapMin?: number;
+  lapMax?: number;
+  lapStep?: number;
   jacketGauge?: number;
   features?: Partial<FeatureFlags>;
   draftingVisuals?: Partial<DraftingVisualSettings>;

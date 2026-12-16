@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { LayoutParams, CalculationResult, Ordinate, DraftView, GlobalPipeSpecs, DraftingProcedure, LayoutValidation } from '../../types';
+import { LayoutParams, CalculationResult, Ordinate, DraftView, GlobalPipeSpecs, DraftingProcedure, LayoutValidation, AppSettings } from '../../types';
 
 export interface LayoutModule {
   type: string;
@@ -17,6 +17,7 @@ export interface LayoutModule {
     setParams: (params: any) => void;
     pipeSpecs: GlobalPipeSpecs;
     onPipeSpecsChange: (specs: Partial<GlobalPipeSpecs>) => void;
+    settings?: AppSettings;
   }>;
   Renderer: React.FC<{
     view: DraftView;
