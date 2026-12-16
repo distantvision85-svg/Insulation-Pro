@@ -7,12 +7,12 @@ import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { Ruler, Layers } from 'lucide-react';
 
 const COLORS = {
-  HEADER: "#475569",
+  HEADER: "#cbd5e1",
   BRANCH_ARC: "#f97316",
   INTERSECT: "#f43f5e",
-  PROJECTION: "#06b6d4",
+  PROJECTION: "#38bdf8",
   TEXT_ORANGE: "#f97316",
-  TEXT_CYAN: "#06b6d4",
+  TEXT_CYAN: "#38bdf8",
   DIM: "#94a3b8",
   AXIS: "rgba(255, 255, 255, 0.25)",
 };

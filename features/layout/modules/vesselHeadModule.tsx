@@ -12,7 +12,7 @@ import { Vec3, circleXZ } from '../../../utils/wireframe3d';
 import { Box, ChevronDown, Cylinder } from 'lucide-react';
 
 const COLORS = {
-  HEADER: '#475569',
+  HEADER: '#cbd5e1',
   BRANCH_ARC: '#f97316',
   INTERSECT: '#f43f5e',
   PROJECTION: '#06b6d4',

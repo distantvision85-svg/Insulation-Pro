@@ -1,7 +1,7 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { DraftLabel, MetalSheet, CenterPunch, Wireframe3D } from '../DraftingPrimitives';
+import { DraftLabel, DimensionLine, MetalSheet, CenterPunch, Wireframe3D } from '../DraftingPrimitives';
 import { Vec3 } from '../../../utils/wireframe3d';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
@@ -9,13 +9,13 @@ import { parseNominalInches } from '../../../utils/units';
 import { Ruler, ChevronDown } from 'lucide-react';
 
 const COLORS = {
-  HEADER: "#475569",
+  HEADER: "#cbd5e1",
   BRANCH_ARC: "#f97316",
   INTERSECT: "#f43f5e",
-  PROJECTION: "#06b6d4",
+  PROJECTION: "#38bdf8",
   TEXT_ORANGE: "#f97316",
-  TEXT_CYAN: "#06b6d4",
-  DIM: "#94a3b8",
+  TEXT_CYAN: "#38bdf8",
+  DIM: "#cbd5e1",
   PIPE_CORE: "#334155",
   AXIS: "rgba(255, 255, 255, 0.25)",
 };
@@ -225,10 +225,36 @@ export const ElbowModule: LayoutModule = {
     boundaries.push(totalAngle);
 
     if (view === DraftView.ELEVATION) {
+      const miter1Rad = (boundaries[1] * Math.PI) / 180;
+      const profR = (rOut - rIn) / 2;
+      const profCx = (rIn + rOut) / 2;
       return (
-        <g transform={`translate(${-rCenter / 2}, ${rCenter / 2})`}>
+        <g transform={`translate(${-rCenter / 2}, ${rCenter / 2 - 12})`}>
           <line x1={0} y1={0} x2={rOut + 20} y2={0} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="10 5" />
           <line x1={0} y1={0} x2={0} y2={-rOut - 20} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="10 5" />
+          <path
+            d={`M ${rCenter} 0 A ${rCenter} ${rCenter} 0 0 0 ${rCenter * Math.cos((totalAngle * Math.PI) / 180)} ${-rCenter * Math.sin((totalAngle * Math.PI) / 180)}`}
+            fill="none"
+            stroke={COLORS.PROJECTION}
+            strokeWidth="0.9"
+            strokeDasharray="4 3"
+          />
+
+          {/* End Profile Semicircle & Projection Lines to First Miter */}
+          <path d={`M ${rIn} 0 A ${profR} ${profR} 0 0 0 ${rOut} 0`} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="1.6" />
+          {Array.from({ length: 7 }).map((_, idx) => {
+            const ang = (idx / 6) * Math.PI;
+            const px = profCx - profR * Math.cos(ang);
+            const py = profR * Math.sin(ang);
+            const my = -px * Math.tan(miter1Rad);
+            return (
+              <g key={`elb-prof-${idx}`}>
+                <line x1={px} y1={py} x2={px} y2={my} stroke={COLORS.PROJECTION} strokeWidth="0.7" strokeDasharray="3 2" opacity={0.75} />
+                <circle cx={px} cy={my} r="1.6" fill={COLORS.TEXT_ORANGE} />
+                <text x={px} y={py + 8} fontSize="6.5" fill={COLORS.TEXT_ORANGE} fontWeight="bold" textAnchor="middle">{idx + 1}</text>
+              </g>
+            );
+          })}
 
           {Array.from({ length: numPieces }).map((_, i) => {
             const startAng = boundaries[i];
@@ -248,9 +274,9 @@ export const ElbowModule: LayoutModule = {
               <g key={i}>
                 <path
                   d={`M ${p1.x} ${p1.y} L ${p2.x} ${p2.y} L ${p3.x} ${p3.y} L ${p4.x} ${p4.y} Z`}
-                  fill={isCenter ? "rgba(249, 115, 22, 0.14)" : "rgba(71, 85, 105, 0.25)"}
+                  fill={isCenter ? "rgba(249, 115, 22, 0.14)" : "rgba(148, 163, 184, 0.14)"}
                   stroke={isCenter ? COLORS.BRANCH_ARC : COLORS.HEADER}
-                  strokeWidth="1.5"
+                  strokeWidth="1.6"
                 />
                 {isCenter && (
                   <CenterPunch x={(p1.x + p3.x) / 2} y={(p1.y + p3.y) / 2} color={COLORS.TEXT_ORANGE} />
@@ -259,9 +285,7 @@ export const ElbowModule: LayoutModule = {
             );
           })}
 
-          <text x={rIn / 2} y={-rIn / 2} fontSize="10" fill={COLORS.TEXT_ORANGE} fontWeight="black" transform={`rotate(-${totalAngle / 2})`}>
-            {numPieces}-PC GORED ELBOW
-          </text>
+          <DraftLabel id="elbow-lbl-elev" x={rCenter * 0.55} y={-rCenter * 0.85} text={`${numPieces}-PC ${totalAngle}° • CLR ${clr.toFixed(1)}"`} fontSize={8} color={COLORS.TEXT_ORANGE} />
         </g>
       );
     }
@@ -291,22 +315,55 @@ export const ElbowModule: LayoutModule = {
     }
 
     if (view === DraftView.PATTERN) {
-      const circWidth = 260;
-      const sheetHeight = 150;
+      const totalWidth = 260;
+      const lapAmt = Math.max(0, params.lap ?? 1.5);
+      const circ = Math.PI * finishedOD;
+      const totalStretch = circ + lapAmt;
+      const circWidth = totalStretch > 0 ? totalWidth * (circ / totalStretch) : totalWidth;
+      const lapPx = totalWidth - circWidth;
+      const startX = -totalWidth / 2;
+      const sheetHeight = 140;
       const maxVal = Math.max(...ordinates.map(o => o.value), 1);
-      const pScale = (sheetHeight * 0.7) / maxVal;
+      const pScale = (sheetHeight * 0.72) / maxVal;
+      const ordLen = Math.max(ordinates.length - 1, 1);
+      const quarter = Math.max(1, Math.round(ordLen / 4));
+      const step = Math.max(1, Math.floor(ordLen / 12));
 
       return (
-        <g transform="translate(0, 30)">
-          <MetalSheet d={`M ${-circWidth / 2} ${-sheetHeight / 2} L ${circWidth / 2} ${-sheetHeight / 2} L ${circWidth / 2} ${sheetHeight / 2} L ${-circWidth / 2} ${sheetHeight / 2} Z`} />
+        <g transform="translate(0, 14)">
+          <MetalSheet d={`M ${startX} ${-sheetHeight / 2} L ${startX + totalWidth} ${-sheetHeight / 2} L ${startX + totalWidth} ${sheetHeight / 2} L ${startX} ${sheetHeight / 2} Z`} />
 
-          {[-circWidth / 2, 0, circWidth / 2].map(x => (
-            <line key={x} x1={x} y1={-sheetHeight / 2} x2={x} y2={sheetHeight / 2} stroke={COLORS.AXIS} strokeWidth="0.5" />
-          ))}
+          {lapPx > 1 && (
+            <>
+              <rect x={startX + circWidth} y={-sheetHeight / 2} width={lapPx} height={sheetHeight} fill="rgba(249,115,22,0.12)" />
+              <line x1={startX + circWidth} y1={-sheetHeight / 2} x2={startX + circWidth} y2={sheetHeight / 2} stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />
+              <DraftLabel id="elbow-lbl-lap" x={startX + circWidth + lapPx / 2} y={0} text="LAP" fontSize={7} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
+            </>
+          )}
+
+          {ordinates.map((o, i) => {
+            if (i % step !== 0 && i !== ordLen) return null;
+            const x = startX + (i / ordLen) * circWidth;
+            const h = o.value * pScale;
+            const cycle = i % ordLen;
+            let qNum = 1;
+            if (cycle <= quarter) qNum = cycle + 1;
+            else if (cycle <= quarter * 2) qNum = (quarter * 2 - cycle) + 1;
+            else if (cycle <= quarter * 3) qNum = (cycle - quarter * 2) + 1;
+            else qNum = (ordLen - cycle) + 1;
+            return (
+              <g key={`elb-ord-${i}`}>
+                <line x1={x} y1={-sheetHeight / 2} x2={x} y2={sheetHeight / 2} stroke={COLORS.PROJECTION} strokeWidth="0.6" opacity={0.45} />
+                <line x1={x - 2.5} y1={-h / 2} x2={x + 2.5} y2={-h / 2} stroke={COLORS.TEXT_ORANGE} strokeWidth="1.6" />
+                <line x1={x - 2.5} y1={h / 2} x2={x + 2.5} y2={h / 2} stroke={COLORS.TEXT_ORANGE} strokeWidth="1.6" />
+                <text x={x} y={sheetHeight / 2 + 10} fontSize="7" fill={COLORS.TEXT_CYAN} fontWeight="bold" textAnchor="middle">{qNum}</text>
+              </g>
+            );
+          })}
 
           <path
             d={ordinates.reduce((acc, o, i) => {
-              const x = (i / Math.max(ordinates.length - 1, 1)) * circWidth - circWidth / 2;
+              const x = startX + (i / ordLen) * circWidth;
               const h = o.value * pScale;
               return acc + (i === 0 ? `M ${x} ${-h / 2}` : ` L ${x} ${-h / 2}`);
             }, "")}
@@ -314,17 +371,18 @@ export const ElbowModule: LayoutModule = {
           />
           <path
             d={ordinates.reduce((acc, o, i) => {
-              const x = (i / Math.max(ordinates.length - 1, 1)) * circWidth - circWidth / 2;
+              const x = startX + (i / ordLen) * circWidth;
               const h = o.value * pScale;
               return acc + (i === 0 ? `M ${x} ${h / 2}` : ` L ${x} ${h / 2}`);
             }, "")}
             fill="none" stroke={COLORS.INTERSECT} strokeWidth="3" filter="url(#glow)"
           />
 
-          <DraftLabel id="elbow-lbl-3" x={0} y={sheetHeight / 2 + 20} text="Full Gore Pattern (Heel-Throat-Heel)" fontSize={10} color={COLORS.TEXT_ORANGE} textAnchor="middle" className="uppercase tracking-[0.2em]" />
-          <DraftLabel id="elbow-lbl-4" x={-circWidth / 2} y={-sheetHeight / 2 - 10} text="HEEL (0°)" fontSize={8} color={COLORS.DIM} textAnchor="middle" />
-          <DraftLabel id="elbow-lbl-5" x={0} y={-sheetHeight / 2 - 10} text="THROAT (180°)" fontSize={8} color={COLORS.DIM} textAnchor="middle" />
-          <DraftLabel id="elbow-lbl-6" x={circWidth / 2} y={-sheetHeight / 2 - 10} text="HEEL (360°)" fontSize={8} color={COLORS.DIM} textAnchor="middle" />
+          <DimensionLine id="elbow-dim-stretch" x1={startX} y1={sheetHeight / 2 + 22} x2={startX + circWidth} y2={sheetHeight / 2 + 22} label={`π·D: ${circ.toFixed(2)}"`} color={COLORS.TEXT_CYAN} />
+          <DraftLabel id="elbow-lbl-3" x={0} y={sheetHeight / 2 + 37} text={`LINE OF STRETCHOUT • TOTAL ${totalStretch.toFixed(2)}" (W/ LAP)`} fontSize={7.5} color={COLORS.DIM} textAnchor="middle" />
+          <DraftLabel id="elbow-lbl-4" x={startX} y={-sheetHeight / 2 - 10} text="HEEL (0°)" fontSize={7.5} color={COLORS.DIM} textAnchor="middle" />
+          <DraftLabel id="elbow-lbl-5" x={startX + circWidth / 2} y={-sheetHeight / 2 - 10} text="THROAT (180°)" fontSize={7.5} color={COLORS.DIM} textAnchor="middle" />
+          <DraftLabel id="elbow-lbl-6" x={startX + circWidth} y={-sheetHeight / 2 - 10} text="HEEL (360°)" fontSize={7.5} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
     }

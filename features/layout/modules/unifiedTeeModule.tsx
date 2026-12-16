@@ -9,14 +9,14 @@ import { PIPE_SIZES } from '../../../constants';
 import { Box, ChevronDown, Ruler, Layers, Activity } from 'lucide-react';
 
 const COLORS = {
-  HEADER: "#475569",     
-  BRANCH_ARC: "#f97316", 
-  INTERSECT: "#3b82f6",  // Blue projection lines
-  PROJECTION: "#06b6d4", 
+  HEADER: "#cbd5e1",
+  BRANCH_ARC: "#f97316",
+  INTERSECT: "#38bdf8",
+  PROJECTION: "#38bdf8",
   TEXT_ORANGE: "#f97316",
-  TEXT_CYAN: "#06b6d4",
-  AXIS: "rgba(255, 255, 255, 0.25)",
-  DIM: "#94a3b8",
+  TEXT_CYAN: "#38bdf8",
+  AXIS: "rgba(255, 255, 255, 0.35)",
+  DIM: "#cbd5e1",
   SHEET: "rgba(255, 255, 255, 0.05)"
 };
 
@@ -255,28 +255,63 @@ export const UnifiedTeeModule: LayoutModule = {
 
       if (angleDeg < 90) {
         const rad = (angleDeg * Math.PI) / 180;
-        const len = Math.max(rM * 2.2, 85);
+        const sinA = Math.sin(rad);
+        const len = Math.max(rM * 2.1, 78);
         const dx = Math.cos(rad);
         const dy = -Math.sin(rad);
-        // Perpendicular to branch axis
         const px = -dy;
         const py = dx;
-        const xTopL = dx * len - px * rB;
-        const yTopL = dy * len - py * rB;
-        const xTopR = dx * len + px * rB;
-        const yTopR = dy * len + py * rB;
-        const xBotL = -px * rB;
-        const yBotL = -py * rB;
-        const xBotR = px * rB;
-        const yBotR = py * rB;
+        const topCx = dx * len;
+        const topCy = dy * len;
+        const xTopL = topCx - px * rB;
+        const yTopL = topCy - py * rB;
+        const xTopR = topCx + px * rB;
+        const yTopR = topCy + py * rB;
+        const safeRb = Math.min(rB, rM - 0.5);
+        const divSteps = 6;
+        const projPts = Array.from({ length: divSteps + 1 }).map((_, idx) => {
+          const theta = (idx / divSteps) * Math.PI; // 0..PI across half-profile
+          const u = -safeRb * Math.cos(theta);
+          const z = safeRb * Math.sin(theta);
+          const yInt = -Math.sqrt(Math.max(0, rM * rM - z * z));
+          const t = (yInt - py * u) / Math.min(-0.15, dy);
+          const ix = dx * t + px * u;
+          const iy = yInt;
+          // Semicircle profile point arched outward along (dx, dy)
+          const profX = topCx + px * u + dx * z;
+          const profY = topCy + py * u + dy * z;
+          const baseX = topCx + px * u;
+          const baseY = topCy + py * u;
+          return { idx: idx + 1, ix, iy, profX, profY, baseX, baseY };
+        });
+        const saddleD = projPts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.ix.toFixed(1)} ${pt.iy.toFixed(1)}`).join(' ');
         return (
-          <g transform={`translate(-15, ${headerCenterY})`}>
-            <rect x={-headerRightX} y={-rM} width={headerRightX * 2.3} height={rM * 2} fill="rgba(71,85,105,0.2)" stroke={COLORS.HEADER} strokeWidth="2" />
+          <g transform={`translate(-18, ${headerCenterY})`}>
+            <rect x={-headerRightX} y={-rM} width={headerRightX * 2.3} height={rM * 2} fill="rgba(148,163,184,0.08)" stroke={COLORS.HEADER} strokeWidth="2" />
             <line x1={-headerRightX - 10} y1={0} x2={headerRightX * 1.3 + 10} y2={0} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="8 4" />
-            <path d={`M ${xBotL} ${yBotL} L ${xTopL} ${yTopL} L ${xTopR} ${yTopR} L ${xBotR} ${yBotR} Z`} fill="rgba(249,115,22,0.14)" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
-            <line x1={0} y1={0} x2={dx * (len + 15)} y2={dy * (len + 15)} stroke={COLORS.PROJECTION} strokeWidth="1" strokeDasharray="6 3" />
-            <DraftLabel id="unifiedTee-lbl-3" x={dx * 42 + 18} y={dy * 22} text={`${angleDeg}° LAT`} fontSize={10} color={COLORS.TEXT_ORANGE} />
-            <DraftLabel id="unifiedTee-lbl-4" x={0} y={rM + 26} text={`${angleDeg}° Lateral Elevation`} fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
+            <line x1={xTopL} y1={yTopL} x2={projPts[0].ix} y2={projPts[0].iy} stroke={COLORS.HEADER} strokeWidth="2" />
+            <line x1={xTopR} y1={yTopR} x2={projPts[projPts.length - 1].ix} y2={projPts[projPts.length - 1].iy} stroke={COLORS.HEADER} strokeWidth="2" />
+            <line x1={xTopL} y1={yTopL} x2={xTopR} y2={yTopR} stroke={COLORS.HEADER} strokeWidth="1.5" />
+            <path
+              d={`M ${xTopL} ${yTopL} A ${rB} ${rB} 0 0 1 ${xTopR} ${yTopR}`}
+              fill="none"
+              stroke={COLORS.BRANCH_ARC}
+              strokeWidth="2"
+            />
+            {projPts.map(pt => (
+              <g key={`lat-proj-${pt.idx}`}>
+                <line x1={pt.baseX} y1={pt.baseY} x2={pt.profX} y2={pt.profY} stroke={COLORS.BRANCH_ARC} strokeWidth="0.9" strokeDasharray="2 2" />
+                <line x1={pt.baseX} y1={pt.baseY} x2={pt.ix} y2={pt.iy} stroke={COLORS.PROJECTION} strokeWidth="0.9" strokeDasharray="3 2" />
+                <circle cx={pt.ix} cy={pt.iy} r="2" fill={COLORS.BRANCH_ARC} />
+                <text x={pt.profX + dx * 8} y={pt.profY + dy * 8} fontSize="7.5" fill={COLORS.TEXT_ORANGE} fontWeight="bold" textAnchor="middle" alignmentBaseline="middle">
+                  {pt.idx}
+                </text>
+              </g>
+            ))}
+            <path d={saddleD} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2.8" />
+            <line x1={0} y1={0} x2={topCx + dx * 18} y2={topCy + dy * 18} stroke={COLORS.PROJECTION} strokeWidth="1" strokeDasharray="6 3" />
+            <DraftLabel id="unifiedTee-lbl-3" x={topCx * 0.45 + 26} y={topCy * 0.45 + 6} text={`${angleDeg}° LATERAL`} fontSize={9} color={COLORS.TEXT_ORANGE} />
+            <DraftLabel id="unifiedTee-lbl-4" x={0} y={rM + 26} text={`${angleDeg}° Lateral Elevation & Profile`} fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
           </g>
         );
       }
@@ -461,12 +496,15 @@ export const UnifiedTeeModule: LayoutModule = {
           />
           <line x1={circWidth/2 - lapPx} y1={boxTop} x2={circWidth/2 - lapPx} y2={boxBottom} stroke={COLORS.HEADER} strokeWidth="1" strokeDasharray="4 2" />
 
+          {lapPx > 1 && (
+            <DraftLabel id="unifiedTee-lbl-lap" x={circWidth/2 - lapPx/2} y={boxTop + 14} text="LAP" fontSize={7.5} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
+          )}
+
           {ordinates.map((o, i) => {
             const x = (i / (ordinates.length - 1)) * circPx - circWidth/2;
             const y = boxBottom - (o.value * plotScale);
             
             const cycle = i % ordCount;
-            // Align with Elevation View: 1 = shallow crown (phi=0°/180°), 4 = deepest saddle cut (phi=90°/270°)
             let displayLabel;
             if (cycle <= quarter) displayLabel = cycle + 1;
             else if (cycle <= quarter * 2) displayLabel = (quarter * 2 - cycle) + 1;
@@ -475,9 +513,10 @@ export const UnifiedTeeModule: LayoutModule = {
 
             return (
                <g key={i}>
-                 <line x1={x} y1={boxTop} x2={x} y2={boxBottom} stroke={COLORS.PROJECTION} strokeWidth="0.5" opacity={0.3} />
-                 <text x={x} y={boxTop - 10} textAnchor="middle" fontSize="8" fill={COLORS.TEXT_ORANGE} fontWeight="bold">{displayLabel}</text>
-                 <circle cx={x} cy={y} r="2" fill={COLORS.TEXT_ORANGE} />
+                 <line x1={x} y1={boxTop} x2={x} y2={boxBottom} stroke={COLORS.PROJECTION} strokeWidth="0.7" opacity={0.55} />
+                 <line x1={x - 3} y1={y} x2={x + 3} y2={y} stroke={COLORS.TEXT_ORANGE} strokeWidth="1.8" />
+                 <text x={x} y={boxTop - 8} textAnchor="middle" fontSize="8" fill={COLORS.TEXT_CYAN} fontWeight="bold">{displayLabel}</text>
+                 <text x={x} y={boxBottom + 10} textAnchor="middle" fontSize="7.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">{displayLabel}</text>
                </g>
             );
           })}
@@ -491,7 +530,8 @@ export const UnifiedTeeModule: LayoutModule = {
             fill="none" stroke={COLORS.TEXT_ORANGE} strokeWidth="3" filter="url(#glow)"
           />
 
-          <DraftLabel id="unifiedTee-lbl-7" x={-circWidth/2 + 20} y={boxBottom + 20} text={`STRETCHOUT: ${fullStretchout}"`} fontSize={8} color={COLORS.DIM} />
+          <DimensionLine id="unifiedTee-dim-stretch" x1={-circWidth/2} y1={boxBottom + 24} x2={circWidth/2 - lapPx} y2={boxBottom + 24} label={`π·D: ${effectiveCirc.toFixed(2)}"`} color={COLORS.TEXT_CYAN} />
+          <DraftLabel id="unifiedTee-lbl-7" x={0} y={boxBottom + 38} text={`LINE OF STRETCHOUT • TOTAL ${fullStretchout}" (W/ LAP)`} fontSize={7.5} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
     }

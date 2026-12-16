@@ -327,6 +327,23 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
             </div>
 
             {activeModule && <activeModule.Inputs params={params} setParams={setParams} pipeSpecs={pipeSpecs} onPipeSpecsChange={onPipeSpecsChange} />}
+
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => setActiveSubTab(SubTab.RESULTS)}
+                className="min-h-[48px] bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 rounded-2xl px-4 py-3 text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95 transition-all"
+              >
+                <Ruler className="w-4 h-4 text-cyan-400" /> Marking Guide
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSubTab(SubTab.DRAWING)}
+                className="min-h-[48px] bg-orange-600 hover:bg-orange-500 text-white rounded-2xl px-4 py-3 text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-orange-950/50 active:scale-95 transition-all"
+              >
+                <PenTool className="w-4 h-4" /> Drafting Board
+              </button>
+            </div>
           </div>
         )}
 
@@ -834,7 +851,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
               >
                 {[
                   { id: DraftView.ELEVATION, label: 'Elev' },
-                  { id: DraftView.PROFILE, label: 'Plan' },
+                  { id: DraftView.PROFILE, label: 'Profile' },
                   { id: DraftView.PATTERN, label: 'Pattern' },
                   { id: DraftView.GHOST, label: '3D' },
                 ].map(v => (
@@ -855,8 +872,8 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                   <span className="text-[9px] font-black text-white uppercase tracking-[0.3em]">Active Board</span>
                 </div>
                 <div className="flex gap-4">
-                  <span className="text-[10px] font-black text-slate-500 uppercase tabular-nums tracking-widest">{draftView}</span>
-                  <span className="text-[10px] font-black text-slate-700 uppercase tabular-nums">Zoom: {(zoom * 100).toFixed(0)}%</span>
+                  <span className="text-[10px] font-black text-slate-300 uppercase tabular-nums tracking-widest">{draftView}</span>
+                  <span className="text-[10px] font-black text-slate-400 uppercase tabular-nums">Zoom: {(zoom * 100).toFixed(0)}%</span>
                 </div>
               </div>
 

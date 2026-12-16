@@ -8,13 +8,13 @@ import { Vec3, circleXZ, circleYZ } from '../../../utils/wireframe3d';
 import { ChevronDown, Layers, Scissors, Target } from 'lucide-react';
 
 const COLORS = {
-  HEADER: "#475569",
+  HEADER: "#cbd5e1",
   BRANCH_ARC: "#f97316",
   INTERSECT: "#f43f5e",
-  PROJECTION: "#06b6d4",
+  PROJECTION: "#38bdf8",
   TEXT_ORANGE: "#f97316",
-  TEXT_CYAN: "#06b6d4",
-  DIM: "#94a3b8",
+  TEXT_CYAN: "#38bdf8",
+  DIM: "#cbd5e1",
   AXIS: "rgba(255, 255, 255, 0.25)",
 };
 
@@ -153,21 +153,39 @@ export const BullheadTeeModule: LayoutModule = {
     const rB = (bOD / 2) * scale;
 
     if (view === DraftView.ELEVATION) {
+      const topY = -rM - 54;
       return (
-        <g transform="translate(0, 32)">
+        <g transform="translate(0, 42)">
           {/* Left & Right Opposing Runs with 45° Mitered V-Crotch */}
-          <path d={`M -110 ${-rM} L ${-rB} ${-rM} L 0 ${rM} L -110 ${rM} Z`} fill="rgba(71,85,105,0.22)" stroke={COLORS.HEADER} strokeWidth="2" />
-          <path d={`M 110 ${-rM} L ${rB} ${-rM} L 0 ${rM} L 110 ${rM} Z`} fill="rgba(71,85,105,0.22)" stroke={COLORS.HEADER} strokeWidth="2" />
+          <path d={`M -110 ${-rM} L ${-rB} ${-rM} L 0 ${rM} L -110 ${rM} Z`} fill="rgba(148,163,184,0.14)" stroke={COLORS.HEADER} strokeWidth="2" />
+          <path d={`M 110 ${-rM} L ${rB} ${-rM} L 0 ${rM} L 110 ${rM} Z`} fill="rgba(148,163,184,0.14)" stroke={COLORS.HEADER} strokeWidth="2" />
           {/* Center Bull Branch with 45° V-Crotch */}
-          <path d={`M ${-rB} ${-rM - 68} L ${rB} ${-rM - 68} L ${rB} ${-rM} L 0 ${rM} L ${-rB} ${-rM} Z`} fill="rgba(249,115,22,0.14)" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
+          <path d={`M ${-rB} ${topY} L ${rB} ${topY} L ${rB} ${-rM} L 0 ${rM} L ${-rB} ${-rM} Z`} fill="rgba(249,115,22,0.14)" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
+          {/* Branch Profile Semicircle & Projection Lines to V-Crotch */}
+          <path d={`M ${-rB} ${topY} A ${rB} ${rB} 0 0 1 ${rB} ${topY}`} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="1.6" />
+          {Array.from({ length: 7 }).map((_, idx) => {
+            const ang = (idx / 6) * Math.PI;
+            const px = -rB * Math.cos(ang);
+            const py = topY - rB * Math.sin(ang);
+            const frac = 1 - Math.abs(px) / Math.max(rB, 1);
+            const vy = -rM + frac * (2 * rM);
+            const lbl = idx <= 3 ? idx + 1 : 7 - idx;
+            return (
+              <g key={`bh-proj-${idx}`}>
+                <line x1={px} y1={py} x2={px} y2={vy} stroke={COLORS.PROJECTION} strokeWidth="0.7" strokeDasharray="3 2" opacity={0.75} />
+                <circle cx={px} cy={vy} r="1.8" fill={COLORS.TEXT_ORANGE} />
+                <text x={px} y={py - 5} fontSize="6.5" fill={COLORS.TEXT_ORANGE} fontWeight="bold" textAnchor="middle">{lbl}</text>
+              </g>
+            );
+          })}
           <line x1={-rB} y1={-rM} x2={0} y2={rM} stroke={COLORS.INTERSECT} strokeWidth="2.5" strokeDasharray="5 2" />
           <line x1={rB} y1={-rM} x2={0} y2={rM} stroke={COLORS.INTERSECT} strokeWidth="2.5" strokeDasharray="5 2" />
           <line x1={-120} y1={0} x2={120} y2={0} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="6 3" />
-          <DimensionLine x1={-rB} y1={-rM - 78} x2={rB} y2={-rM - 78} label={`Branch: ${bOD.toFixed(2)}"`} color={COLORS.TEXT_ORANGE} />
+          <DimensionLine x1={-rB} y1={topY - rB - 18} x2={rB} y2={topY - rB - 18} label={`Branch: ${bOD.toFixed(2)}"`} color={COLORS.TEXT_ORANGE} />
           <DraftLabel id="bullheadTee-lbl-1" x={-106} y={-rM - 6} text={`Run OD: ${mOD.toFixed(2)}"`} fontSize={7} color={COLORS.DIM} />
           <DraftLabel id="bullheadTee-lbl-2" x={106} y={-rM - 6} text="45° Miter" fontSize={7} color={COLORS.DIM} textAnchor="end" />
           <DraftLabel id="bullheadTee-lbl-3" x={0} y={rM + 12} text="V-Crotch Apex" fontSize={7} color={COLORS.INTERSECT} textAnchor="middle" />
-          <DraftLabel id="bullheadTee-lbl-4" x={0} y={rM + 28} text="45° Mitered Bullhead Elevation" fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
+          <DraftLabel id="bullheadTee-lbl-4" x={0} y={rM + 28} text="45° Mitered Bullhead Elevation & Profile" fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
         </g>
       );
     }
@@ -285,18 +303,30 @@ export const BullheadTeeModule: LayoutModule = {
             }, "")}
             fill="none" stroke={COLORS.INTERSECT} strokeWidth="3.5" filter="url(#glow)"
           />
-          {qLabels.map((lbl, idx) => {
-            const x = startX + (idx / 4) * bodyPx;
+          {ordinates.map((o, i) => {
+            const ordLen = Math.max(ordinates.length - 1, 1);
+            const step = Math.max(1, Math.floor(ordLen / 12));
+            if (i % step !== 0 && i !== ordLen) return null;
+            const x = startX + (i / ordLen) * bodyPx;
+            const y = -(o.value / maxVal) * (sheetHeight * 0.8);
+            const quarter = Math.max(1, Math.round(ordLen / 4));
+            const cycle = i % ordLen;
+            let qNum = 1;
+            if (cycle <= quarter) qNum = cycle + 1;
+            else if (cycle <= quarter * 2) qNum = (quarter * 2 - cycle) + 1;
+            else if (cycle <= quarter * 3) qNum = (cycle - quarter * 2) + 1;
+            else qNum = (ordLen - cycle) + 1;
             return (
-              <g key={lbl}>
-                <line x1={x} y1={0} x2={x} y2={4} stroke={COLORS.DIM} strokeWidth="0.8" />
-                <text x={x} y={11} textAnchor="middle" fontSize="6.5" fill={COLORS.DIM} fontWeight="bold">{lbl}</text>
+              <g key={`bh-ord-${i}`}>
+                <line x1={x} y1={-sheetHeight} x2={x} y2={0} stroke={COLORS.PROJECTION} strokeWidth="0.6" opacity={0.45} />
+                <line x1={x - 2.5} y1={y} x2={x + 2.5} y2={y} stroke={COLORS.TEXT_ORANGE} strokeWidth="1.6" />
+                <text x={x} y={10} textAnchor="middle" fontSize="7" fill={COLORS.TEXT_CYAN} fontWeight="bold">{qNum}</text>
               </g>
             );
           })}
+          <DimensionLine id="bullheadTee-dim-stretch" x1={startX} y1={22} x2={seamX} y2={22} label={`π·D: ${(Math.PI * bOD).toFixed(2)}"`} color={COLORS.TEXT_CYAN} />
           <DraftLabel id="bullheadTee-lbl-7" x={startX} y={-sheetHeight - 5} text={`Max V-Cut: ${maxVal.toFixed(2)}"`} fontSize={7} color={COLORS.TEXT_CYAN} />
-          <DraftLabel id="bullheadTee-lbl-8" x={0} y={24} text="45° Bullhead V-Crotch Pattern" fontSize={9} color={COLORS.TEXT_ORANGE} textAnchor="middle" className="uppercase tracking-[0.2em]" />
-          <DraftLabel id="bullheadTee-lbl-9" x={0} y={35} text={`Stretchout: ${totalStretch.toFixed(2)}" (π·D = ${(Math.PI * bOD).toFixed(2)}")`} fontSize={7} color={COLORS.DIM} textAnchor="middle" />
+          <DraftLabel id="bullheadTee-lbl-8" x={0} y={36} text={`LINE OF STRETCHOUT • TOTAL ${totalStretch.toFixed(2)}" (W/ LAP)`} fontSize={7.5} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
     }

@@ -80,7 +80,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
               </h2>
               <div className="flex items-center gap-2">
                 <HardHat className="w-3 h-3 text-slate-500" />
-                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Heat &amp; Frost v3.8</p>
+                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Heat &amp; Frost v3.9</p>
               </div>
             </div>
             <button onClick={() => setIsMenuOpen(false)} className="p-2 bg-white/5 rounded-xl text-slate-400">
@@ -246,11 +246,41 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto bg-slate-950 no-scrollbar relative pb-[env(safe-area-inset-bottom)]">
+      <main className={`flex-1 overflow-y-auto bg-slate-950 no-scrollbar relative ${isHome ? 'pb-[env(safe-area-inset-bottom)]' : 'pb-20'}`}>
         <div className="w-full max-w-3xl mx-auto min-h-full h-full">
           {children}
         </div>
       </main>
+
+      {!isHome && (
+        <nav
+          aria-label="Primary Navigation"
+          className="shrink-0 z-[140] bg-slate-900/95 backdrop-blur-xl border-t border-white/10 pb-[env(safe-area-inset-bottom)]"
+        >
+          <div className="w-full max-w-3xl mx-auto grid grid-cols-5 px-2 py-1.5 gap-1">
+            {navItems
+              .filter(item => item.id !== Tab.SETTINGS)
+              .map((item) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNav(item.id)}
+                    className={`min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-1 transition-all active:scale-95 ${
+                      isActive
+                        ? 'bg-orange-500/15 text-orange-400 border border-orange-500/30'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-white/5 border border-transparent'
+                    }`}
+                  >
+                    <span className={isActive ? 'text-orange-400' : 'text-slate-400'}>{item.icon}</span>
+                    <span className="text-[9px] font-black uppercase tracking-wider leading-none">{item.label}</span>
+                  </button>
+                );
+              })}
+          </div>
+        </nav>
+      )}
     </div>
   );
 };
