@@ -2,7 +2,7 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { MetalSheet, FabLine, ProjectionLine, DimensionLine, CenterPunch, Wireframe3D } from '../DraftingPrimitives';
+import { MetalSheet, FabLine, ProjectionLine, DimensionLine, DraftLabel, CenterPunch, Wireframe3D } from '../DraftingPrimitives';
 import { circleYZ, Vec3 } from '../../../utils/wireframe3d';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
@@ -241,8 +241,8 @@ export const UnifiedTeeModule: LayoutModule = {
             );
           })}
           
-          <text x="0" y={28} textAnchor="middle" fontSize="10" fill={COLORS.HEADER} fontWeight="black" className="uppercase tracking-[0.2em]">Profile View</text>
-          <text x="0" y={40} textAnchor="middle" fontSize="7.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">Header OD {fHeaderOD.toFixed(2)}" • Branch OD {fBranchOD.toFixed(2)}"</text>
+          <DraftLabel id="unifiedTee-lbl-1" x={0} y={28} text="Profile View" fontSize={10} color={COLORS.HEADER} textAnchor="middle" className="uppercase tracking-[0.2em]" />
+          <DraftLabel id="unifiedTee-lbl-2" x={0} y={40} text={`Header OD ${fHeaderOD.toFixed(2)}" • Branch OD ${fBranchOD.toFixed(2)}"`} fontSize={7.5} color={COLORS.TEXT_CYAN} textAnchor="middle" />
         </g>
       );
     }
@@ -275,8 +275,8 @@ export const UnifiedTeeModule: LayoutModule = {
             <line x1={-headerRightX - 10} y1={0} x2={headerRightX * 1.3 + 10} y2={0} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="8 4" />
             <path d={`M ${xBotL} ${yBotL} L ${xTopL} ${yTopL} L ${xTopR} ${yTopR} L ${xBotR} ${yBotR} Z`} fill="rgba(249,115,22,0.14)" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
             <line x1={0} y1={0} x2={dx * (len + 15)} y2={dy * (len + 15)} stroke={COLORS.PROJECTION} strokeWidth="1" strokeDasharray="6 3" />
-            <text x={dx * 42 + 18} y={dy * 22} fontSize="10" fill={COLORS.TEXT_ORANGE} fontWeight="black">{angleDeg}° LAT</text>
-            <text x={0} y={rM + 26} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">{angleDeg}° Lateral Elevation</text>
+            <DraftLabel id="unifiedTee-lbl-3" x={dx * 42 + 18} y={dy * 22} text={`${angleDeg}° LAT`} fontSize={10} color={COLORS.TEXT_ORANGE} />
+            <DraftLabel id="unifiedTee-lbl-4" x={0} y={rM + 26} text={`${angleDeg}° Lateral Elevation`} fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
           </g>
         );
       }
@@ -365,16 +365,7 @@ export const UnifiedTeeModule: LayoutModule = {
 
                     {/* Labels 1-4 on the header arc */}
                     <circle cx={segX} cy={segY} r="2.2" fill={COLORS.HEADER} stroke={COLORS.TEXT_ORANGE} strokeWidth="1.2" />
-                    <text
-                      x={segX + (i === 0 ? 0 : 8)}
-                      y={segY + (i === 0 ? -10 : 3)}
-                      textAnchor={i === 0 ? "middle" : "start"}
-                      fontSize="10"
-                      fill={COLORS.TEXT_ORANGE}
-                      fontWeight="black"
-                    >
-                      {i + 1}
-                    </text>
+                    <DraftLabel id={`unifiedTee-lbl-5-${i}`} x={segX + (i === 0 ? 0 : 8)} y={segY + (i === 0 ? -10 : 3)} text={`${i + 1}`} fontSize={10} color={COLORS.TEXT_ORANGE} textAnchor={i === 0 ? "middle" : "start"} />
                   </g>
                 );
               })}
@@ -436,7 +427,7 @@ export const UnifiedTeeModule: LayoutModule = {
                 }
                 fill="none" stroke={COLORS.TEXT_ORANGE} strokeWidth="3"
               />
-              <text x={0} y={rM + 25} textAnchor="middle" fontSize="10" fill={COLORS.HEADER} fontWeight="black" className="uppercase tracking-[0.2em]">Elevation View</text>
+              <DraftLabel id="unifiedTee-lbl-6" x={0} y={rM + 25} text="Elevation View" fontSize={10} color={COLORS.HEADER} textAnchor="middle" className="uppercase tracking-[0.2em]" />
            </g>
         </g>
       );
@@ -500,7 +491,7 @@ export const UnifiedTeeModule: LayoutModule = {
             fill="none" stroke={COLORS.TEXT_ORANGE} strokeWidth="3" filter="url(#glow)"
           />
 
-          <text x={-circWidth/2 + 20} y={boxBottom + 20} fontSize="8" fill={COLORS.DIM} fontWeight="bold">STRETCHOUT: {fullStretchout}"</text>
+          <DraftLabel id="unifiedTee-lbl-7" x={-circWidth/2 + 20} y={boxBottom + 20} text={`STRETCHOUT: ${fullStretchout}"`} fontSize={8} color={COLORS.DIM} />
         </g>
       );
     }

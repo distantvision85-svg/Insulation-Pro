@@ -1,3 +1,4 @@
+import { SavedSpecPreset } from './types';
 import React from 'react';
 import { 
   Briefcase, 
@@ -129,3 +130,50 @@ export const FITTING_CHARTS: Record<string, Record<string, Record<string, string
     "6": { "1": "9", "1.5": "10", "2": "11", "3": "13" }
   }
 };
+
+export const DEFAULT_SPEC_PRESETS: SavedSpecPreset[] = [
+  {
+    id: 'preset-chilled-pvc',
+    name: 'Chilled Water — Elastomeric + PVC',
+    pipeSystem: 'Chilled Water',
+    insulationType: 'Elastomeric (Armaflex)',
+    jacketType: 'PVC (Zeston)',
+    thickness: 1.0,
+    layerCount: 1,
+    rollWidth: 36,
+    overlap: 1.5,
+  },
+  {
+    id: 'preset-steam-fg',
+    name: 'Low-Press Steam — Fiberglass + Alum',
+    pipeSystem: 'Steam (Low Press)',
+    insulationType: 'Fiberglass (ASJ)',
+    jacketType: 'Aluminum (Smooth)',
+    thickness: 1.5,
+    layerCount: 1,
+    rollWidth: 36,
+    overlap: 1.5,
+  },
+  {
+    id: 'preset-ht-calsil',
+    name: '600°F Steam — 2-Layer CalSil + Alum',
+    pipeSystem: 'Steam (High Press)',
+    insulationType: 'Calcium Silicate',
+    jacketType: 'Aluminum (Stucco)',
+    thickness: 2.0,
+    layerCount: 2,
+    rollWidth: 36,
+    overlap: 2.0,
+  },
+  {
+    id: 'preset-cryo-ss',
+    name: 'Cryogenic — 2-Layer Foamglas + SS',
+    pipeSystem: 'Cryogenic',
+    insulationType: 'Cellular Glass (Foamglas)',
+    jacketType: 'Stainless Steel',
+    thickness: 2.0,
+    layerCount: 2,
+    rollWidth: 36,
+    overlap: 2.0,
+  },
+];

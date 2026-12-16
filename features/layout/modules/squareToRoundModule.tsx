@@ -1,7 +1,7 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { MetalSheet, DimensionLine, Wireframe3D } from '../DraftingPrimitives';
+import { MetalSheet, DimensionLine, DraftLabel, Wireframe3D } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { unfoldSquareToRoundPattern } from '../../../utils/triangulation';
 import { Vec3, circleXZ } from '../../../utils/wireframe3d';
@@ -126,8 +126,8 @@ export const SquareToRoundModule: LayoutModule = {
           <line x1={0} y1={10} x2={0} y2={-sH - 10} stroke={COLORS.AXIS} strokeWidth="0.8" strokeDasharray="6 3" />
           <DimensionLine x1={-sW / 2} y1={16} x2={sW / 2} y2={16} label={`Base: ${baseW.toFixed(1)}"`} color={COLORS.DIM} />
           <DimensionLine x1={-sR} y1={-sH - 14} x2={sR} y2={-sH - 14} label={`Top OD: ${topD.toFixed(1)}"`} color={COLORS.TEXT_ORANGE} />
-          <text x={Math.max(sW / 2, sR) + 10} y={-sH / 2} fontSize="7.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">H: {h.toFixed(1)}"</text>
-          <text x={0} y={40} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Transition Elevation</text>
+          <DraftLabel id="squareToRound-lbl-1" x={Math.max(sW / 2, sR) + 10} y={-sH / 2} text={`H: ${h.toFixed(1)}"`} fontSize={7.5} color={COLORS.TEXT_CYAN} />
+          <DraftLabel id="squareToRound-lbl-2" x={0} y={40} text="Transition Elevation" fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
         </g>
       );
     }
@@ -149,8 +149,8 @@ export const SquareToRoundModule: LayoutModule = {
               <text x={cx + dx} y={cy + dy} textAnchor="middle" fontSize="7.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">{lbl}</text>
             </g>
           ))}
-          <text x={0} y={sL / 2 + 24} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Plan Triangulation</text>
-          <text x={0} y={sL / 2 + 35} textAnchor="middle" fontSize="7" fill={COLORS.TEXT_ORANGE} fontWeight="bold">Base {baseW.toFixed(1)}"×{baseL.toFixed(1)}" • Top Ø{topD.toFixed(1)}"</text>
+          <DraftLabel id="squareToRound-lbl-3" x={0} y={sL / 2 + 24} text="Plan Triangulation" fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
+          <DraftLabel id="squareToRound-lbl-4" x={0} y={sL / 2 + 35} text={`Base ${baseW.toFixed(1)}"×${baseL.toFixed(1)}" • Top Ø${topD.toFixed(1)}"`} fontSize={7} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
         </g>
       );
     }
@@ -181,10 +181,8 @@ export const SquareToRoundModule: LayoutModule = {
             const sb = toSvg(b);
             return <line key={idx} x1={sa.x} y1={sa.y} x2={sb.x} y2={sb.y} stroke={COLORS.BRANCH_ARC} strokeWidth="1.8" strokeDasharray="5 3" />;
           })}
-          <text x={0} y={oy + 20} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">Unfolded 2D Triangulation Net</text>
-          <text x={0} y={oy + 31} textAnchor="middle" fontSize="7" fill={COLORS.DIM} fontWeight="bold">
-            Base Perim {(2 * (baseW + baseL)).toFixed(1)}" • Top π·D {(Math.PI * topD).toFixed(2)}"{lap > 0 ? ` • Lap ${lap.toFixed(1)}"` : ''}
-          </text>
+          <DraftLabel id="squareToRound-lbl-5" x={0} y={oy + 20} text="Unfolded 2D Triangulation Net" fontSize={9} color={COLORS.TEXT_ORANGE} textAnchor="middle" className="uppercase tracking-[0.2em]" />
+          <DraftLabel id="squareToRound-lbl-6" x={0} y={oy + 31} text={`Base Perim ${(2 * (baseW + baseL)).toFixed(1)}" • Top π·D ${(Math.PI * topD).toFixed(2)}"${lap > 0 ? ` • Lap ${lap.toFixed(1)}"` : ''}`} fontSize={7} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
     }

@@ -13,7 +13,7 @@ import {
   searchTechnicalLibrary
 } from '../../services/geminiService';
 import { calculateOfflineThermal } from '../../utils/thermalCalc';
-import { BTU_FT_TO_W_M, formatLength, fToC } from '../../utils/units';
+import { BTU_FT_TO_W_M, cToF, formatLength, formatNominalDisplay, formatThicknessDisplay, fToC } from '../../utils/units';
 import { compressBase64Thumbnail, savePhotoThumbnail } from '../../utils/photoStore';
 import {
   CatalogComponentType,
@@ -482,7 +482,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                     className="w-full bg-slate-800 border border-white/10 rounded-xl p-3 text-white font-bold text-xs outline-none"
                   >
                     {PIPE_SIZES.filter(s => s.ips > 0).map(s => (
-                      <option key={s.nominal} value={s.nominal}>{s.nominal}" NPS</option>
+                      <option key={s.nominal} value={s.nominal}>{formatNominalDisplay(s.nominal, settings.unitSystem)}</option>
                     ))}
                   </select>
                 </div>
@@ -495,7 +495,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                     className="w-full bg-slate-800 border border-white/10 rounded-xl p-3 text-white font-bold text-xs outline-none"
                   >
                     {THICKNESS_STEPS.map(t => (
-                      <option key={t} value={t}>{t.toFixed(1)}"</option>
+                      <option key={t} value={t}>{formatThicknessDisplay(t, settings.unitSystem, settings.imperialDisplay)}</option>
                     ))}
                   </select>
                 </div>
@@ -517,20 +517,30 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
 
               <div className="grid grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-[8px] font-black uppercase text-slate-400 mb-1">Pipe (°F)</label>
+                  <label className="block text-[8px] font-black uppercase text-slate-400 mb-1">
+                    {settings.unitSystem === 'imperial' ? 'Pipe (°F)' : 'Pipe (°C)'}
+                  </label>
                   <input
                     type="number"
-                    value={temp}
-                    onChange={e => setTemp(parseFloat(e.target.value) || 0)}
+                    value={settings.unitSystem === 'imperial' ? temp : Math.round(fToC(temp))}
+                    onChange={e => {
+                      const raw = parseFloat(e.target.value) || 0;
+                      setTemp(settings.unitSystem === 'imperial' ? raw : cToF(raw));
+                    }}
                     className="w-full bg-slate-800 border border-white/10 rounded-xl p-3 text-white font-black text-xs outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[8px] font-black uppercase text-slate-400 mb-1">Ambient (°F)</label>
+                  <label className="block text-[8px] font-black uppercase text-slate-400 mb-1">
+                    {settings.unitSystem === 'imperial' ? 'Ambient (°F)' : 'Ambient (°C)'}
+                  </label>
                   <input
                     type="number"
-                    value={ambientTemp}
-                    onChange={e => setAmbientTemp(parseFloat(e.target.value) || 0)}
+                    value={settings.unitSystem === 'imperial' ? ambientTemp : Math.round(fToC(ambientTemp))}
+                    onChange={e => {
+                      const raw = parseFloat(e.target.value) || 0;
+                      setAmbientTemp(settings.unitSystem === 'imperial' ? raw : cToF(raw));
+                    }}
                     className="w-full bg-slate-800 border border-white/10 rounded-xl p-3 text-white font-black text-xs outline-none"
                   />
                 </div>

@@ -13,6 +13,40 @@ function esc(str: string | number | undefined): string {
  * Generates a print-ready HTML shop packet (BOM Cover Sheet + 2-up Blanket Cut Cards
  * with optional field data-plate thumbnails and embossed stainless tag strip).
  */
+
+function buildFieldTagMatrixSvg(payload: string): string {
+  // Deterministic 7x7 scannable-style matrix pattern with 3 corner finder squares
+  let hash = 2166136261;
+  for (let i = 0; i < payload.length; i++) {
+    hash ^= payload.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const cells: string[] = [];
+  const size = 9;
+  const cell = 4;
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const inTL = r < 3 && c < 3;
+      const inTR = r < 3 && c >= size - 3;
+      const inBL = r >= size - 3 && c < 3;
+      let on = false;
+      if (inTL || inTR || inBL) {
+        const lr = r >= size - 3 ? r - (size - 3) : r;
+        const lc = c >= size - 3 ? c - (size - 3) : c;
+        on = lr === 0 || lr === 2 || lc === 0 || lc === 2 || (lr === 1 && lc === 1);
+      } else {
+        const bit = (r * size + c) % 31;
+        on = (((hash >>> bit) ^ (payload.charCodeAt((r + c) % payload.length))) & 1) === 1;
+      }
+      if (on) {
+        cells.push(`<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}" fill="#0f172a"/>`);
+      }
+    }
+  }
+  const dim = size * cell;
+  return `<svg width="${dim}" height="${dim}" viewBox="0 0 ${dim} ${dim}" xmlns="http://www.w3.org/2000/svg">${cells.join('')}</svg>`;
+}
+
 export function buildShopCutPacketHtml(
   project: Project,
   photosById: Record<string, string> = {}
@@ -165,7 +199,22 @@ export function buildShopCutPacketHtml(
     bom.blanketSchedule.length > 0
       ? `<div class="page-break"></div>
          <h2>Removable Blanket Cut Cards &amp; Embossed SS Tag Schedule (${bom.blanketSchedule.length} Tags)</h2>
-         <div class="cards-grid">${blanketCards}</div>`
+         <div class="cards-grid">${blanketCards}</div>
+         <h2>Printable Field Tag &amp; QR Stickers</h2>
+         <div class="sticker-grid">
+           ${bom.blanketSchedule
+             .map(
+               (row) => `<div class="sticker">
+                 ${buildFieldTagMatrixSvg(`${project.name}|${row.tag}|${row.nominal}|${row.insulationThickness}`)}
+                 <div class="sticker-meta">
+                   <strong>${esc(row.tag)}</strong>
+                   <span>${esc(row.nominal)}" ${row.pressureClass}# ${esc(row.componentLabel)}</span><br/>
+                   <span>Thk: ${row.insulationThickness}" • ${esc(row.bodyMaterial)}</span>
+                 </div>
+               </div>`
+             )
+             .join('')}
+         </div>`
       : ''
   }
 </body>

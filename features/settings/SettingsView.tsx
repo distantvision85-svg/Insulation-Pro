@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
-import { AppSettings, DraftingVisualSettings, FeatureFlags, Project, UnitReadoutMode } from '../../types';
+import { AppSettings, DraftingVisualSettings, FeatureFlags, Project, SavedSpecPreset, UnitReadoutMode } from '../../types';
+import { DEFAULT_SPEC_PRESETS, INSULATION_TYPES, JACKET_TYPES, PIPE_SYSTEMS } from '../../constants';
 import { getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode } from '../../utils/units';
 import {
   hasProxyAuth,
@@ -107,12 +108,19 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
   };
 
   const unitMode: UnitReadoutMode = getUnitReadoutMode(settings);
-  const [openSections, setOpenSections] = useState<{ auth: boolean; features: boolean; backup: boolean }>({
+  const [openSections, setOpenSections] = useState<{ auth: boolean; features: boolean; backup: boolean; presets: boolean }>({
     auth: false,
     features: false,
     backup: false,
+    presets: false,
   });
-  const toggleSection = (key: 'auth' | 'features' | 'backup') =>
+  const [newPresetName, setNewPresetName] = useState('');
+  const [newPresetSystem, setNewPresetSystem] = useState(PIPE_SYSTEMS[0]);
+  const [newPresetInsul, setNewPresetInsul] = useState(INSULATION_TYPES[0]);
+  const [newPresetJacket, setNewPresetJacket] = useState(JACKET_TYPES[0]);
+  const [newPresetThk, setNewPresetThk] = useState(1.5);
+  const [newPresetLayers, setNewPresetLayers] = useState<1 | 2>(1);
+  const toggleSection = (key: 'auth' | 'features' | 'backup' | 'presets') =>
     setOpenSections(prev => ({ ...prev, [key]: !prev[key] }));
   const draftingVisuals: DraftingVisualSettings = {
     ...DEFAULT_DRAFTING_VISUALS,
@@ -438,6 +446,102 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       <section className="space-y-3">
         <button
           type="button"
+          onClick={() => toggleSection('presets')}
+          className="w-full flex items-center justify-between px-1 text-left"
+        >
+          <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest">Saved Job Spec Presets</h2>
+          <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${openSections.presets ? 'rotate-180' : ''}`} />
+        </button>
+        {openSections.presets && (
+          <div className="bg-slate-900 rounded-3xl border border-white/10 p-4 space-y-3 shadow-xl">
+            <div className="space-y-2">
+              {[...DEFAULT_SPEC_PRESETS, ...(settings.specPresets || [])].map(p => {
+                const isCustom = (settings.specPresets || []).some(c => c.id === p.id);
+                return (
+                  <div key={p.id} className="flex items-center justify-between gap-2 bg-slate-800/70 px-3 py-2.5 rounded-2xl border border-white/5">
+                    <div className="min-w-0">
+                      <span className="block text-xs font-black text-white truncate">{p.name}</span>
+                      <span className="block text-[10px] font-semibold text-slate-400 truncate">
+                        {p.pipeSystem} • {p.thickness}" × {p.layerCount}L • {p.jacketType}
+                      </span>
+                    </div>
+                    {isCustom ? (
+                      <button
+                        type="button"
+                        onClick={() => setSettings({
+                          ...settings,
+                          specPresets: (settings.specPresets || []).filter(c => c.id !== p.id),
+                        })}
+                        className="p-2 rounded-xl bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 shrink-0"
+                        aria-label="Delete preset"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    ) : (
+                      <span className="text-[9px] font-black uppercase text-slate-500 px-2">Built-in</span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="pt-2 border-t border-white/10 space-y-2">
+              <input
+                type="text"
+                value={newPresetName}
+                onChange={e => setNewPresetName(e.target.value)}
+                placeholder="New preset name (e.g. Glycol 2in PVC)"
+                className="w-full bg-slate-800 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <select value={newPresetSystem} onChange={e => setNewPresetSystem(e.target.value)} className="bg-slate-800 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-bold text-white outline-none">
+                  {PIPE_SYSTEMS.map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+                <select value={newPresetJacket} onChange={e => setNewPresetJacket(e.target.value)} className="bg-slate-800 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-bold text-white outline-none">
+                  {JACKET_TYPES.map(j => <option key={j} value={j}>{j}</option>)}
+                </select>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <select value={newPresetInsul} onChange={e => setNewPresetInsul(e.target.value)} className="bg-slate-800 border border-white/10 rounded-xl px-2 py-2 text-xs font-bold text-white outline-none">
+                  {INSULATION_TYPES.map(i => <option key={i} value={i}>{i}</option>)}
+                </select>
+                <select value={newPresetThk} onChange={e => setNewPresetThk(parseFloat(e.target.value))} className="bg-slate-800 border border-white/10 rounded-xl px-2 py-2 text-xs font-bold text-white outline-none">
+                  {[0.5, 1, 1.5, 2, 2.5, 3, 4].map(t => <option key={t} value={t}>{t}"</option>)}
+                </select>
+                <select value={newPresetLayers} onChange={e => setNewPresetLayers(parseInt(e.target.value, 10) as 1 | 2)} className="bg-slate-800 border border-white/10 rounded-xl px-2 py-2 text-xs font-bold text-white outline-none">
+                  <option value={1}>1 Layer</option>
+                  <option value={2}>2 Layers</option>
+                </select>
+              </div>
+              <button
+                type="button"
+                disabled={!newPresetName.trim()}
+                onClick={() => {
+                  const created: SavedSpecPreset = {
+                    id: `preset-${Date.now()}`,
+                    name: newPresetName.trim(),
+                    pipeSystem: newPresetSystem,
+                    insulationType: newPresetInsul,
+                    jacketType: newPresetJacket,
+                    thickness: newPresetThk,
+                    layerCount: newPresetLayers,
+                    rollWidth: 36,
+                    overlap: settings.defaultLap ?? 1.5,
+                  };
+                  setSettings({ ...settings, specPresets: [...(settings.specPresets || []), created] });
+                  setNewPresetName('');
+                }}
+                className="w-full py-2.5 bg-orange-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-40 active:scale-95 transition-all"
+              >
+                Save Spec Preset
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <button
+          type="button"
           onClick={() => toggleSection('features')}
           className="w-full flex items-center justify-between px-1 text-left"
         >
@@ -525,7 +629,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       <div className="pt-4 text-center space-y-1.5">
         <div className="inline-flex items-center gap-1.5 text-emerald-400">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.7.0</span>
+          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.8.0</span>
         </div>
         <p className="text-[10px] text-slate-500 uppercase tracking-widest">SMACNA / MICA / ASTM C585 Field Utility</p>
       </div>

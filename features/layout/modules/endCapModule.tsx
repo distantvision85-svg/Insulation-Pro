@@ -1,7 +1,7 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { DimensionLine, MetalSheet, Wireframe3D } from '../DraftingPrimitives';
+import { DimensionLine, DraftLabel, MetalSheet, Wireframe3D } from '../DraftingPrimitives';
 import { PIPE_SIZES } from '../../../constants';
 import { Vec3, circleYZ } from '../../../utils/wireframe3d';
 import { ChevronDown, CircleDot, Scissors, SplitSquareHorizontal } from 'lucide-react';
@@ -236,9 +236,7 @@ export const EndCap1PcModule: LayoutModule = {
           <line x1={-runLen - 10} y1={0} x2={22} y2={0} stroke={COLORS.AXIS} strokeWidth="0.9" strokeDasharray="6 3" />
           <DimensionLine x1={-sFlange} y1={-sJacR - 18} x2={2} y2={-sJacR - 18} label={`Flange: ${flange.toFixed(2)}"`} color={COLORS.TEXT_ORANGE} />
           <DimensionLine x1={18} y1={-sJacR} x2={18} y2={sJacR} label={`OD: ${jacketOD.toFixed(2)}"`} color={COLORS.TEXT_CYAN} />
-          <text x={-35} y={sJacR + 26} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">
-            1-PC Blind Cap Elevation
-          </text>
+          <DraftLabel id="endCap-lbl-1" x={-35} y={sJacR + 26} text="1-PC Blind Cap Elevation" fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
         </g>
       );
     }
@@ -251,12 +249,8 @@ export const EndCap1PcModule: LayoutModule = {
           <line x1={-sJacR - 14} y1={0} x2={sJacR + 14} y2={0} stroke={COLORS.AXIS} strokeWidth="0.8" />
           <line x1={0} y1={-sJacR - 14} x2={0} y2={sJacR + 14} stroke={COLORS.AXIS} strokeWidth="0.8" />
           <DimensionLine x1={-sJacR} y1={-sJacR - 14} x2={sJacR} y2={-sJacR - 14} label={`Cap Ø: ${jacketOD.toFixed(2)}"`} color={COLORS.TEXT_ORANGE} />
-          <text x={0} y={sJacR + 24} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">
-            1-PC Cap End Profile
-          </text>
-          <text x={0} y={sJacR + 35} textAnchor="middle" fontSize="7" fill={COLORS.TEXT_CYAN} fontWeight="bold">
-            Pipe Ø {pipeOD.toFixed(2)}" (Blind End)
-          </text>
+          <DraftLabel id="endCap-lbl-2" x={0} y={sJacR + 24} text="1-PC Cap End Profile" fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
+          <DraftLabel id="endCap-lbl-3" x={0} y={sJacR + 35} text={`Pipe Ø ${pipeOD.toFixed(2)}" (Blind End)`} fontSize={7} color={COLORS.TEXT_CYAN} textAnchor="middle" />
         </g>
       );
     }
@@ -287,12 +281,8 @@ export const EndCap1PcModule: LayoutModule = {
           })}
           <circle cx={0} cy={0} r={2} fill={COLORS.TEXT_ORANGE} />
           <DimensionLine x1={0} y1={0} x2={sCutR} y2={0} label={`R: ${cutR.toFixed(2)}"`} color={COLORS.INTERSECT} />
-          <text x={0} y={sCutR + 20} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.18em]">
-            1-PC Flat Circular Blank
-          </text>
-          <text x={0} y={sCutR + 32} textAnchor="middle" fontSize="7.2" fill={COLORS.DIM} fontWeight="bold">
-            Cut Ø {(cutR * 2).toFixed(2)}" • Bend Ø {jacketOD.toFixed(2)}" • Flange {flange.toFixed(2)}"
-          </text>
+          <DraftLabel id="endCap-lbl-4" x={0} y={sCutR + 20} text="1-PC Flat Circular Blank" fontSize={9} color={COLORS.TEXT_ORANGE} textAnchor="middle" className="uppercase tracking-[0.18em]" />
+          <DraftLabel id="endCap-lbl-5" x={0} y={sCutR + 32} text={`Cut Ø ${(cutR * 2).toFixed(2)}" • Bend Ø ${jacketOD.toFixed(2)}" • Flange ${flange.toFixed(2)}"`} fontSize={7.2} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
     }
@@ -401,9 +391,7 @@ export const EndCap2PcModule: LayoutModule = {
           <line x1={-leftLen - 8} y1={0} x2={rightLen + 10} y2={0} stroke={COLORS.AXIS} strokeWidth="0.9" strokeDasharray="6 3" />
           <DimensionLine x1={-leftLen + 14} y1={-sJacR} x2={-leftLen + 14} y2={sJacR} label={`OD: ${jacketOD.toFixed(2)}"`} color={COLORS.DIM} />
           <DimensionLine x1={rightLen - 16} y1={-sPipeR} x2={rightLen - 16} y2={sPipeR} label={`Pipe: ${pipeOD.toFixed(2)}"`} color={COLORS.TEXT_CYAN} />
-          <text x={0} y={sJacR + 26} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">
-            2-PC Penetration Cap Elevation
-          </text>
+          <DraftLabel id="endCap-lbl-6" x={0} y={sJacR + 26} text="2-PC Penetration Cap Elevation" fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
         </g>
       );
     }
@@ -430,15 +418,11 @@ export const EndCap2PcModule: LayoutModule = {
           <rect x={-sLap / 2} y={sPipeR} width={sLap} height={sJacR - sPipeR} fill="rgba(244,63,94,0.22)" stroke={COLORS.INTERSECT} strokeWidth="1" strokeDasharray="3 2" />
           {/* Continuing bare pipe center */}
           <circle cx={0} cy={0} r={sPipeR} fill="#0f172a" stroke={COLORS.DIM} strokeWidth="1.5" />
-          <text x={0} y={3} textAnchor="middle" fontSize="6.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">PIPE</text>
-          <text x={-sJacR * 0.65} y={3} textAnchor="middle" fontSize="7" fill={COLORS.TEXT_CYAN} fontWeight="black">PC 1</text>
-          <text x={sJacR * 0.65} y={3} textAnchor="middle" fontSize="7" fill={COLORS.TEXT_ORANGE} fontWeight="black">PC 2</text>
-          <text x={0} y={sJacR + 22} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">
-            Assembled 2-PC Split Profile
-          </text>
-          <text x={0} y={sJacR + 33} textAnchor="middle" fontSize="7" fill={COLORS.TEXT_ORANGE} fontWeight="bold">
-            Jacket Ø {jacketOD.toFixed(2)}" • Pipe Hole Ø {pipeOD.toFixed(2)}" • Lap {lap.toFixed(2)}"
-          </text>
+          <DraftLabel id="endCap-lbl-7" x={0} y={3} text="PIPE" fontSize={6.5} color={COLORS.TEXT_CYAN} textAnchor="middle" />
+          <DraftLabel id="endCap-lbl-8" x={-sJacR * 0.65} y={3} text="PC 1" fontSize={7} color={COLORS.TEXT_CYAN} textAnchor="middle" />
+          <DraftLabel id="endCap-lbl-9" x={sJacR * 0.65} y={3} text="PC 2" fontSize={7} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
+          <DraftLabel id="endCap-lbl-10" x={0} y={sJacR + 22} text="Assembled 2-PC Split Profile" fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
+          <DraftLabel id="endCap-lbl-11" x={0} y={sJacR + 33} text={`Jacket Ø ${jacketOD.toFixed(2)}" • Pipe Hole Ø ${pipeOD.toFixed(2)}" • Lap ${lap.toFixed(2)}"`} fontSize={7} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
         </g>
       );
     }
@@ -491,15 +475,9 @@ export const EndCap2PcModule: LayoutModule = {
           })}
           <DimensionLine x1={cx - sLap} y1={-sCutR - 12} x2={cx} y2={-sCutR - 12} label={`Lap ${lap.toFixed(2)}"`} color={COLORS.TEXT_ORANGE} />
           <DimensionLine x1={cx} y1={0} x2={cx + sCutR} y2={0} label={`R: ${cutR.toFixed(2)}"`} color={COLORS.INTERSECT} />
-          <text x={cx - sLap - 4} y={3} textAnchor="end" fontSize="6.8" fill={COLORS.TEXT_CYAN} fontWeight="bold">
-            Pipe r={pipeR.toFixed(2)}"
-          </text>
-          <text x={0} y={sCutR + 22} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.18em]">
-            2-PC Half Pattern (Cut 2 Identical)
-          </text>
-          <text x={0} y={sCutR + 34} textAnchor="middle" fontSize="7.2" fill={COLORS.DIM} fontWeight="bold">
-            R={cutR.toFixed(2)}" • Bend r={jacketR.toFixed(2)}" • Hole Ø={pipeOD.toFixed(2)}" • Lap={lap.toFixed(2)}"
-          </text>
+          <DraftLabel id="endCap-lbl-12" x={cx - sLap - 4} y={3} text={`Pipe r=${pipeR.toFixed(2)}"`} fontSize={6.8} color={COLORS.TEXT_CYAN} textAnchor="end" />
+          <DraftLabel id="endCap-lbl-13" x={0} y={sCutR + 22} text="2-PC Half Pattern (Cut 2 Identical)" fontSize={9} color={COLORS.TEXT_ORANGE} textAnchor="middle" className="uppercase tracking-[0.18em]" />
+          <DraftLabel id="endCap-lbl-14" x={0} y={sCutR + 34} text={`R=${cutR.toFixed(2)}" • Bend r=${jacketR.toFixed(2)}" • Hole Ø=${pipeOD.toFixed(2)}" • Lap=${lap.toFixed(2)}"`} fontSize={7.2} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
     }

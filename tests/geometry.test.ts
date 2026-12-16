@@ -3,12 +3,12 @@ import { TRADE_NOTEBOOKS } from '../utils/tradeNotebooks';
 import { parseMaterialLabelText, reconcileManifestAgainstBom, mergeIntoMaterialsGuide, buildManifestCsv, DEFAULT_MATERIALS_GUIDE } from '../utils/materialManifest';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatInchesFraction, formatLength, formatResultValue, formatSvgInchesLabel, getUnitReadoutMode, parseNominalInches, unitSettingsForMode } from '../utils/units';
+import { cToF, formatInchesFraction, formatLength, formatNominalDisplay, formatResultValue, formatSvgInchesLabel, formatThicknessDisplay, getUnitReadoutMode, parseNominalInches, unitSettingsForMode } from '../utils/units';
 import { PIPE_SIZES } from '../constants';
 import { buildDxfContent, buildTiledPrintHtml } from '../utils/patternExport';
 import { parseVoiceTakeOff } from '../utils/voiceParser';
 import { computeProjectCutNesting, buildCutListCsv } from '../utils/sheetNesting';
-import { DEFAULT_SETTINGS } from '../constants';
+import { DEFAULT_SETTINGS, DEFAULT_SPEC_PRESETS } from '../constants';
 import { unfoldReducerPattern, unfoldSquareToRoundPattern } from '../utils/triangulation';
 import { buildWireframeScene, circleXZ } from '../utils/wireframe3d';
 import { getTakeOffSizing } from '../utils/fittingSizing';
@@ -846,4 +846,72 @@ test('4-way unit engine formats Fractional, Decimal, Metric, SI, and SVG dimensi
   assert.equal(formatSvgInchesLabel('D1: 6.50"', 'imperial', 2, 'fraction16'), 'D1: 6-1/2"');
   assert.equal(formatSvgInchesLabel('D1: 1.00"', 'metric', 2, 'decimal'), 'D1: 25.4mm');
   assert.equal(formatSvgInchesLabel('D1: 10.00"', 'si', 3, 'decimal'), 'D1: 0.254m');
+});
+
+test('v3.8.0: 2-layer stepped BOM split, DN/mm input helpers, spec presets, and QR field stickers', () => {
+  assert.equal(formatNominalDisplay('6', 'si'), '6" (DN150)');
+  assert.equal(formatThicknessDisplay(1.5, 'metric'), '38 mm (1.5")');
+  assert.ok(Math.abs(cToF(100) - 212) < 0.01);
+  assert.ok(DEFAULT_SPEC_PRESETS.length >= 4);
+
+  // 2-layer project BOM split
+  const twoLayerProj: Project = {
+    id: 'p_2layer',
+    name: '2-Layer Steam',
+    client: 'Plant',
+    location: 'Unit 1',
+    status: 'active',
+    createdAt: Date.now(),
+    notes: '',
+    progress: 0,
+    logs: [],
+    items: [
+      {
+        id: 'i2l',
+        name: '6" 2-Layer Steam',
+        type: 'insulation',
+        timestamp: Date.now(),
+        parameters: {
+          nominalSize: '6',
+          thickness: 2.0,
+          layerCount: 2,
+          jacketType: 'Aluminum (Smooth)',
+          rollWidth: 36,
+          length: 100,
+        },
+        results: [
+          { label: 'Net Surface Area', value: '380', unit: 'sq ft' },
+          { label: 'Roll Lin. Ft', value: '130', unit: 'lin ft' },
+        ],
+      },
+    ],
+  };
+  const bom = computeProjectBom(twoLayerProj);
+  assert.ok(bom.jacketLines.some(j => j.jacketStandard.includes('Inner')));
+  assert.ok(bom.jacketLines.some(j => j.jacketStandard.includes('Outer Stepped')));
+
+  // Printable Field Tag & QR Stickers in Shop Cut Packet
+  const valveProj: Project = {
+    ...twoLayerProj,
+    items: [
+      {
+        id: 'vb_qr',
+        name: 'V-301 • 6" 150# Gate',
+        type: 'layout',
+        timestamp: Date.now(),
+        parameters: {
+          type: 'valve-box',
+          nominal: '6',
+          pressureClass: 150,
+          componentType: 'gate',
+          insulationThickness: 1.5,
+          plateRecord: { tag: 'V-301', nominal: '6', pressureClass: 150, componentType: 'gate', bodyMaterial: 'WCB' },
+        },
+        results: [{ label: 'Wrapper Stretchout', value: '44.0', unit: 'in' }],
+      },
+    ],
+  };
+  const html = buildShopCutPacketHtml(valveProj);
+  assert.ok(html.includes('Printable Field Tag &amp; QR Stickers'));
+  assert.ok(html.includes('V-301'));
 });

@@ -18,6 +18,7 @@ export interface BomJacketLine {
   rollLinFt: number;
   sheets: number;
   sqFt: number;
+  layerNote?: string;
 }
 
 export interface BomFittingLine {
@@ -126,9 +127,31 @@ export function computeProjectBom(project: Project): ProjectBomSummary {
       totalPipeFt += pipeFt;
 
       const sizing = getTakeOffSizing(nominal, thickness, layerCount, jacketType);
+      const innerSizing = layerCount > 1 ? getTakeOffSizing(nominal, thickness, 1, jacketType) : null;
 
       if (pipeFt > 0 || itemRollFt > 0 || itemSqFt > 0) {
-        const jKey = `${sizing.jacketSize}|${sizing.jacketStandard}|${jacketType}|${rollWidth}`;
+        if (innerSizing && layerCount > 1) {
+          // Record Inner Layer insulation sizing line (0 jacket sheets, pipeFt for inner shell order)
+          const innerKey = `${innerSizing.jacketSize}|${innerSizing.jacketStandard}|Inner Layer|${rollWidth}`;
+          const exInner = jacketMap.get(innerKey);
+          if (exInner) {
+            exInner.pipeFt += pipeFt;
+          } else {
+            jacketMap.set(innerKey, {
+              key: innerKey,
+              jacketSize: innerSizing.jacketSize,
+              jacketStandard: `${innerSizing.jacketStandard} (Inner)`,
+              jacketType: `${jacketType} — Layer 1`,
+              rollWidth,
+              pipeFt,
+              rollLinFt: 0,
+              sheets: 0,
+              sqFt: 0,
+              layerNote: `Inner Layer (${thickness}" on ${nominal}")`,
+            });
+          }
+        }
+        const jKey = `${sizing.jacketSize}|${sizing.jacketStandard}|${jacketType}|${rollWidth}|${layerCount > 1 ? 'outer' : 'single'}`;
         const existing = jacketMap.get(jKey);
         if (existing) {
           existing.pipeFt += pipeFt;
@@ -139,13 +162,14 @@ export function computeProjectBom(project: Project): ProjectBomSummary {
           jacketMap.set(jKey, {
             key: jKey,
             jacketSize: sizing.jacketSize,
-            jacketStandard: sizing.jacketStandard,
+            jacketStandard: layerCount > 1 ? `${sizing.jacketStandard} (Outer Stepped)` : sizing.jacketStandard,
             jacketType,
             rollWidth,
             pipeFt,
             rollLinFt: itemRollFt,
             sheets: itemSheets,
             sqFt: itemSqFt,
+            layerNote: layerCount > 1 ? `Outer Stepped (${thickness * layerCount}" total)` : undefined,
           });
         }
       }

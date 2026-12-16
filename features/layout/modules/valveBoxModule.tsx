@@ -1,7 +1,7 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { DimensionLine, MetalSheet, Wireframe3D } from '../DraftingPrimitives';
+import { DimensionLine, DraftLabel, MetalSheet, Wireframe3D } from '../DraftingPrimitives';
 import { PIPE_SIZES } from '../../../constants';
 import {
   calculateValveBoxSpec,
@@ -292,9 +292,7 @@ export const ValveBoxModule: LayoutModule = {
                 {sStemW > 0 && (
                   <line x1={-sStemW / 2} y1={sBonnetTopY} x2={sStemW / 2} y2={sBonnetTopY} stroke={COLORS.INTERSECT} strokeWidth="3" />
                 )}
-                <text x={0} y={sBonnetTopY - 6} textAnchor="middle" fontSize="7" fill={COLORS.BEND} fontWeight="black">
-                  BONNET H: {spec.bonnetHeight.toFixed(1)}"
-                </text>
+                <DraftLabel id="valveBox-lbl-1" x={0} y={sBonnetTopY - 6} text={`BONNET H: ${spec.bonnetHeight.toFixed(1)}"`} fontSize={7} color={COLORS.BEND} textAnchor="middle" />
               </g>
             );
           })()}
@@ -313,9 +311,7 @@ export const ValveBoxModule: LayoutModule = {
           <line x1={-sBoxL / 2 - 48} y1={0} x2={sBoxL / 2 + 48} y2={0} stroke={COLORS.AXIS} strokeWidth="0.9" strokeDasharray="6 3" />
           <DimensionLine x1={-sBoxL / 2} y1={-sBoxR - 18} x2={sBoxL / 2} y2={-sBoxR - 18} label={`Box L: ${spec.boxLength.toFixed(2)}"`} color={COLORS.TEXT_ORANGE} />
           <DimensionLine x1={sBoxL / 2 + 16} y1={-sBoxR} x2={sBoxL / 2 + 16} y2={sBoxR} label={`Box Ø: ${spec.boxOD.toFixed(2)}"`} color={COLORS.TEXT_CYAN} />
-          <text x={0} y={sBoxR + 26} textAnchor="middle" fontSize="8.5" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.18em]">
-            {spec.nominal}" {spec.pressureClass}# {spec.componentLabel}
-          </text>
+          <DraftLabel id="valveBox-lbl-2" x={0} y={sBoxR + 26} text={`${spec.nominal}" ${spec.pressureClass}# ${spec.componentLabel}`} fontSize={8.5} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.18em]" />
         </g>
       );
     }
@@ -332,12 +328,8 @@ export const ValveBoxModule: LayoutModule = {
           <circle cx={0} cy={0} r={rPipe} fill="#0f172a" stroke={COLORS.INTERSECT} strokeWidth="2" />
           <line x1={0} y1={-rBox - 12} x2={0} y2={rBox + 12} stroke={COLORS.BEND} strokeWidth="1.2" strokeDasharray="5 3" />
           <DimensionLine x1={-rBox} y1={-rBox - 14} x2={rBox} y2={-rBox - 14} label={`Box Ø: ${spec.boxOD.toFixed(2)}"`} color={COLORS.TEXT_ORANGE} />
-          <text x={0} y={rBox + 24} textAnchor="middle" fontSize="8.5" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.18em]">
-            2-PC Split End-Disc Profile
-          </text>
-          <text x={0} y={rBox + 35} textAnchor="middle" fontSize="7" fill={COLORS.TEXT_CYAN} fontWeight="bold">
-            Flange Ø {spec.flangeOD.toFixed(2)}" • Pipe Cutout Ø {spec.pipeJacketOD.toFixed(2)}"
-          </text>
+          <DraftLabel id="valveBox-lbl-3" x={0} y={rBox + 24} text="2-PC Split End-Disc Profile" fontSize={8.5} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.18em]" />
+          <DraftLabel id="valveBox-lbl-4" x={0} y={rBox + 35} text={`Flange Ø ${spec.flangeOD.toFixed(2)}" • Pipe Cutout Ø ${spec.pipeJacketOD.toFixed(2)}"`} fontSize={7} color={COLORS.TEXT_CYAN} textAnchor="middle" />
         </g>
       );
     }
@@ -380,12 +372,8 @@ export const ValveBoxModule: LayoutModule = {
           )}
           <DimensionLine x1={x0} y1={y0 - 14} x2={x0 + rw} y2={y0 - 14} label={`Stretchout: ${spec.wrapperStretchout.toFixed(2)}"`} color={COLORS.TEXT_ORANGE} />
           <DimensionLine x1={x0 + rw + 14} y1={y0} x2={x0 + rw + 14} y2={y0 + rh} label={`L: ${spec.boxLength.toFixed(2)}"`} color={COLORS.TEXT_CYAN} />
-          <text x={0} y={y0 + rh + 24} textAnchor="middle" fontSize="8.5" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.16em]">
-            Box Wrapper Blank (+ 4× Split End Halves)
-          </text>
-          <text x={0} y={y0 + rh + 36} textAnchor="middle" fontSize="7.2" fill={COLORS.DIM} fontWeight="bold">
-            End-Disc Cut Ø {spec.endDiscCutOD.toFixed(2)}" • Hole Ø {spec.pipeJacketOD.toFixed(2)}"
-          </text>
+          <DraftLabel id="valveBox-lbl-5" x={0} y={y0 + rh + 24} text="Box Wrapper Blank (+ 4× Split End Halves)" fontSize={8.5} color={COLORS.TEXT_ORANGE} textAnchor="middle" className="uppercase tracking-[0.16em]" />
+          <DraftLabel id="valveBox-lbl-6" x={0} y={y0 + rh + 36} text={`End-Disc Cut Ø ${spec.endDiscCutOD.toFixed(2)}" • Hole Ø ${spec.pipeJacketOD.toFixed(2)}"`} fontSize={7.2} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
     }

@@ -1,7 +1,7 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { MetalSheet, DimensionLine, Wireframe3D } from '../DraftingPrimitives';
+import { MetalSheet, DimensionLine, DraftLabel, Wireframe3D } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
 import { Vec3, circleXZ } from '../../../utils/wireframe3d';
@@ -136,10 +136,10 @@ export const OffsetModule: LayoutModule = {
           <line x1={-sOff / 2} y1={0} x2={sOff / 2} y2={-sH} stroke={COLORS.BRANCH_ARC} strokeWidth="1" strokeDasharray="6 3" />
           <line x1={sOff / 2} y1={-sH} x2={sOff / 2} y2={-sH - stub - 6} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="5 3" />
           <DimensionLine x1={-sOff / 2} y1={stub + 14} x2={sOff / 2} y2={stub + 14} label={`Offset: ${off}"`} color={COLORS.DIM} />
-          <text x={sOff / 2 + r + 8} y={-sH / 2} fontSize="7" fill={COLORS.TEXT_CYAN} fontWeight="bold">Run: {h.toFixed(1)}"</text>
-          <text x={sOff / 2 + r + 8} y={-sH / 2 + 10} fontSize="7" fill={COLORS.TEXT_ORANGE} fontWeight="bold">Travel: {travel.toFixed(2)}"</text>
-          <text x={-sOff / 2 - r - 6} y={-sH - stub + 8} textAnchor="end" fontSize="7" fill={COLORS.DIM} fontWeight="bold">OD: {fOD.toFixed(2)}"</text>
-          <text x={0} y={stub + 34} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Mitered Offset Elevation</text>
+          <DraftLabel id="offset-lbl-1" x={sOff / 2 + r + 8} y={-sH / 2} text={`Run: ${h.toFixed(1)}"`} fontSize={7} color={COLORS.TEXT_CYAN} />
+          <DraftLabel id="offset-lbl-2" x={sOff / 2 + r + 8} y={-sH / 2 + 10} text={`Travel: ${travel.toFixed(2)}"`} fontSize={7} color={COLORS.TEXT_ORANGE} />
+          <DraftLabel id="offset-lbl-3" x={-sOff / 2 - r - 6} y={-sH - stub + 8} text={`OD: ${fOD.toFixed(2)}"`} fontSize={7} color={COLORS.DIM} textAnchor="end" />
+          <DraftLabel id="offset-lbl-4" x={0} y={stub + 34} text="Mitered Offset Elevation" fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
         </g>
       );
     }
@@ -151,8 +151,8 @@ export const OffsetModule: LayoutModule = {
           <circle cx={sOff / 2} cy={0} r={r} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" strokeDasharray="4 2" />
           <line x1={-sOff / 2} y1={0} x2={sOff / 2} y2={0} stroke={COLORS.PROJECTION} strokeWidth="1.2" />
           <DimensionLine x1={-sOff / 2} y1={-r - 12} x2={sOff / 2} y2={-r - 12} label={`Offset: ${off}"`} color={COLORS.TEXT_CYAN} />
-          <text x={0} y={r + 22} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">End Profile</text>
-          <text x={0} y={r + 33} textAnchor="middle" fontSize="7" fill={COLORS.TEXT_ORANGE} fontWeight="bold">Jacket OD: {fOD.toFixed(2)}"</text>
+          <DraftLabel id="offset-lbl-5" x={0} y={r + 22} text="End Profile" fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
+          <DraftLabel id="offset-lbl-6" x={0} y={r + 33} text={`Jacket OD: ${fOD.toFixed(2)}"`} fontSize={7} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
         </g>
       );
     }
@@ -229,10 +229,10 @@ export const OffsetModule: LayoutModule = {
               </g>
             );
           })}
-          <text x={-circWidth / 2} y={-sheetHeight - 5} fontSize="7" fill={COLORS.TEXT_CYAN} fontWeight="bold">Max Cutback: {maxVal.toFixed(2)}"</text>
-          <text x={circWidth / 2} y={-sheetHeight - 5} textAnchor="end" fontSize="7" fill={COLORS.TEXT_ORANGE} fontWeight="bold">π·D = {(Math.PI * fOD).toFixed(2)}"</text>
-          <text x={0} y={24} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">Miter Cutback Pattern</text>
-          <text x={0} y={35} textAnchor="middle" fontSize="7" fill={COLORS.DIM} fontWeight="bold">Stretchout (w/ {lapAmt.toFixed(1)}" Lap): {totalStretch.toFixed(2)}"</text>
+          <DraftLabel id="offset-lbl-7" x={-circWidth / 2} y={-sheetHeight - 5} text={`Max Cutback: ${maxVal.toFixed(2)}"`} fontSize={7} color={COLORS.TEXT_CYAN} />
+          <DraftLabel id="offset-lbl-8" x={circWidth / 2} y={-sheetHeight - 5} text={`π·D = ${(Math.PI * fOD).toFixed(2)}"`} fontSize={7} color={COLORS.TEXT_ORANGE} textAnchor="end" />
+          <DraftLabel id="offset-lbl-9" x={0} y={24} text="Miter Cutback Pattern" fontSize={9} color={COLORS.TEXT_ORANGE} textAnchor="middle" className="uppercase tracking-[0.2em]" />
+          <DraftLabel id="offset-lbl-10" x={0} y={35} text={`Stretchout (w/ ${lapAmt.toFixed(1)}" Lap): ${totalStretch.toFixed(2)}"`} fontSize={7} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
     }

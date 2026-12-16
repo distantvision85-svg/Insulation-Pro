@@ -1,7 +1,7 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { MetalSheet, CenterPunch, Wireframe3D } from '../DraftingPrimitives';
+import { DraftLabel, MetalSheet, CenterPunch, Wireframe3D } from '../DraftingPrimitives';
 import { Vec3 } from '../../../utils/wireframe3d';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
@@ -284,8 +284,8 @@ export const ElbowModule: LayoutModule = {
               </g>
             );
           })}
-          <text x={0} y={sR + 26} textAnchor="middle" fontSize="10" fill={COLORS.HEADER} fontWeight="black" className="uppercase tracking-[0.2em]">Profile View</text>
-          <text x={0} y={sR + 38} textAnchor="middle" fontSize="7.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">Jacket OD {finishedOD.toFixed(2)}" • CLR {clr.toFixed(2)}"</text>
+          <DraftLabel id="elbow-lbl-1" x={0} y={sR + 26} text="Profile View" fontSize={10} color={COLORS.HEADER} textAnchor="middle" className="uppercase tracking-[0.2em]" />
+          <DraftLabel id="elbow-lbl-2" x={0} y={sR + 38} text={`Jacket OD ${finishedOD.toFixed(2)}" • CLR ${clr.toFixed(2)}"`} fontSize={7.5} color={COLORS.TEXT_CYAN} textAnchor="middle" />
         </g>
       );
     }
@@ -321,10 +321,10 @@ export const ElbowModule: LayoutModule = {
             fill="none" stroke={COLORS.INTERSECT} strokeWidth="3" filter="url(#glow)"
           />
 
-          <text x={0} y={sheetHeight / 2 + 20} textAnchor="middle" fontSize="10" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">Full Gore Pattern (Heel-Throat-Heel)</text>
-          <text x={-circWidth / 2} y={-sheetHeight / 2 - 10} fontSize="8" fill={COLORS.DIM} textAnchor="middle">HEEL (0°)</text>
-          <text x={0} y={-sheetHeight / 2 - 10} fontSize="8" fill={COLORS.DIM} textAnchor="middle">THROAT (180°)</text>
-          <text x={circWidth / 2} y={-sheetHeight / 2 - 10} fontSize="8" fill={COLORS.DIM} textAnchor="middle">HEEL (360°)</text>
+          <DraftLabel id="elbow-lbl-3" x={0} y={sheetHeight / 2 + 20} text="Full Gore Pattern (Heel-Throat-Heel)" fontSize={10} color={COLORS.TEXT_ORANGE} textAnchor="middle" className="uppercase tracking-[0.2em]" />
+          <DraftLabel id="elbow-lbl-4" x={-circWidth / 2} y={-sheetHeight / 2 - 10} text="HEEL (0°)" fontSize={8} color={COLORS.DIM} textAnchor="middle" />
+          <DraftLabel id="elbow-lbl-5" x={0} y={-sheetHeight / 2 - 10} text="THROAT (180°)" fontSize={8} color={COLORS.DIM} textAnchor="middle" />
+          <DraftLabel id="elbow-lbl-6" x={circWidth / 2} y={-sheetHeight / 2 - 10} text="HEEL (360°)" fontSize={8} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
     }

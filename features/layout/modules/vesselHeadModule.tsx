@@ -1,7 +1,7 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { DimensionLine, MetalSheet, Wireframe3D } from '../DraftingPrimitives';
+import { DimensionLine, DraftLabel, MetalSheet, Wireframe3D } from '../DraftingPrimitives';
 import {
   calculateRectDuctSpec,
   calculateTankHeadSpec,
@@ -324,9 +324,7 @@ export const VesselHeadModule: LayoutModule = {
             <rect x={-bw / 2} y={-bh / 2} width={bw} height={bh} fill="rgba(71,85,105,0.28)" stroke={COLORS.HEADER} strokeWidth="1.6" strokeDasharray="4 3" />
             <DimensionLine x1={-ow / 2} y1={-oh / 2 - 14} x2={ow / 2} y2={-oh / 2 - 14} label={`W: ${duct.insulatedWidth.toFixed(1)}"`} color={COLORS.TEXT_ORANGE} />
             <DimensionLine x1={ow / 2 + 14} y1={-oh / 2} x2={ow / 2 + 14} y2={oh / 2} label={`H: ${duct.insulatedHeight.toFixed(1)}"`} color={COLORS.TEXT_CYAN} />
-            <text x={0} y={oh / 2 + 24} textAnchor="middle" fontSize="8" fill={COLORS.DIM} fontWeight="black" className="uppercase">
-              Insulated Duct Section • {duct.surfaceAreaSqFt.toFixed(1)} sq ft
-            </text>
+            <DraftLabel id="vesselHead-lbl-1" x={0} y={oh / 2 + 24} text={`Insulated Duct Section • ${duct.surfaceAreaSqFt.toFixed(1)} sq ft`} fontSize={8} color={COLORS.DIM} textAnchor="middle" className="uppercase" />
           </g>
         );
       }
@@ -349,9 +347,7 @@ export const VesselHeadModule: LayoutModule = {
               <line key={i} x1={x0 + bx} y1={y0} x2={x0 + bx} y2={y0 + rh} stroke={COLORS.BEND} strokeWidth="1.4" strokeDasharray="4 3" />
             ))}
             <DimensionLine x1={x0} y1={y0 - 14} x2={x0 + rw} y2={y0 - 14} label={`Stretchout: ${duct.stretchoutWidth.toFixed(1)}"`} color={COLORS.TEXT_ORANGE} />
-            <text x={0} y={y0 + rh + 22} textAnchor="middle" fontSize="8" fill={COLORS.TEXT_CYAN} fontWeight="black" className="uppercase">
-              4-Panel Duct Wrapper (+4× {duct.cornerAllowance.toFixed(2)}" Lock)
-            </text>
+            <DraftLabel id="vesselHead-lbl-2" x={0} y={y0 + rh + 22} text={`4-Panel Duct Wrapper (+4× ${duct.cornerAllowance.toFixed(2)}" Lock)`} fontSize={8} color={COLORS.TEXT_CYAN} textAnchor="middle" className="uppercase" />
           </g>
         );
       }
@@ -421,9 +417,7 @@ export const VesselHeadModule: LayoutModule = {
             );
           })}
           <circle cx={0} cy={0} r={8} fill="#0f172a" stroke={COLORS.BEND} strokeWidth="1.5" />
-          <text x={0} y={r + 22} textAnchor="middle" fontSize="8.5" fill={COLORS.DIM} fontWeight="black" className="uppercase">
-            {head.numGores}-Gore Head Plan • {head.singleHeadAreaSqFt.toFixed(1)} sq ft/Head
-          </text>
+          <DraftLabel id="vesselHead-lbl-3" x={0} y={r + 22} text={`${head.numGores}-Gore Head Plan • ${head.singleHeadAreaSqFt.toFixed(1)} sq ft/Head`} fontSize={8.5} color={COLORS.DIM} textAnchor="middle" className="uppercase" />
         </g>
       );
     }

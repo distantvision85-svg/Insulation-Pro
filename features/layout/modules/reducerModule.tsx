@@ -1,7 +1,7 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { MetalSheet, DimensionLine, Wireframe3D } from '../DraftingPrimitives';
+import { MetalSheet, DimensionLine, DraftLabel, Wireframe3D } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
 import { unfoldReducerPattern } from '../../../utils/triangulation';
@@ -155,11 +155,11 @@ export const ReducerModule: LayoutModule = {
           <MetalSheet d={`M ${-r1} 0 L ${r1} 0 L ${sOff + r2} ${-sh} L ${sOff - r2} ${-sh} Z`} />
           <DimensionLine x1={-r1} y1={16} x2={r1} y2={16} label={`D1: ${d1.toFixed(2)}"`} color={COLORS.DIM} />
           <DimensionLine x1={sOff - r2} y1={-sh - 14} x2={sOff + r2} y2={-sh - 14} label={`D2: ${d2.toFixed(2)}"`} color={COLORS.TEXT_ORANGE} />
-          <text x={Math.max(r1, sOff + r2) + 12} y={-sh / 2} fontSize="7.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">H: {h.toFixed(1)}"</text>
+          <DraftLabel id="reducer-lbl-1" x={Math.max(r1, sOff + r2) + 12} y={-sh / 2} text={`H: ${h.toFixed(1)}"`} fontSize={7.5} color={COLORS.TEXT_CYAN} />
           {off !== 0 && (
-            <text x={Math.max(r1, sOff + r2) + 12} y={-sh / 2 + 11} fontSize="7" fill={COLORS.DIM} fontWeight="bold">Off: {off.toFixed(1)}"</text>
+            <DraftLabel id="reducer-lbl-2" x={Math.max(r1, sOff + r2) + 12} y={-sh / 2 + 11} text={`Off: ${off.toFixed(1)}"`} fontSize={7} color={COLORS.DIM} />
           )}
-          <text x={0} y={40} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Reducer Elevation</text>
+          <DraftLabel id="reducer-lbl-3" x={0} y={40} text="Reducer Elevation" fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
         </g>
       );
     }
@@ -175,8 +175,8 @@ export const ReducerModule: LayoutModule = {
           <text x={0} y={-r1 - 6} textAnchor="middle" fontSize="7" fill={COLORS.DIM} fontWeight="bold">6</text>
           <text x={-r1 - 6} y={3} textAnchor="end" fontSize="7" fill={COLORS.DIM} fontWeight="bold">12</text>
           <text x={0} y={r1 + 11} textAnchor="middle" fontSize="7" fill={COLORS.DIM} fontWeight="bold">18</text>
-          <text x={0} y={r1 + 25} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Top Plan View</text>
-          <text x={0} y={r1 + 36} textAnchor="middle" fontSize="7" fill={COLORS.TEXT_CYAN} fontWeight="bold">D1 {d1.toFixed(2)}" • D2 {d2.toFixed(2)}"{off !== 0 ? ` • Off ${off.toFixed(1)}"` : ''}</text>
+          <DraftLabel id="reducer-lbl-4" x={0} y={r1 + 25} text="Top Plan View" fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
+          <DraftLabel id="reducer-lbl-5" x={0} y={r1 + 36} text={`D1 ${d1.toFixed(2)}" • D2 ${d2.toFixed(2)}"${off !== 0 ? ` • Off ${off.toFixed(1)}"` : ''}`} fontSize={7} color={COLORS.TEXT_CYAN} textAnchor="middle" />
         </g>
       );
     }
@@ -247,10 +247,8 @@ export const ReducerModule: LayoutModule = {
             const sb = toSvg(b);
             return <line key={idx} x1={sa.x} y1={sa.y} x2={sb.x} y2={sb.y} stroke={COLORS.BRANCH_ARC} strokeWidth="1.8" strokeDasharray="5 3" />;
           })}
-          <text x={0} y={oy + 20} textAnchor="middle" fontSize="9" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.2em]">True Triangulated Flat Pattern</text>
-          <text x={0} y={oy + 31} textAnchor="middle" fontSize="7" fill={COLORS.DIM} fontWeight="bold">
-            π·D1 {(Math.PI * d1).toFixed(2)}" • π·D2 {(Math.PI * d2).toFixed(2)}"{lap > 0 ? ` • Lap ${lap.toFixed(1)}"` : ''}
-          </text>
+          <DraftLabel id="reducer-lbl-6" x={0} y={oy + 20} text="True Triangulated Flat Pattern" fontSize={9} color={COLORS.TEXT_ORANGE} textAnchor="middle" className="uppercase tracking-[0.2em]" />
+          <DraftLabel id="reducer-lbl-7" x={0} y={oy + 31} text={`π·D1 ${(Math.PI * d1).toFixed(2)}" • π·D2 ${(Math.PI * d2).toFixed(2)}"${lap > 0 ? ` • Lap ${lap.toFixed(1)}"` : ''}`} fontSize={7} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
     }

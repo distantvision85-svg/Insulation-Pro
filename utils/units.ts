@@ -183,3 +183,43 @@ export function formatSvgInchesLabel(
     return `${frac}"`;
   });
 }
+
+export function cToF(tempC: number): number {
+  return (tempC * 9) / 5 + 32;
+}
+
+export function msToMph(ms: number): number {
+  return ms / 0.44704;
+}
+
+export function kmhToMph(kmh: number): number {
+  return kmh / 1.60934;
+}
+
+const NPS_TO_DN: Record<string, number> = {
+  '1/2': 15, '3/4': 20, '1': 25, '1-1/4': 32, '1-1/2': 40,
+  '2': 50, '2-1/2': 65, '3': 80, '3-1/2': 90, '4': 100,
+  '5': 125, '6': 150, '8': 200, '10': 250, '12': 300,
+  '14': 350, '16': 400, '18': 450, '20': 500, '24': 600,
+  '30': 750, '36': 900,
+};
+
+export function formatNominalDisplay(nominal: string, unitSystem: UnitSystem): string {
+  if (unitSystem === 'imperial') return `${nominal}"`;
+  const dn = NPS_TO_DN[nominal] ?? Math.round(parseNominalInches(nominal) * 25);
+  return `${nominal}" (DN${dn})`;
+}
+
+export function formatThicknessDisplay(
+  inches: number,
+  unitSystem: UnitSystem,
+  imperialDisplay: ImperialDisplay = 'decimal'
+): string {
+  if (unitSystem !== 'imperial') {
+    return `${Math.round(inches * IN_TO_MM)} mm (${inches}")`;
+  }
+  if (imperialDisplay === 'fraction16' || imperialDisplay === 'fraction32') {
+    return `${formatInchesFraction(inches, imperialDisplay === 'fraction32' ? 32 : 16)}"`;
+  }
+  return `${inches}"`;
+}

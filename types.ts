@@ -238,6 +238,18 @@ export interface DraftingVisualSettings {
   allowDragLabels: boolean;
 }
 
+export interface SavedSpecPreset {
+  id: string;
+  name: string;
+  pipeSystem: string;
+  insulationType: string;
+  jacketType: string;
+  thickness: number;
+  layerCount: 1 | 2;
+  rollWidth: 36 | 48;
+  overlap: number;
+}
+
 export interface AppSettings {
   unitSystem: UnitSystemType;
   imperialDisplay?: ImperialDisplay;
@@ -250,6 +262,7 @@ export interface AppSettings {
   jacketGauge?: number;
   features?: Partial<FeatureFlags>;
   draftingVisuals?: Partial<DraftingVisualSettings>;
+  specPresets?: SavedSpecPreset[];
 }
 
 export interface CalculationResult {

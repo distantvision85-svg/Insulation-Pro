@@ -10,12 +10,12 @@ import {
   AppSettings
 } from '../../types';
 import SubTabNav from '../../components/SubTabNav';
-import { PIPE_SYSTEMS, INSULATION_TYPES, JACKET_TYPES, PIPE_SIZES } from '../../constants';
+import { DEFAULT_SPEC_PRESETS, PIPE_SYSTEMS, INSULATION_TYPES, JACKET_TYPES, PIPE_SIZES } from '../../constants';
 import { getTakeOffSizing } from '../../utils/fittingSizing';
 import { resolveInsulationOuterOD, FITTING_EQUIV_FT, computeHardwareTally } from '../../utils/pipingCatalog';
 import { buildAutoTakeOffName } from '../../utils/projectBom';
 import { parseVoiceTakeOff } from '../../utils/voiceParser';
-import { formatLength, formatResultValue, getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode } from '../../utils/units';
+import { formatLength, formatNominalDisplay, formatResultValue, formatThicknessDisplay, FT_TO_M, getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode } from '../../utils/units';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import {
   Scroll,
@@ -558,12 +558,60 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                 </div>
               )}
               <div className="bg-white p-5 rounded-3xl border border-slate-200 space-y-4 shadow-sm">
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 px-1">Quick Spec Preset</label>
+                  <select
+                    value=""
+                    onChange={(e) => {
+                      const allPresets = [...DEFAULT_SPEC_PRESETS, ...(settings.specPresets || [])];
+                      const chosen = allPresets.find(p => p.id === e.target.value);
+                      if (!chosen) return;
+                      setData({
+                        ...data,
+                        pipeSystem: chosen.pipeSystem,
+                        insulationType: chosen.insulationType,
+                        jacketType: chosen.jacketType,
+                        thickness: chosen.thickness,
+                        layerCount: chosen.layerCount,
+                        rollWidth: chosen.rollWidth,
+                        overlap: chosen.overlap,
+                        lapLength: chosen.overlap,
+                      });
+                    }}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-700 outline-none"
+                  >
+                    <option value="">Apply saved spec preset...</option>
+                    {[...DEFAULT_SPEC_PRESETS, ...(settings.specPresets || [])].map(p => (
+                      <option key={p.id} value={p.id}>{p.name}</option>
+                    ))}
+                  </select>
+                </div>
                 <SelectField label="Pipe System" value={data.pipeSystem} options={PIPE_SYSTEMS} onChange={(v: string) => setData({ ...data, pipeSystem: v })} />
                 <div className="grid grid-cols-2 gap-4">
-                  <SelectField label="Nominal NPS" value={pipeSpecs.nominal} options={PIPE_SIZES.filter(s => s.ips > 0).map(s => s.nominal)} onChange={(v: string) => onPipeSpecsChange({ nominal: v })} />
+                  <SelectField
+                    label={settings.unitSystem === 'imperial' ? 'Nominal NPS' : 'Nominal (DN)'}
+                    value={pipeSpecs.nominal}
+                    options={PIPE_SIZES.filter(s => s.ips > 0).map(s => s.nominal)}
+                    displayMap={Object.fromEntries(PIPE_SIZES.filter(s => s.ips > 0).map(s => [s.nominal, formatNominalDisplay(s.nominal, settings.unitSystem)]))}
+                    onChange={(v: string) => onPipeSpecsChange({ nominal: v })}
+                  />
                   <div className="bg-indigo-50/30 p-3 rounded-2xl border border-indigo-100">
-                    <label className="block text-[10px] font-bold text-indigo-600 uppercase tracking-widest mb-1.5 px-1">Linear Footage</label>
-                    <input type="number" value={data.length} onChange={(e) => setData({ ...data, length: parseFloat(e.target.value) || 0 })} className="w-full bg-white border border-slate-200 rounded-xl p-2 font-bold text-slate-800 outline-none" />
+                    <label className="block text-[10px] font-bold text-indigo-600 uppercase tracking-widest mb-1.5 px-1">
+                      {settings.unitSystem === 'imperial' ? 'Linear Footage' : 'Run Length (m)'}
+                    </label>
+                    <input
+                      type="number"
+                      step={settings.unitSystem === 'imperial' ? '1' : '0.5'}
+                      value={settings.unitSystem === 'imperial' ? data.length : Number((data.length * FT_TO_M).toFixed(2))}
+                      onChange={(e) => {
+                        const raw = parseFloat(e.target.value) || 0;
+                        setData({
+                          ...data,
+                          length: settings.unitSystem === 'imperial' ? raw : Number((raw / FT_TO_M).toFixed(2))
+                        });
+                      }}
+                      className="w-full bg-white border border-slate-200 rounded-xl p-2 font-bold text-slate-800 outline-none"
+                    />
                   </div>
                 </div>
               </div>
@@ -573,7 +621,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
               <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-1">Metal Jacketing Spec</h3>
               <div className="bg-white p-5 rounded-3xl border border-slate-200 space-y-4 shadow-sm">
                 <div className="grid grid-cols-2 gap-4">
-                  <SelectField label="Thickness (in)" value={data.thickness} options={THICKNESS_OPTIONS} onChange={(v: string) => setData({ ...data, thickness: parseFloat(v) })} />
+                  <SelectField label={settings.unitSystem === "imperial" ? "Thickness (in)" : "Thickness (mm)"} value={data.thickness} options={THICKNESS_OPTIONS} displayMap={Object.fromEntries(THICKNESS_OPTIONS.map(t => [String(t), formatThicknessDisplay(t, settings.unitSystem, settings.imperialDisplay)]))} onChange={(v: string) => setData({ ...data, thickness: parseFloat(v) })} />
                   <SelectField label="Roll Width" value={data.rollWidth} options={ROLL_WIDTHS} displayMap={{ "36": "36\" (Standard)", "48": "48\" (Wide)" }} onChange={(v: string) => setData({ ...data, rollWidth: parseInt(v, 10) as 36 | 48 })} />
                 </div>
                 <SelectField label="Insulation Material" value={data.insulationType} options={INSULATION_TYPES} onChange={(v: string) => setData({ ...data, insulationType: v })} />
@@ -584,7 +632,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                 )}
                 <SelectField label="Jacket Material" value={data.jacketType} options={JACKET_TYPES} onChange={(v: string) => setData({ ...data, jacketType: v })} />
                 <div className="grid grid-cols-3 gap-3">
-                  <SelectField label="Lap (in)" value={data.overlap} options={OVERLAP_OPTIONS} onChange={(v: string) => setData({ ...data, overlap: parseFloat(v), lapLength: parseFloat(v) })} />
+                  <SelectField label={settings.unitSystem === "imperial" ? "Lap (in)" : "Lap (mm)"} value={data.overlap} options={OVERLAP_OPTIONS} displayMap={Object.fromEntries(OVERLAP_OPTIONS.map(l => [String(l), formatThicknessDisplay(l, settings.unitSystem, settings.imperialDisplay)]))} onChange={(v: string) => setData({ ...data, overlap: parseFloat(v), lapLength: parseFloat(v) })} />
                   <SelectField label="Layers" value={data.layerCount} options={[1, 2]} displayMap={{ "1": "1 Layer", "2": "2 Layers" }} onChange={(v: string) => setData({ ...data, layerCount: parseInt(v, 10) })} />
                   <SelectField label="Waste %" value={data.wastePercent ?? 10} options={WASTE_OPTIONS} displayMap={{ "0": "0%", "5": "5%", "10": "10%", "15": "15%" }} onChange={(v: string) => setData({ ...data, wastePercent: parseInt(v, 10) })} />
                 </div>
