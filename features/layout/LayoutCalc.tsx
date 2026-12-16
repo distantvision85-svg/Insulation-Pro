@@ -3,7 +3,7 @@ import { SubTab, DraftView, LayoutParams, Project, SavedItem, GlobalPipeSpecs, A
 import SubTabNav from '../../components/SubTabNav';
 import { LAYOUT_LIST, loadLayoutModule } from './modules/registry';
 import { LayoutModule } from './LayoutModuleInterface';
-import { DraftingDefs, WireframeOrbitContext } from './DraftingPrimitives';
+import { DraftingDefs, DraftingVisualContext, resolveDraftingVisuals, WireframeOrbitContext } from './DraftingPrimitives';
 import { DEFAULT_ORBIT, OrbitAngles } from '../../utils/wireframe3d';
 import { reviewLayoutGeometry } from '../../services/geminiService';
 import { formatLength, formatResultValue } from '../../utils/units';
@@ -50,6 +50,7 @@ interface LayoutCalcProps {
   pipeSpecs: GlobalPipeSpecs;
   onPipeSpecsChange: (specs: Partial<GlobalPipeSpecs>) => void;
   settings: AppSettings;
+  onUpdateSettings?: (patch: Partial<AppSettings>) => void;
 }
 
 const STORAGE_KEY_PREFIX = 'insul_pro_layout_v4_';
@@ -67,7 +68,9 @@ const FACTORY_DEFAULTS: Record<string, any> = {
   'square-to-round': { sideLength: 10, sideWidth: 10, height: 12, offset: 0, branchDiameter: 6, ordinateCount: 12 },
 };
 
-const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = null, onSave, initialParams, pipeSpecs, onPipeSpecsChange, settings }) => {
+const LABEL_OFFSETS_KEY = 'insul_pro_label_offsets_v1';
+
+const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = null, onSave, initialParams, pipeSpecs, onPipeSpecsChange, settings, onUpdateSettings }) => {
   const [activeSubTab, setActiveSubTab] = useState<SubTab>(SubTab.INPUT);
   const [draftView, setDraftView] = useState<DraftView>(DraftView.ELEVATION);
   const [showSaveDialog, setShowSaveDialog] = useState(false);
@@ -84,6 +87,15 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
   const [isDragging, setIsDragging] = useState(false);
   const dragStartRef = useRef({ x: 0, y: 0, panX: 0, panY: 0, yaw: DEFAULT_ORBIT.yaw, pitch: DEFAULT_ORBIT.pitch });
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const pinchRef = useRef<{ dist: number | null; zoom: number }>({ dist: null, zoom: 1 });
+  const [labelOffsets, setLabelOffsets] = useState<Record<string, Record<string, { dx: number; dy: number }>>>(() => {
+    try {
+      const raw = localStorage.getItem(LABEL_OFFSETS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
   useWakeLock(settings.wakeLock !== false);
 
   const [isImmersive, setIsImmersive] = useState(false);
@@ -106,6 +118,38 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
       return { ...FACTORY_DEFAULTS['tee'], type: 'tee' };
     }
   });
+
+  const viewOffsetKey = `${params.type}:${draftView}`;
+  const currentViewOffsets = labelOffsets[viewOffsetKey] || {};
+  const hasMovedLabels = Object.keys(currentViewOffsets).length > 0;
+  const draftingVisuals = useMemo(() => resolveDraftingVisuals(settings.draftingVisuals), [settings.draftingVisuals]);
+
+  const handleLabelOffsetChange = (id: string, dx: number, dy: number) => {
+    setLabelOffsets(prev => {
+      const next = {
+        ...prev,
+        [viewOffsetKey]: {
+          ...(prev[viewOffsetKey] || {}),
+          [id]: { dx, dy }
+        }
+      };
+      try {
+        localStorage.setItem(LABEL_OFFSETS_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const resetCurrentViewLabels = () => {
+    setLabelOffsets(prev => {
+      const next = { ...prev };
+      delete next[viewOffsetKey];
+      try {
+        localStorage.setItem(LABEL_OFFSETS_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (initialParams) {
@@ -533,7 +577,54 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                       <span className="text-[8px] font-black uppercase tracking-widest">Focus Mode</span>
                     </button>
                   </div>
+                  {hasMovedLabels && (
+                    <button
+                      onClick={resetCurrentViewLabels}
+                      className="w-full py-2.5 bg-slate-800 border border-amber-500/30 rounded-xl text-[9px] font-black uppercase tracking-widest text-amber-300 hover:bg-slate-700 transition-all"
+                    >
+                      Reset Moved Labels
+                    </button>
+                  )}
                 </div>
+
+                {onUpdateSettings && (
+                  <div className="space-y-3">
+                    <h4 className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Labels &amp; Dimensions</h4>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {[
+                        { label: 'S', scale: 0.85 },
+                        { label: 'M', scale: 1.0 },
+                        { label: 'L', scale: 1.2 },
+                        { label: 'XL', scale: 1.4 },
+                      ].map(opt => (
+                        <button
+                          key={opt.label}
+                          type="button"
+                          onClick={() => onUpdateSettings({ draftingVisuals: { ...draftingVisuals, labelScale: opt.scale } })}
+                          className={`py-2 rounded-xl text-[10px] font-black border transition-all ${Math.abs(draftingVisuals.labelScale - opt.scale) < 0.08 ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-slate-800 border-white/5 text-slate-400'}`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {[
+                        { key: 'showDimensions', label: 'Dims', val: draftingVisuals.showDimensions },
+                        { key: 'showLabels', label: 'Labels', val: draftingVisuals.showLabels },
+                        { key: 'allowDragLabels', label: 'Drag', val: draftingVisuals.allowDragLabels },
+                      ].map(t => (
+                        <button
+                          key={t.key}
+                          type="button"
+                          onClick={() => onUpdateSettings({ draftingVisuals: { ...draftingVisuals, [t.key]: !t.val } })}
+                          className={`py-2 rounded-xl text-[9px] font-black uppercase border transition-all ${t.val ? 'bg-emerald-600/25 border-emerald-400/50 text-emerald-300' : 'bg-slate-800 border-white/5 text-slate-500'}`}
+                        >
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 <div className="space-y-4">
                   <h4 className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Canvas Zoom</h4>
@@ -611,14 +702,84 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
 
             <div
               className={`flex-1 relative transition-all ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+              onWheel={e => {
+                e.preventDefault();
+                const factor = e.deltaY < 0 ? 1.12 : 0.89;
+                setZoom(z => Math.max(0.5, Math.min(5, Number((z * factor).toFixed(2)))));
+              }}
               onMouseDown={e => startDrag(e.clientX, e.clientY)}
               onMouseMove={e => moveDrag(e.clientX, e.clientY)}
               onMouseUp={endDrag}
               onMouseLeave={endDrag}
-              onTouchStart={e => startDrag(e.touches[0].clientX, e.touches[0].clientY)}
-              onTouchMove={e => moveDrag(e.touches[0].clientX, e.touches[0].clientY)}
-              onTouchEnd={endDrag}
+              onTouchStart={e => {
+                if (e.touches.length === 2) {
+                  const dx = e.touches[0].clientX - e.touches[1].clientX;
+                  const dy = e.touches[0].clientY - e.touches[1].clientY;
+                  pinchRef.current = { dist: Math.hypot(dx, dy), zoom };
+                  setIsDragging(false);
+                } else if (e.touches.length === 1) {
+                  startDrag(e.touches[0].clientX, e.touches[0].clientY);
+                }
+              }}
+              onTouchMove={e => {
+                if (e.touches.length === 2 && pinchRef.current.dist) {
+                  const dx = e.touches[0].clientX - e.touches[1].clientX;
+                  const dy = e.touches[0].clientY - e.touches[1].clientY;
+                  const dist = Math.hypot(dx, dy);
+                  const next = Math.max(0.5, Math.min(5, Number((pinchRef.current.zoom * (dist / pinchRef.current.dist)).toFixed(2))));
+                  setZoom(next);
+                } else if (e.touches.length === 1) {
+                  moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+                }
+              }}
+              onTouchEnd={() => {
+                pinchRef.current.dist = null;
+                endDrag();
+              }}
             >
+              {/* On-screen Zoom & Reset Labels Pill */}
+              <div
+                className={`absolute top-6 left-6 z-[115] flex items-center gap-1.5 transition-opacity ${isImmersive ? 'opacity-25 hover:opacity-100' : 'opacity-100'}`}
+                onMouseDown={e => e.stopPropagation()}
+                onTouchStart={e => e.stopPropagation()}
+              >
+                <div className="flex items-center bg-slate-900/90 backdrop-blur-md border border-white/10 rounded-2xl p-1 shadow-xl">
+                  <button
+                    type="button"
+                    onClick={() => setZoom(z => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
+                    className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-200 hover:bg-white/10 active:scale-90 transition-all"
+                    aria-label="Zoom out"
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}
+                    className="px-2.5 h-8 text-[10px] font-black text-white tabular-nums"
+                    title="Tap to reset zoom & pan"
+                  >
+                    {Math.round(zoom * 100)}%
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setZoom(z => Math.min(5, Number((z + 0.25).toFixed(2))))}
+                    className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-200 hover:bg-white/10 active:scale-90 transition-all"
+                    aria-label="Zoom in"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                {hasMovedLabels && (
+                  <button
+                    type="button"
+                    onClick={resetCurrentViewLabels}
+                    className="px-3 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[9px] font-black uppercase tracking-wider backdrop-blur-md active:scale-95 transition-all"
+                  >
+                    Reset Labels
+                  </button>
+                )}
+              </div>
+
               <svg ref={svgRef} viewBox="-150 -150 300 300" className="w-full h-full select-none touch-none">
                 <DraftingDefs />
                 {settings.showGrid && (
@@ -626,14 +787,24 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                 )}
                 <g transform={`translate(${pan.x / zoom}, ${pan.y / zoom}) scale(${zoom})`}>
                   {activeModule && (
-                    <WireframeOrbitContext.Provider value={orbit}>
-                      <activeModule.Renderer
-                        view={draftView}
-                        params={fullParams}
-                        results={results}
-                        ordinates={ordinates}
-                      />
-                    </WireframeOrbitContext.Provider>
+                    <DraftingVisualContext.Provider
+                      value={{
+                        visuals: draftingVisuals,
+                        offsets: currentViewOffsets,
+                        onOffsetChange: handleLabelOffsetChange,
+                        zoom,
+                        svgRef,
+                      }}
+                    >
+                      <WireframeOrbitContext.Provider value={orbit}>
+                        <activeModule.Renderer
+                          view={draftView}
+                          params={fullParams}
+                          results={results}
+                          ordinates={ordinates}
+                        />
+                      </WireframeOrbitContext.Provider>
+                    </DraftingVisualContext.Provider>
                   )}
                 </g>
               </svg>

@@ -1,7 +1,115 @@
-import React, { createContext, useContext } from 'react';
+import React, { createContext, useContext, useRef, useState } from 'react';
+import { DraftingVisualSettings } from '../../types';
 import { Vec3, OrbitAngles, DEFAULT_ORBIT, buildWireframeScene, ptsToPath } from '../../utils/wireframe3d';
 
 export const WireframeOrbitContext = createContext<OrbitAngles>(DEFAULT_ORBIT);
+
+export const DEFAULT_DRAFTING_VISUALS: DraftingVisualSettings = {
+  showDimensions: true,
+  showLabels: true,
+  labelScale: 1.15,
+  labelBackground: 'pill',
+  dimensionColor: '#38bdf8',
+  labelColor: '#f8fafc',
+  allowDragLabels: true,
+};
+
+export interface DraftingVisualContextValue {
+  visuals: DraftingVisualSettings;
+  offsets: Record<string, { dx: number; dy: number }>;
+  onOffsetChange?: (id: string, dx: number, dy: number) => void;
+  zoom: number;
+  svgRef?: React.RefObject<SVGSVGElement | null>;
+}
+
+export const DraftingVisualContext = createContext<DraftingVisualContextValue>({
+  visuals: DEFAULT_DRAFTING_VISUALS,
+  offsets: {},
+  zoom: 1,
+});
+
+export function resolveDraftingVisuals(partial?: Partial<DraftingVisualSettings>): DraftingVisualSettings {
+  return {
+    ...DEFAULT_DRAFTING_VISUALS,
+    ...(partial || {}),
+  };
+}
+
+export const MovableSvgGroup: React.FC<{
+  id: string;
+  children: React.ReactNode;
+}> = ({ id, children }) => {
+  const { visuals, offsets, onOffsetChange, zoom, svgRef } = useContext(DraftingVisualContext);
+  const offset = offsets[id] || { dx: 0, dy: 0 };
+  const [dragging, setDragging] = useState(false);
+  const dragRef = useRef({ startX: 0, startY: 0, baseDx: 0, baseDy: 0, scaleX: 1, scaleY: 1 });
+
+  const computeSvgScale = () => {
+    const svg = svgRef?.current;
+    if (svg) {
+      const rect = svg.getBoundingClientRect();
+      const vb = svg.viewBox.baseVal;
+      if (rect.width > 0 && rect.height > 0 && vb && vb.width > 0 && vb.height > 0) {
+        const pxPerUnit = Math.min(rect.width / vb.width, rect.height / vb.height) * zoom;
+        return 1 / Math.max(pxPerUnit, 0.05);
+      }
+    }
+    return 1 / Math.max(zoom, 0.25);
+  };
+
+  const beginDrag = (clientX: number, clientY: number, stop: () => void) => {
+    if (!visuals.allowDragLabels || !onOffsetChange) return;
+    stop();
+    const s = computeSvgScale();
+    dragRef.current = {
+      startX: clientX,
+      startY: clientY,
+      baseDx: offset.dx,
+      baseDy: offset.dy,
+      scaleX: s,
+      scaleY: s,
+    };
+    setDragging(true);
+  };
+
+  const moveDrag = (clientX: number, clientY: number, stop: () => void) => {
+    if (!dragging || !onOffsetChange) return;
+    stop();
+    const dx = (clientX - dragRef.current.startX) * dragRef.current.scaleX;
+    const dy = (clientY - dragRef.current.startY) * dragRef.current.scaleY;
+    onOffsetChange(id, dragRef.current.baseDx + dx, dragRef.current.baseDy + dy);
+  };
+
+  const endDrag = (stop: () => void) => {
+    if (!dragging) return;
+    stop();
+    setDragging(false);
+  };
+
+  return (
+    <g
+      transform={`translate(${offset.dx}, ${offset.dy})`}
+      className={visuals.allowDragLabels && onOffsetChange ? (dragging ? 'cursor-grabbing' : 'cursor-move') : undefined}
+      onMouseDown={(e) => beginDrag(e.clientX, e.clientY, () => e.stopPropagation())}
+      onMouseMove={(e) => moveDrag(e.clientX, e.clientY, () => e.stopPropagation())}
+      onMouseUp={(e) => endDrag(() => e.stopPropagation())}
+      onTouchStart={(e) => {
+        if (e.touches.length === 1) {
+          beginDrag(e.touches[0].clientX, e.touches[0].clientY, () => e.stopPropagation());
+        }
+      }}
+      onTouchMove={(e) => {
+        if (e.touches.length === 1 && dragging) {
+          moveDrag(e.touches[0].clientX, e.touches[0].clientY, () => e.stopPropagation());
+        }
+      }}
+      onTouchEnd={(e) => endDrag(() => e.stopPropagation())}
+      style={dragging ? { opacity: 0.9 } : undefined}
+    >
+      {children}
+    </g>
+  );
+};
 
 export const DraftingDefs: React.FC = () => (
   <defs>
@@ -10,7 +118,7 @@ export const DraftingDefs: React.FC = () => (
       <stop offset="50%" stopColor="#334155" />
       <stop offset="100%" stopColor="#1e293b" />
     </linearGradient>
-    
+
     <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
       <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="0.8"/>
       <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(255,255,255,0.03)" strokeWidth="0.4"/>
@@ -22,44 +130,126 @@ export const DraftingDefs: React.FC = () => (
     </filter>
 
     <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
-      <polygon points="0 0, 10 3.5, 0 7" fill="#475569" />
+      <polygon points="0 0, 10 3.5, 0 7" fill="#38bdf8" />
     </marker>
     <marker id="arrowhead-rev" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
-      <polygon points="10 0, 0 3.5, 10 7" fill="#475569" />
+      <polygon points="10 0, 0 3.5, 10 7" fill="#38bdf8" />
     </marker>
   </defs>
 );
 
-export const DimensionLine: React.FC<{ 
-  x1: number; 
-  y1: number; 
-  x2: number; 
-  y2: number; 
-  label: string; 
-  color?: string; 
+export const DimensionLine: React.FC<{
+  id?: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  label: string;
+  color?: string;
   fontSize?: number;
   showTicks?: boolean;
-}> = ({ x1, y1, x2, y2, label, color = "#64748b", fontSize = 6, showTicks = true }) => {
+}> = ({ id, x1, y1, x2, y2, label, color, fontSize = 6.5, showTicks = true }) => {
+  const { visuals } = useContext(DraftingVisualContext);
+  if (!visuals.showDimensions) return null;
+
+  const activeColor = color || visuals.dimensionColor || '#38bdf8';
+  const scaledFont = Number((fontSize * visuals.labelScale).toFixed(2));
+  const boxW = Math.max(38, label.length * scaledFont * 0.62 + 12);
+  const boxH = scaledFont + 7;
+  const rx = visuals.labelBackground === 'pill' ? boxH / 2 : 2;
   const midX = (x1 + x2) / 2;
   const midY = (y1 + y2) / 2;
   const angle = Math.atan2(y2 - y1, x2 - x1) * (180 / Math.PI);
+  const labelKey = id || `dim:${label.split(':')[0]}:${Math.round(x1)}:${Math.round(y1)}`;
 
   return (
     <g className="dimension group">
-      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth="0.5" markerStart="url(#arrowhead-rev)" markerEnd="url(#arrowhead)" />
+      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={activeColor} strokeWidth="0.6" strokeOpacity="0.85" markerStart="url(#arrowhead-rev)" markerEnd="url(#arrowhead)" />
       {showTicks && (
-        <g opacity="0.4">
-          <line x1={x1} y1={y1 - 5} x2={x1} y2={y1 + 5} stroke={color} strokeWidth="0.5" transform={`rotate(${angle}, ${x1}, ${y1})`} />
-          <line x1={x2} y1={y2 - 5} x2={x2} y2={y2 + 5} stroke={color} strokeWidth="0.5" transform={`rotate(${angle}, ${x2}, ${y2})`} />
+        <g opacity="0.45">
+          <line x1={x1} y1={y1 - 5} x2={x1} y2={y1 + 5} stroke={activeColor} strokeWidth="0.6" transform={`rotate(${angle}, ${x1}, ${y1})`} />
+          <line x1={x2} y1={y2 - 5} x2={x2} y2={y2 + 5} stroke={activeColor} strokeWidth="0.6" transform={`rotate(${angle}, ${x2}, ${y2})`} />
         </g>
       )}
-      <g transform={`translate(${midX}, ${midY})`}>
-         <rect x="-22" y="-6" width="44" height="12" fill="#020617" rx="2" />
-         <text y="3" textAnchor="middle" fontSize={fontSize} fill={color} fontWeight="900" className="select-none tracking-tight">
-           {label}
-         </text>
-      </g>
+      <MovableSvgGroup id={labelKey}>
+        <g transform={`translate(${midX}, ${midY})`}>
+          {visuals.labelBackground !== 'none' && (
+            <rect
+              x={-boxW / 2}
+              y={-boxH / 2}
+              width={boxW}
+              height={boxH}
+              fill="rgba(2, 6, 23, 0.92)"
+              stroke={activeColor}
+              strokeOpacity="0.35"
+              strokeWidth="0.5"
+              rx={rx}
+            />
+          )}
+          <text
+            y={scaledFont * 0.34}
+            textAnchor="middle"
+            fontSize={scaledFont}
+            fill={activeColor}
+            fontWeight="900"
+            className="select-none tracking-tight"
+          >
+            {label}
+          </text>
+        </g>
+      </MovableSvgGroup>
     </g>
+  );
+};
+
+export const DraftLabel: React.FC<{
+  id: string;
+  x: number;
+  y: number;
+  text: string;
+  color?: string;
+  fontSize?: number;
+  textAnchor?: 'start' | 'middle' | 'end';
+  className?: string;
+}> = ({ id, x, y, text, color, fontSize = 7.5, textAnchor = 'middle', className = '' }) => {
+  const { visuals } = useContext(DraftingVisualContext);
+  if (!visuals.showLabels) return null;
+
+  const activeColor = color || visuals.labelColor || '#f8fafc';
+  const scaledFont = Number((fontSize * visuals.labelScale).toFixed(2));
+  const boxW = Math.max(44, text.length * scaledFont * 0.56 + 14);
+  const boxH = scaledFont + 7;
+  const rx = visuals.labelBackground === 'pill' ? boxH / 2 : 2;
+  const rectX = textAnchor === 'middle' ? x - boxW / 2 : textAnchor === 'end' ? x - boxW : x - 4;
+
+  return (
+    <MovableSvgGroup id={id}>
+      <g>
+        {visuals.labelBackground !== 'none' && (
+          <rect
+            x={rectX}
+            y={y - scaledFont * 0.85 - 2}
+            width={boxW}
+            height={boxH}
+            fill="rgba(2, 6, 23, 0.9)"
+            stroke="rgba(148, 163, 184, 0.28)"
+            strokeWidth="0.5"
+            rx={rx}
+          />
+        )}
+        <text
+          x={x}
+          y={y}
+          textAnchor={textAnchor}
+          fontSize={scaledFont}
+          fill={activeColor}
+          fontWeight="800"
+          className={`select-none ${className}`}
+        >
+          {text}
+        </text>
+      </g>
+    </MovableSvgGroup>
   );
 };
 
@@ -71,6 +261,7 @@ export const FabLine: React.FC<{
   type: 'bead' | 'crimp' | 'lap' | 'cut';
   label?: string;
 }> = ({ x1, y1, x2, y2, type, label }) => {
+  const { visuals } = useContext(DraftingVisualContext);
   const styles = {
     bead: { stroke: "#10b981", dash: "4 2", width: "1" },
     crimp: { stroke: "#f97316", dash: "2 2", width: "1" },
@@ -81,8 +272,16 @@ export const FabLine: React.FC<{
   return (
     <g>
       <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={s.stroke} strokeWidth={s.width} strokeDasharray={s.dash} />
-      {label && (
-        <text x={(x1 + x2) / 2} y={(y1 + y2) / 2 - 4} fontSize="4" fill={s.stroke} fontWeight="black" textAnchor="middle" className="uppercase tracking-widest">
+      {label && visuals.showLabels && (
+        <text
+          x={(x1 + x2) / 2}
+          y={(y1 + y2) / 2 - 4}
+          fontSize={Number((4.5 * visuals.labelScale).toFixed(2))}
+          fill={s.stroke}
+          fontWeight="black"
+          textAnchor="middle"
+          className="uppercase tracking-widest select-none"
+        >
           {label}
         </text>
       )}
@@ -90,13 +289,20 @@ export const FabLine: React.FC<{
   );
 };
 
-export const CoordinateLabel: React.FC<{ x: number, y: number, label: string, color?: string }> = ({ x, y, label, color = "white" }) => (
-  <g transform={`translate(${x}, ${y})`}>
-    <text y="-8" textAnchor="middle" fontSize="5" fontWeight="black" fill={color} className="select-none opacity-80 uppercase tracking-tighter">
-      Pt.{label}
-    </text>
-  </g>
-);
+export const CoordinateLabel: React.FC<{ x: number, y: number, label: string, color?: string }> = ({ x, y, label, color = "white" }) => {
+  const { visuals } = useContext(DraftingVisualContext);
+  if (!visuals.showLabels) return null;
+  const scaledFont = Number((5 * visuals.labelScale).toFixed(2));
+  return (
+    <MovableSvgGroup id={`pt:${label}`}>
+      <g transform={`translate(${x}, ${y})`}>
+        <text y="-8" textAnchor="middle" fontSize={scaledFont} fontWeight="black" fill={color} className="select-none opacity-85 uppercase tracking-tighter">
+          Pt.{label}
+        </text>
+      </g>
+    </MovableSvgGroup>
+  );
+};
 
 export const CenterPunch: React.FC<{ x: number, y: number, label?: string, color?: string }> = ({ x, y, label, color = "#06b6d4" }) => (
   <g transform={`translate(${x}, ${y})`}>
@@ -117,17 +323,17 @@ export const ProjectionLine: React.FC<{ x1: number, y1: number, x2: number, y2: 
   return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={s.stroke} strokeWidth={s.width} strokeDasharray={s.dash} />;
 };
 
-export const MetalSheet: React.FC<{ d: string, className?: string, fill?: string, stroke?: string }> = ({ 
-  d, 
-  className = "", 
-  fill = "rgba(6,182,212,0.02)", 
-  stroke = "rgba(255,255,255,0.15)" 
+export const MetalSheet: React.FC<{ d: string, className?: string, fill?: string, stroke?: string }> = ({
+  d,
+  className = "",
+  fill = "rgba(6,182,212,0.02)",
+  stroke = "rgba(255,255,255,0.15)"
 }) => (
-  <path 
-    d={d} 
-    fill={fill} 
-    stroke={stroke} 
-    strokeWidth="0.8" 
+  <path
+    d={d}
+    fill={fill}
+    stroke={stroke}
+    strokeWidth="0.8"
     className={`transition-all duration-700 ${className}`}
   />
 );
@@ -153,13 +359,9 @@ export const Wireframe3D: React.FC<{
           opacity={l.opacity ?? 0.9}
         />
       ))}
-      <text x={0} y={height / 2 + 16} textAnchor="middle" fontSize="9" fill="#f97316" fontWeight="black" className="uppercase tracking-[0.2em]">
-        {title}
-      </text>
+      <DraftLabel id="3d-title" x={0} y={height / 2 + 18} text={title} color="#f97316" fontSize={8.5} className="uppercase tracking-[0.12em]" />
       {subtitle && (
-        <text x={0} y={height / 2 + 28} textAnchor="middle" fontSize="7.5" fill="#94a3b8" fontWeight="bold">
-          {subtitle}
-        </text>
+        <DraftLabel id="3d-subtitle" x={0} y={height / 2 + 32} text={subtitle} color="#94a3b8" fontSize={6.8} />
       )}
     </g>
   );

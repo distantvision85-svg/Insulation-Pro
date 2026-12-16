@@ -547,6 +547,7 @@ const App: React.FC = () => {
             pipeSpecs={globalPipeSpecs}
             onPipeSpecsChange={updateGlobalPipeSpecs}
             settings={settings}
+            onUpdateSettings={(patch) => setSettings(prev => ({ ...prev, ...patch }))}
           />
         )}
         {activeTab === Tab.LAYOUT && (
@@ -558,6 +559,7 @@ const App: React.FC = () => {
             pipeSpecs={globalPipeSpecs}
             onPipeSpecsChange={updateGlobalPipeSpecs}
             settings={settings}
+            onUpdateSettings={(patch) => setSettings(prev => ({ ...prev, ...patch }))}
           />
         )}
         {activeTab === Tab.ADVANCED && (

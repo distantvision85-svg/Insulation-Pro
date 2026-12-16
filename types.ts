@@ -226,6 +226,16 @@ export interface FeatureFlags {
   thermalAi: boolean;
 }
 
+export interface DraftingVisualSettings {
+  showDimensions: boolean;
+  showLabels: boolean;
+  labelScale: number;
+  labelBackground: 'pill' | 'solid' | 'none';
+  dimensionColor: string;
+  labelColor: string;
+  allowDragLabels: boolean;
+}
+
 export interface AppSettings {
   unitSystem: 'imperial' | 'metric';
   imperialDisplay?: ImperialDisplay;
@@ -237,6 +247,7 @@ export interface AppSettings {
   defaultLap?: number;
   jacketGauge?: number;
   features?: Partial<FeatureFlags>;
+  draftingVisuals?: Partial<DraftingVisualSettings>;
 }
 
 export interface CalculationResult {

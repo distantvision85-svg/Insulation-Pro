@@ -1,3 +1,4 @@
+import ZoomableSvgBox from '../../components/ZoomableSvgBox';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   Project,
@@ -1031,7 +1032,8 @@ const ProjectList: React.FC<ProjectListProps> = ({
                           <span>{nestingStock === '36x120' ? 'Roll Cut' : 'Sheet'} #{sh.sheetIndex} ({sh.sheetWidth}" × {sh.sheetHeight}")</span>
                           <span>Drop: {sh.dropHeightIn.toFixed(1)}" • Scrap {sh.scrapPercent.toFixed(0)}%</span>
                         </div>
-                        <svg viewBox={`0 0 ${sh.sheetHeight} ${sh.sheetWidth}`} className="w-full h-28 bg-slate-900 rounded-xl border border-slate-700">
+                        <ZoomableSvgBox theme="dark" className="w-full h-32 bg-slate-900 rounded-xl border border-slate-700">
+                        <svg viewBox={`0 0 ${sh.sheetHeight} ${sh.sheetWidth}`} className="w-full h-full">
                           {sh.placements.map((pl, idx) => {
                             const fill =
                               pl.category === 'valve-box' ? '#ea580c' :
@@ -1066,6 +1068,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                             );
                           })}
                         </svg>
+                        </ZoomableSvgBox>
                       </div>
                     ))}
                     {cutNesting.sheets.length > 4 && (

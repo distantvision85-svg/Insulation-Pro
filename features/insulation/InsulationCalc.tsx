@@ -1,3 +1,4 @@
+import ZoomableSvgBox from '../../components/ZoomableSvgBox';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   SubTab,
@@ -728,7 +729,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
               ))}
             </div>
 
-            <div className="w-full aspect-square bg-[#f8f9fa] rounded-[40px] border border-slate-200 flex items-center justify-center p-6 relative shadow-inner">
+            <ZoomableSvgBox theme="light" className="w-full aspect-square bg-[#f8f9fa] rounded-[40px] border border-slate-200 flex items-center justify-center p-6 relative shadow-inner">
               <svg viewBox="0 0 200 200" className="w-full h-full">
                 {drawingView === 'section' && (
                   <g transform={`rotate(${(lapClock - 12) * 30}, 100, 100)`}>
@@ -763,7 +764,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                   </g>
                 )}
               </svg>
-            </div>
+            </ZoomableSvgBox>
           </div>
         );
       }

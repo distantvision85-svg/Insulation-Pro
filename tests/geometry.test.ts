@@ -1,3 +1,4 @@
+import { DEFAULT_DRAFTING_VISUALS, resolveDraftingVisuals } from '../features/layout/DraftingPrimitives';
 import { TRADE_NOTEBOOKS } from '../utils/tradeNotebooks';
 import { parseMaterialLabelText, reconcileManifestAgainstBom, mergeIntoMaterialsGuide, buildManifestCsv, DEFAULT_MATERIALS_GUIDE } from '../utils/materialManifest';
 import test from 'node:test';
@@ -813,4 +814,19 @@ test('TRADE_NOTEBOOKS provides offline diagrams, formulas, rules, and public-dom
       assert.ok(s.url.startsWith('https://'));
     }
   }
+});
+
+test('resolveDraftingVisuals applies readable defaults and custom settings overrides', () => {
+  const def = resolveDraftingVisuals();
+  assert.equal(def.showDimensions, true);
+  assert.equal(def.showLabels, true);
+  assert.equal(def.allowDragLabels, true);
+  assert.equal(def.labelBackground, 'pill');
+  assert.ok(def.labelScale >= 1);
+
+  const custom = resolveDraftingVisuals({ labelScale: 1.5, showDimensions: false, labelBackground: 'none' });
+  assert.equal(custom.labelScale, 1.5);
+  assert.equal(custom.showDimensions, false);
+  assert.equal(custom.labelBackground, 'none');
+  assert.equal(custom.showLabels, DEFAULT_DRAFTING_VISUALS.showLabels);
 });

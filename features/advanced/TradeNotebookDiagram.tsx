@@ -1,3 +1,4 @@
+import ZoomableSvgBox from '../../components/ZoomableSvgBox';
 import React from 'react';
 import { TradeNotebookDiagramId } from '../../utils/tradeNotebooks';
 
@@ -5,10 +6,10 @@ interface TradeNotebookDiagramProps {
   diagramId: TradeNotebookDiagramId;
 }
 
-const TradeNotebookDiagram: React.FC<TradeNotebookDiagramProps> = ({ diagramId }) => {
+const TradeNotebookDiagramInner: React.FC<TradeNotebookDiagramProps> = ({ diagramId }) => {
   if (diagramId === 'elbow-gore') {
     return (
-      <svg viewBox="0 0 360 150" className="w-full h-36 rounded-2xl bg-slate-950 border border-slate-800">
+      <svg viewBox="0 0 360 150" className="w-full h-full">
         <defs>
           <pattern id="grid-elbow" width="15" height="15" patternUnits="userSpaceOnUse">
             <path d="M 15 0 L 0 0 0 15" fill="none" stroke="#1e293b" strokeWidth="0.6" />
@@ -50,7 +51,7 @@ const TradeNotebookDiagram: React.FC<TradeNotebookDiagramProps> = ({ diagramId }
 
   if (diagramId === 'triangulation') {
     return (
-      <svg viewBox="0 0 360 150" className="w-full h-36 rounded-2xl bg-slate-950 border border-slate-800">
+      <svg viewBox="0 0 360 150" className="w-full h-full">
         <defs>
           <pattern id="grid-tri" width="15" height="15" patternUnits="userSpaceOnUse">
             <path d="M 15 0 L 0 0 0 15" fill="none" stroke="#1e293b" strokeWidth="0.6" />
@@ -84,7 +85,7 @@ const TradeNotebookDiagram: React.FC<TradeNotebookDiagramProps> = ({ diagramId }
 
   if (diagramId === 'jacketing-lap') {
     return (
-      <svg viewBox="0 0 360 150" className="w-full h-36 rounded-2xl bg-slate-950 border border-slate-800">
+      <svg viewBox="0 0 360 150" className="w-full h-full">
         <defs>
           <pattern id="grid-jack" width="15" height="15" patternUnits="userSpaceOnUse">
             <path d="M 15 0 L 0 0 0 15" fill="none" stroke="#1e293b" strokeWidth="0.6" />
@@ -112,7 +113,7 @@ const TradeNotebookDiagram: React.FC<TradeNotebookDiagramProps> = ({ diagramId }
 
   // valve-blanket
   return (
-    <svg viewBox="0 0 360 150" className="w-full h-36 rounded-2xl bg-slate-950 border border-slate-800">
+    <svg viewBox="0 0 360 150" className="w-full h-full">
       <defs>
         <pattern id="grid-valve" width="15" height="15" patternUnits="userSpaceOnUse">
           <path d="M 15 0 L 0 0 0 15" fill="none" stroke="#1e293b" strokeWidth="0.6" />
@@ -139,5 +140,11 @@ const TradeNotebookDiagram: React.FC<TradeNotebookDiagramProps> = ({ diagramId }
     </svg>
   );
 };
+
+const TradeNotebookDiagram: React.FC<TradeNotebookDiagramProps> = ({ diagramId }) => (
+  <ZoomableSvgBox theme="dark" className="w-full h-40 rounded-2xl bg-slate-950 border border-slate-800">
+    <TradeNotebookDiagramInner diagramId={diagramId} />
+  </ZoomableSvgBox>
+);
 
 export default TradeNotebookDiagram;

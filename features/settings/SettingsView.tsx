@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { AppSettings, FeatureFlags, ImperialDisplay, Project } from '../../types';
+import { AppSettings, DraftingVisualSettings, FeatureFlags, ImperialDisplay, Project } from '../../types';
 import {
   hasProxyAuth,
   setProxyAuth,
@@ -7,6 +7,7 @@ import {
   testProxyConnection
 } from '../../services/geminiService';
 import { exportAllPhotos, importPhotosBatch, pruneOrphanPhotos } from '../../utils/photoStore';
+import { DEFAULT_DRAFTING_VISUALS } from '../layout/DraftingPrimitives';
 import { ShieldCheck, KeyRound, CheckCircle2, AlertTriangle, Trash2, Wifi, Download, Upload } from 'lucide-react';
 
 interface SettingsViewProps {
@@ -105,6 +106,21 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
   };
 
   const imperialDisplay: ImperialDisplay = settings.imperialDisplay || 'decimal';
+  const draftingVisuals: DraftingVisualSettings = {
+    ...DEFAULT_DRAFTING_VISUALS,
+    ...(settings.draftingVisuals || {}),
+  };
+  const [labelsResetMsg, setLabelsResetMsg] = useState(false);
+
+  const updateDraftingVisuals = (patch: Partial<DraftingVisualSettings>) => {
+    setSettings({
+      ...settings,
+      draftingVisuals: {
+        ...draftingVisuals,
+        ...patch,
+      },
+    });
+  };
 
   return (
     <div className="p-4 space-y-6 pb-24">
@@ -298,6 +314,124 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       </section>
 
       <section className="space-y-3">
+        <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Layout Visualizations</h2>
+        <div className="bg-slate-900 rounded-3xl border border-white/10 divide-y divide-white/5 overflow-hidden shadow-xl">
+          <div className="p-4 flex justify-between items-center">
+            <div>
+              <span className="block font-bold text-sm text-slate-200">Show Dimension Lines</span>
+              <span className="text-[10px] font-semibold text-slate-500">Toggle dimension arrows &amp; measurement callouts</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => updateDraftingVisuals({ showDimensions: !draftingVisuals.showDimensions })}
+              className={`w-12 h-6 rounded-full transition-colors relative ${draftingVisuals.showDimensions ? 'bg-orange-600' : 'bg-slate-700'}`}
+            >
+              <div className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${draftingVisuals.showDimensions ? 'translate-x-6' : 'translate-x-0'}`} />
+            </button>
+          </div>
+          <div className="p-4 flex justify-between items-center">
+            <div>
+              <span className="block font-bold text-sm text-slate-200">Show Pattern Labels</span>
+              <span className="text-[10px] font-semibold text-slate-500">Toggle arc, radius, and view title labels</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => updateDraftingVisuals({ showLabels: !draftingVisuals.showLabels })}
+              className={`w-12 h-6 rounded-full transition-colors relative ${draftingVisuals.showLabels ? 'bg-orange-600' : 'bg-slate-700'}`}
+            >
+              <div className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${draftingVisuals.showLabels ? 'translate-x-6' : 'translate-x-0'}`} />
+            </button>
+          </div>
+          <div className="p-4 flex justify-between items-center">
+            <div>
+              <span className="block font-bold text-sm text-slate-200">Movable Labels &amp; Dimensions</span>
+              <span className="text-[10px] font-semibold text-slate-500">Drag any label or dimension directly on the Drafting Board</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => updateDraftingVisuals({ allowDragLabels: !draftingVisuals.allowDragLabels })}
+              className={`w-12 h-6 rounded-full transition-colors relative ${draftingVisuals.allowDragLabels ? 'bg-orange-600' : 'bg-slate-700'}`}
+            >
+              <div className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${draftingVisuals.allowDragLabels ? 'translate-x-6' : 'translate-x-0'}`} />
+            </button>
+          </div>
+          <div className="p-4 flex justify-between items-center">
+            <span className="font-bold text-sm text-slate-200">Label Text Size</span>
+            <select
+              value={draftingVisuals.labelScale}
+              onChange={(e) => updateDraftingVisuals({ labelScale: parseFloat(e.target.value) })}
+              className="bg-slate-800 border border-white/10 text-white rounded-xl px-3 py-1.5 text-sm font-bold outline-none"
+            >
+              <option value={0.85}>Compact (0.85×)</option>
+              <option value={1}>Standard (1.0×)</option>
+              <option value={1.15}>Readable (1.15×)</option>
+              <option value={1.3}>Large (1.3×)</option>
+              <option value={1.5}>XL Shop (1.5×)</option>
+            </select>
+          </div>
+          <div className="p-4 flex justify-between items-center">
+            <span className="font-bold text-sm text-slate-200">Label Backdrop</span>
+            <select
+              value={draftingVisuals.labelBackground}
+              onChange={(e) => updateDraftingVisuals({ labelBackground: e.target.value as DraftingVisualSettings['labelBackground'] })}
+              className="bg-slate-800 border border-white/10 text-white rounded-xl px-3 py-1.5 text-sm font-bold outline-none"
+            >
+              <option value="pill">High-Contrast Pill</option>
+              <option value="solid">Solid Box</option>
+              <option value="none">Transparent</option>
+            </select>
+          </div>
+          <div className="p-4 flex justify-between items-center">
+            <span className="font-bold text-sm text-slate-200">Dimension Color</span>
+            <div className="flex gap-2">
+              {['#38bdf8', '#fbbf24', '#34d399', '#94a3b8'].map(color => (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => updateDraftingVisuals({ dimensionColor: color })}
+                  className={`w-6 h-6 rounded-full border-2 transition-transform ${draftingVisuals.dimensionColor === color ? 'border-white scale-125' : 'border-white/20'}`}
+                  style={{ backgroundColor: color }}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="p-4 flex justify-between items-center">
+            <span className="font-bold text-sm text-slate-200">Label Text Color</span>
+            <div className="flex gap-2">
+              {['#f8fafc', '#fbbf24', '#38bdf8', '#a7f3d0'].map(color => (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => updateDraftingVisuals({ labelColor: color })}
+                  className={`w-6 h-6 rounded-full border-2 transition-transform ${draftingVisuals.labelColor === color ? 'border-orange-400 scale-125' : 'border-white/20'}`}
+                  style={{ backgroundColor: color }}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="p-4 flex justify-between items-center gap-3">
+            <div>
+              <span className="block font-bold text-sm text-slate-200">Saved Label Positions</span>
+              <span className="text-[10px] font-semibold text-slate-500">
+                {labelsResetMsg ? 'All moved labels reset to default positions.' : 'Restore all dragged labels & dimensions to defaults'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                try { localStorage.removeItem('insul_pro_label_offsets_v1'); } catch {}
+                setLabelsResetMsg(true);
+                setTimeout(() => setLabelsResetMsg(false), 3000);
+              }}
+              className="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-[10px] font-black uppercase tracking-widest text-amber-300 hover:bg-slate-700 active:scale-95 transition-all shrink-0"
+            >
+              Reset All
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-3">
         <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Feature Visibility</h2>
         <div className="bg-slate-900 rounded-3xl border border-white/10 divide-y divide-white/5 overflow-hidden shadow-xl">
           {([
@@ -373,7 +507,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       <div className="pt-4 text-center space-y-1.5">
         <div className="inline-flex items-center gap-1.5 text-emerald-400">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.4.0</span>
+          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.6.0</span>
         </div>
         <p className="text-[10px] text-slate-500 uppercase tracking-widest">SMACNA / MICA / ASTM C585 Field Utility</p>
       </div>

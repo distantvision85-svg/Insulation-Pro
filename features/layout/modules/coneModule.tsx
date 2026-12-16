@@ -1,7 +1,7 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { MetalSheet, DimensionLine, Wireframe3D } from '../DraftingPrimitives';
+import { MetalSheet, DimensionLine, DraftLabel, Wireframe3D } from '../DraftingPrimitives';
 import { circleXZ, Vec3 } from '../../../utils/wireframe3d';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { Ruler, Layers } from 'lucide-react';
@@ -188,7 +188,7 @@ export const ConeModule: LayoutModule = {
           <MetalSheet d={`M ${-r1} 0 L ${r1} 0 L ${r2} ${-sh} L ${-r2} ${-sh} Z`} />
           <DimensionLine x1={-r1} y1={16} x2={r1} y2={16} label={`D1: ${d1.toFixed(2)}"`} />
           <DimensionLine x1={-r2} y1={-sh - 14} x2={r2} y2={-sh - 14} label={`D2: ${d2.toFixed(2)}"`} />
-          <text x="0" y={42} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Conical Elevation</text>
+          <DraftLabel id="cone-elev-title" x={0} y={42} text="Conical Elevation" fontSize={8.5} className="uppercase tracking-[0.18em]" />
         </g>
       );
     }
@@ -200,8 +200,8 @@ export const ConeModule: LayoutModule = {
           <circle cx={0} cy={0} r={r2} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" strokeDasharray="4 2" />
           <line x1={-r1 - 15} y1={0} x2={r1 + 15} y2={0} stroke={COLORS.AXIS} strokeWidth="0.8" />
           <line x1={0} y1={-r1 - 15} x2={0} y2={r1 + 15} stroke={COLORS.AXIS} strokeWidth="0.8" />
-          <text x="0" y={r1 + 22} textAnchor="middle" fontSize="9" fill={COLORS.DIM} fontWeight="black" className="uppercase tracking-[0.2em]">Top Plan View</text>
-          <text x="0" y={r1 + 34} textAnchor="middle" fontSize="7.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">Outer Ø {d1.toFixed(2)}" • Inner Ø {d2.toFixed(2)}" • H={h.toFixed(2)}"</text>
+          <DraftLabel id="cone-plan-title" x={0} y={r1 + 22} text="Top Plan View" fontSize={8.5} className="uppercase tracking-[0.18em]" />
+          <DraftLabel id="cone-plan-sub" x={0} y={r1 + 37} text={`Outer Ø ${d1.toFixed(2)}" • Inner Ø ${d2.toFixed(2)}" • H=${h.toFixed(2)}"`} color={COLORS.TEXT_CYAN} fontSize={7.2} />
         </g>
       );
     }
@@ -267,13 +267,23 @@ export const ConeModule: LayoutModule = {
             strokeWidth="1"
             strokeDasharray="6 3"
           />
-          <DimensionLine x1={0} y1={0} x2={x1} y2={y1} label={`R: ${(largeR + beadAmt).toFixed(2)}"`} />
-          <text x={0} y={24} textAnchor="middle" fontSize="8.5" fill={COLORS.TEXT_ORANGE} fontWeight="black" className="uppercase tracking-[0.15em]">
-            OUTER ARC (π·D1): {(Math.PI * d1).toFixed(2)}" • INNER ARC (π·D2): {(Math.PI * d2).toFixed(2)}"
-          </text>
-          <text x={0} y={36} textAnchor="middle" fontSize="7.5" fill={COLORS.DIM} fontWeight="bold">
-            R={(largeR + beadAmt).toFixed(2)}" • r={smallR.toFixed(2)}" • θ={totalAngle.toFixed(1)}° • Lap={lapAmt.toFixed(1)}"
-          </text>
+          <DimensionLine id="cone-pat-radius" x1={0} y1={0} x2={x1} y2={y1} label={`R: ${(largeR + beadAmt).toFixed(2)}"`} />
+          <DraftLabel
+            id="cone-pat-arcs"
+            x={0}
+            y={Math.max(y1, y2, sSmallR, 30) + 20}
+            text={`OUTER ARC (π·D1): ${(Math.PI * d1).toFixed(2)}" • INNER ARC (π·D2): ${(Math.PI * d2).toFixed(2)}"`}
+            color={COLORS.TEXT_ORANGE}
+            fontSize={7.8}
+            className="uppercase tracking-[0.1em]"
+          />
+          <DraftLabel
+            id="cone-pat-dims"
+            x={0}
+            y={Math.max(y1, y2, sSmallR, 30) + 35}
+            text={`R=${(largeR + beadAmt).toFixed(2)}" • r=${smallR.toFixed(2)}" • θ=${totalAngle.toFixed(1)}° • Lap=${lapAmt.toFixed(1)}"`}
+            fontSize={7.2}
+          />
         </g>
       );
     }
