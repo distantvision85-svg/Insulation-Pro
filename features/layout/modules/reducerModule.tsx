@@ -150,16 +150,31 @@ export const ReducerModule: LayoutModule = {
 
     if (view === DraftView.ELEVATION) {
       return (
-        <g transform="translate(0, 42)">
+        <g transform="translate(0, 26)">
           <line x1={-r1 - 20} y1={0} x2={r1 + 20} y2={0} stroke={COLORS.AXIS} strokeWidth="0.8" strokeDasharray="5 5" />
           <MetalSheet d={`M ${-r1} 0 L ${r1} 0 L ${sOff + r2} ${-sh} L ${sOff - r2} ${-sh} Z`} />
-          <DimensionLine x1={-r1} y1={16} x2={r1} y2={16} label={`D1: ${d1.toFixed(2)}"`} color={COLORS.DIM} />
+          {/* Base Half-Profile Semicircle & Element Projection Lines */}
+          <path d={`M ${-r1} 0 A ${r1} ${r1} 0 0 0 ${r1} 0`} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="1.4" strokeDasharray="4 2" />
+          {Array.from({ length: 7 }).map((_, idx) => {
+            const ang = (idx / 6) * Math.PI;
+            const bx = -r1 * Math.cos(ang);
+            const by = r1 * Math.sin(ang);
+            const tx = sOff - r2 * Math.cos(ang);
+            return (
+              <g key={`red-el-${idx}`}>
+                <line x1={bx} y1={by} x2={bx} y2={0} stroke={COLORS.PROJECTION} strokeWidth="0.6" strokeDasharray="2 2" opacity={0.7} />
+                <line x1={bx} y1={0} x2={tx} y2={-sh} stroke={COLORS.PROJECTION} strokeWidth="0.65" strokeDasharray="3 2" opacity={0.65} />
+                <text x={bx} y={by + 7} fontSize="6" fill={COLORS.TEXT_ORANGE} fontWeight="bold" textAnchor="middle">{idx + 1}</text>
+              </g>
+            );
+          })}
+          <DimensionLine x1={-r1} y1={r1 + 16} x2={r1} y2={r1 + 16} label={`D1: ${d1.toFixed(2)}"`} color={COLORS.DIM} />
           <DimensionLine x1={sOff - r2} y1={-sh - 14} x2={sOff + r2} y2={-sh - 14} label={`D2: ${d2.toFixed(2)}"`} color={COLORS.TEXT_ORANGE} />
           <DraftLabel id="reducer-lbl-1" x={Math.max(r1, sOff + r2) + 12} y={-sh / 2} text={`H: ${h.toFixed(1)}"`} fontSize={7.5} color={COLORS.TEXT_CYAN} />
           {off !== 0 && (
             <DraftLabel id="reducer-lbl-2" x={Math.max(r1, sOff + r2) + 12} y={-sh / 2 + 11} text={`Off: ${off.toFixed(1)}"`} fontSize={7} color={COLORS.DIM} />
           )}
-          <DraftLabel id="reducer-lbl-3" x={0} y={40} text="Reducer Elevation" fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
+          <DraftLabel id="reducer-lbl-3" x={0} y={r1 + 33} text="Reducer Elevation & Profile" fontSize={8.5} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
         </g>
       );
     }
@@ -224,9 +239,16 @@ export const ReducerModule: LayoutModule = {
 
       return (
         <g transform="translate(0, 0)">
-          {tri.lapOutline.length > 0 && (
-            <path d={polyPath(tri.lapOutline)} fill="rgba(249,115,22,0.14)" stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />
-          )}
+          {tri.lapOutline.length > 0 && (() => {
+            const avg = tri.lapOutline.reduce((acc, p) => ({ x: acc.x + p.x / tri.lapOutline.length, y: acc.y + p.y / tri.lapOutline.length }), { x: 0, y: 0 });
+            const c = toSvg(avg);
+            return (
+              <>
+                <path d={polyPath(tri.lapOutline)} fill="rgba(249,115,22,0.14)" stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />
+                <DraftLabel id="reducer-lbl-lap" x={c.x} y={c.y} text="LAP" fontSize={6.5} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
+              </>
+            );
+          })()}
           <MetalSheet d={polyPath(tri.outline)} />
           {tri.foldLines.map(([a, b], idx) => {
             const sa = toSvg(a);

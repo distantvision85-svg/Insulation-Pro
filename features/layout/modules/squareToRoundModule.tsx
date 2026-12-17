@@ -118,15 +118,16 @@ export const SquareToRoundModule: LayoutModule = {
     const sL = baseL * scale;
     const sR = (topD / 2) * scale;
     const sH = h * scale;
+    const sOff = offX * scale;
 
     if (view === DraftView.ELEVATION) {
       return (
         <g transform="translate(0, 45)">
-          <MetalSheet d={`M ${-sW / 2} 0 L ${sW / 2} 0 L ${sR} ${-sH} L ${-sR} ${-sH} Z`} />
-          <line x1={0} y1={10} x2={0} y2={-sH - 10} stroke={COLORS.AXIS} strokeWidth="0.8" strokeDasharray="6 3" />
+          <MetalSheet d={`M ${-sW / 2} 0 L ${sW / 2} 0 L ${sOff + sR} ${-sH} L ${sOff - sR} ${-sH} Z`} />
+          <line x1={0} y1={10} x2={sOff} y2={-sH - 10} stroke={COLORS.AXIS} strokeWidth="0.8" strokeDasharray="6 3" />
           <DimensionLine x1={-sW / 2} y1={16} x2={sW / 2} y2={16} label={`Base: ${baseW.toFixed(1)}"`} color={COLORS.DIM} />
-          <DimensionLine x1={-sR} y1={-sH - 14} x2={sR} y2={-sH - 14} label={`Top OD: ${topD.toFixed(1)}"`} color={COLORS.TEXT_ORANGE} />
-          <DraftLabel id="squareToRound-lbl-1" x={Math.max(sW / 2, sR) + 10} y={-sH / 2} text={`H: ${h.toFixed(1)}"`} fontSize={7.5} color={COLORS.TEXT_CYAN} />
+          <DimensionLine x1={sOff - sR} y1={-sH - 14} x2={sOff + sR} y2={-sH - 14} label={`Top OD: ${topD.toFixed(1)}"`} color={COLORS.TEXT_ORANGE} />
+          <DraftLabel id="squareToRound-lbl-1" x={Math.max(sW / 2, sOff + sR) + 10} y={-sH / 2} text={`H: ${h.toFixed(1)}"${offX !== 0 ? ` • Off ${offX.toFixed(1)}"` : ''}`} fontSize={7.5} color={COLORS.TEXT_CYAN} />
           <DraftLabel id="squareToRound-lbl-2" x={0} y={40} text="Transition Elevation" fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
         </g>
       );
@@ -134,23 +135,40 @@ export const SquareToRoundModule: LayoutModule = {
 
     if (view === DraftView.PROFILE) {
       const corners: [number, number, string, number, number][] = [
-        [-sW / 2, -sL / 2, 'A', -6, -4],
-        [sW / 2, -sL / 2, 'B', 6, -4],
-        [sW / 2, sL / 2, 'C', 6, 9],
-        [-sW / 2, sL / 2, 'D', -6, 9],
+        [-sW / 2, -sL / 2, 'A', -7, -4],
+        [sW / 2, -sL / 2, 'B', 7, -4],
+        [sW / 2, sL / 2, 'C', 7, 9],
+        [-sW / 2, sL / 2, 'D', -7, 9],
       ];
       return (
         <g transform="translate(0, 0)">
           <rect x={-sW / 2} y={-sL / 2} width={sW} height={sL} fill="none" stroke={COLORS.HEADER} strokeWidth="2" />
-          <circle cx={0} cy={0} r={sR} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
+          <circle cx={sOff} cy={0} r={sR} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
+          <line x1={-sW / 2 - 10} y1={0} x2={sW / 2 + 10} y2={0} stroke={COLORS.AXIS} strokeWidth="0.7" strokeDasharray="5 3" />
+          <line x1={0} y1={-sL / 2 - 10} x2={0} y2={sL / 2 + 10} stroke={COLORS.AXIS} strokeWidth="0.7" strokeDasharray="5 3" />
+          {Array.from({ length: 12 }).map((_, idx) => {
+            const ang = (idx / 12) * Math.PI * 2;
+            const px = sOff + sR * Math.cos(ang);
+            const py = sR * Math.sin(ang);
+            const cx = Math.cos(ang) >= -1e-6 ? sW / 2 : -sW / 2;
+            const cy = Math.sin(ang) >= -1e-6 ? sL / 2 : -sL / 2;
+            return (
+              <g key={`s2r-st-${idx}`}>
+                <line x1={cx} y1={cy} x2={px} y2={py} stroke={COLORS.PROJECTION} strokeWidth="0.6" strokeDasharray="3 2" opacity={0.7} />
+                <circle cx={px} cy={py} r="1.4" fill={COLORS.TEXT_ORANGE} />
+                {idx % 3 === 0 && (
+                  <text x={sOff + (sR + 7) * Math.cos(ang)} y={(sR + 7) * Math.sin(ang) + 2.5} fontSize="6.5" fill={COLORS.TEXT_ORANGE} fontWeight="bold" textAnchor="middle">
+                    {idx + 1}
+                  </text>
+                )}
+              </g>
+            );
+          })}
           {corners.map(([cx, cy, lbl, dx, dy]) => (
-            <g key={lbl}>
-              <line x1={cx} y1={cy} x2={0} y2={0} stroke={COLORS.PROJECTION} strokeWidth="0.7" strokeDasharray="3 2" />
-              <text x={cx + dx} y={cy + dy} textAnchor="middle" fontSize="7.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">{lbl}</text>
-            </g>
+            <text key={lbl} x={cx + dx} y={cy + dy} textAnchor="middle" fontSize="8" fill={COLORS.TEXT_CYAN} fontWeight="bold">{lbl}</text>
           ))}
           <DraftLabel id="squareToRound-lbl-3" x={0} y={sL / 2 + 24} text="Plan Triangulation" fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
-          <DraftLabel id="squareToRound-lbl-4" x={0} y={sL / 2 + 35} text={`Base ${baseW.toFixed(1)}"×${baseL.toFixed(1)}" • Top Ø${topD.toFixed(1)}"`} fontSize={7} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
+          <DraftLabel id="squareToRound-lbl-4" x={0} y={sL / 2 + 35} text={`Base ${baseW.toFixed(1)}"×${baseL.toFixed(1)}" • Top Ø${topD.toFixed(1)}"${offX !== 0 ? ` • Off ${offX.toFixed(1)}"` : ''}`} fontSize={7} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
         </g>
       );
     }
@@ -167,9 +185,16 @@ export const SquareToRoundModule: LayoutModule = {
 
       return (
         <g transform="translate(0, 0)">
-          {tri.lapOutline.length > 0 && (
-            <path d={polyPath(tri.lapOutline)} fill="rgba(249,115,22,0.14)" stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />
-          )}
+          {tri.lapOutline.length > 0 && (() => {
+            const avg = tri.lapOutline.reduce((acc, p) => ({ x: acc.x + p.x / tri.lapOutline.length, y: acc.y + p.y / tri.lapOutline.length }), { x: 0, y: 0 });
+            const c = toSvg(avg);
+            return (
+              <>
+                <path d={polyPath(tri.lapOutline)} fill="rgba(249,115,22,0.14)" stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />
+                <DraftLabel id="squareToRound-lbl-lap" x={c.x} y={c.y} text="LAP" fontSize={6.5} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
+              </>
+            );
+          })()}
           <MetalSheet d={polyPath(tri.outline)} />
           {tri.foldLines.map(([a, b], idx) => {
             const sa = toSvg(a);

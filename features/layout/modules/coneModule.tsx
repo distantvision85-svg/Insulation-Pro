@@ -189,6 +189,7 @@ export const ConeModule: LayoutModule = {
           <MetalSheet d={`M ${-r1} 0 L ${r1} 0 L ${r2} ${-sh} L ${-r2} ${-sh} Z`} />
           <DimensionLine x1={-r1} y1={16} x2={r1} y2={16} label={`D1: ${d1.toFixed(2)}"`} />
           <DimensionLine x1={-r2} y1={-sh - 14} x2={r2} y2={-sh - 14} label={`D2: ${d2.toFixed(2)}"`} />
+          <DraftLabel id="cone-elev-slant" x={(r1 + r2) / 2 + 16} y={-sh / 2} text={`L: ${slant.toFixed(2)}"`} color={COLORS.TEXT_CYAN} fontSize={7.2} />
           <DraftLabel id="cone-elev-title" x={0} y={42} text="Conical Elevation" fontSize={8.5} className="uppercase tracking-[0.18em]" />
         </g>
       );
@@ -269,6 +270,19 @@ export const ConeModule: LayoutModule = {
             strokeDasharray="6 3"
           />
           <DimensionLine id="cone-pat-radius" x1={0} y1={0} x2={x1} y2={y1} label={`R: ${(largeR + beadAmt).toFixed(2)}"`} />
+          {beadAmt > 0 && (
+            <DraftLabel id="cone-pat-bead" x={0} y={-sLargeR - sBead / 2} text="BEAD" color="#10b981" fontSize={6.5} />
+          )}
+          {lAngle > 1 && (
+            <DraftLabel
+              id="cone-pat-lap"
+              x={((outerR + sSmallR) / 2) * Math.cos((radLap + radEnd) / 2)}
+              y={((outerR + sSmallR) / 2) * Math.sin((radLap + radEnd) / 2)}
+              text="LAP"
+              color={COLORS.TEXT_ORANGE}
+              fontSize={6.5}
+            />
+          )}
           <DraftLabel
             id="cone-pat-arcs"
             x={0}

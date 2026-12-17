@@ -488,7 +488,7 @@ export const UnifiedTeeModule: LayoutModule = {
       const lapPx = lapVal * pxPerInch;
 
       return (
-        <g transform="translate(0, 20)">
+        <g transform="translate(0, -18)">
           <rect x={-circWidth/2} y={boxTop} width={circWidth} height={120} fill={COLORS.SHEET} stroke={COLORS.HEADER} strokeWidth="1.5" />
           <rect 
              x={circWidth/2 - lapPx} 
@@ -534,8 +534,63 @@ export const UnifiedTeeModule: LayoutModule = {
             fill="none" stroke={COLORS.TEXT_ORANGE} strokeWidth="3" filter="url(#glow)"
           />
 
-          <DimensionLine id="unifiedTee-dim-stretch" x1={-circWidth/2} y1={boxBottom + 24} x2={circWidth/2 - lapPx} y2={boxBottom + 24} label={`π·D: ${effectiveCirc.toFixed(2)}"`} color={COLORS.TEXT_CYAN} />
-          <DraftLabel id="unifiedTee-lbl-7" x={0} y={boxBottom + 38} text={`LINE OF STRETCHOUT • TOTAL ${fullStretchout}" (W/ LAP)`} fontSize={7.5} color={COLORS.DIM} textAnchor="middle" />
+          <DimensionLine id="unifiedTee-dim-stretch" x1={-circWidth/2} y1={boxBottom + 20} x2={circWidth/2 - lapPx} y2={boxBottom + 20} label={`π·D: ${effectiveCirc.toFixed(2)}"`} color={COLORS.TEXT_CYAN} />
+          <DraftLabel id="unifiedTee-lbl-7" x={0} y={boxBottom + 33} text={`LINE OF STRETCHOUT • TOTAL ${fullStretchout}" (W/ LAP)`} fontSize={7.2} color={COLORS.DIM} textAnchor="middle" />
+
+          {/* Header Opening Cutout (FIG. 99 — Opening in Main Pipe) */}
+          {(() => {
+            const angDeg = Math.min(90, Math.max(30, params.angle ?? 90));
+            const angRad = (angDeg * Math.PI) / 180;
+            const sinA = Math.sin(angRad);
+            const cotA = Math.cos(angRad) / sinA;
+            const mainR = fHeaderOD / 2;
+            const brR = Math.min(fBranchOD / 2, mainR - 0.001);
+            const steps = 24;
+            const rawPts = Array.from({ length: steps + 1 }).map((_, k) => {
+              const phi = (k / steps) * Math.PI * 2;
+              const z = brR * Math.sin(phi);
+              const u = brR * Math.cos(phi);
+              // Circumferential arc distance around header surface
+              const arcY = mainR * Math.asin(Math.max(-1, Math.min(1, z / mainR)));
+              // Axial distance along header pipe
+              const ySurf = Math.sqrt(Math.max(0, mainR * mainR - z * z));
+              const axialX = (u / sinA) + ((mainR - ySurf) * cotA);
+              return { x: axialX, y: arcY };
+            });
+            const minX = Math.min(...rawPts.map(p => p.x));
+            const maxX = Math.max(...rawPts.map(p => p.x));
+            const minY = Math.min(...rawPts.map(p => p.y));
+            const maxY = Math.max(...rawPts.map(p => p.y));
+            const openLen = Math.max(0.1, maxX - minX);
+            const openArcW = Math.max(0.1, maxY - minY);
+            const cxRaw = (minX + maxX) / 2;
+            const scOpen = Math.min(108 / openLen, 42 / openArcW);
+            const cyOpen = boxBottom + 66;
+            const dOpen = rawPts
+              .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${((p.x - cxRaw) * scOpen).toFixed(1)} ${(cyOpen + p.y * scOpen).toFixed(1)}`)
+              .join(' ') + ' Z';
+            const halfW = (openLen / 2) * scOpen;
+            const halfH = (openArcW / 2) * scOpen;
+            return (
+              <g>
+                <line x1={-halfW - 14} y1={cyOpen} x2={halfW + 14} y2={cyOpen} stroke={COLORS.AXIS} strokeWidth="0.7" strokeDasharray="5 3" />
+                <line x1={0} y1={cyOpen - halfH - 8} x2={0} y2={cyOpen + halfH + 8} stroke={COLORS.AXIS} strokeWidth="0.7" strokeDasharray="5 3" />
+                <path d={dOpen} fill="rgba(56,189,248,0.12)" stroke={COLORS.TEXT_CYAN} strokeWidth="2.2" />
+                {rawPts.filter((_, idx) => idx % 3 === 0 && idx < steps).map((p, idx) => (
+                  <circle key={`op-${idx}`} cx={(p.x - cxRaw) * scOpen} cy={cyOpen + p.y * scOpen} r="1.6" fill={COLORS.TEXT_ORANGE} />
+                ))}
+                <DraftLabel
+                  id="unifiedTee-lbl-opening"
+                  x={0}
+                  y={cyOpen + halfH + 14}
+                  text={`OPENING IN PIPE • L ${openLen.toFixed(2)}" × ARC W ${openArcW.toFixed(2)}"`}
+                  fontSize={7}
+                  color={COLORS.TEXT_CYAN}
+                  textAnchor="middle"
+                />
+              </g>
+            );
+          })()}
         </g>
       );
     }

@@ -1,3 +1,4 @@
+import { formatLapOption, getLapOptions } from '../../../utils/units';
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
@@ -113,7 +114,7 @@ export const VesselHeadModule: LayoutModule = {
     };
   },
 
-  Inputs: ({ params, setParams }) => {
+  Inputs: ({ params, setParams, settings }) => {
     const mode = resolveVesselMode(params);
     const headProfile: HeadProfileType = (params.headProfile as HeadProfileType) || '2to1-ellipsoidal';
 
@@ -220,15 +221,21 @@ export const VesselHeadModule: LayoutModule = {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Lap (in)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.5"
-                    value={params.lap ?? 1.5}
-                    onChange={(e) => setParams({ ...params, lap: parseFloat(e.target.value) || 0 })}
-                    className="w-full bg-slate-800 p-3.5 rounded-2xl font-black text-white border border-white/5 text-xs outline-none"
-                  />
+                  <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Lap</label>
+                  <div className="relative">
+                    <select
+                      value={params.lap ?? settings?.defaultLap ?? 1.5}
+                      onChange={(e) => setParams({ ...params, lap: parseFloat(e.target.value) })}
+                      className="w-full bg-slate-800 p-3.5 pr-7 rounded-2xl font-black text-white border border-white/5 text-xs appearance-none outline-none"
+                    >
+                      {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 1.5).map((v) => (
+                        <option key={v} value={v}>
+                          {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
+                  </div>
                 </div>
               </div>
             </>
@@ -283,14 +290,20 @@ export const VesselHeadModule: LayoutModule = {
                 </div>
                 <div className="space-y-1">
                   <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Lock/Corner</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.25"
-                    value={params.lap ?? 1.0}
-                    onChange={(e) => setParams({ ...params, lap: parseFloat(e.target.value) || 0 })}
-                    className="w-full bg-slate-800 p-3.5 rounded-2xl font-black text-white border border-white/5 text-xs outline-none"
-                  />
+                  <div className="relative">
+                    <select
+                      value={params.lap ?? settings?.defaultLap ?? 1.0}
+                      onChange={(e) => setParams({ ...params, lap: parseFloat(e.target.value) })}
+                      className="w-full bg-slate-800 p-3.5 pr-7 rounded-2xl font-black text-white border border-white/5 text-xs appearance-none outline-none"
+                    >
+                      {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 1.0).map((v) => (
+                        <option key={v} value={v}>
+                          {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
+                  </div>
                 </div>
               </div>
             </>
@@ -436,6 +449,18 @@ export const VesselHeadModule: LayoutModule = {
           <MetalSheet d={goreD} fill="rgba(6,182,212,0.10)" stroke={COLORS.INTERSECT} />
           <path d={goreD} fill="none" stroke={COLORS.INTERSECT} strokeWidth="2.3" />
           <line x1={0} y1={yBase} x2={0} y2={yBase - hPx} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="4 3" />
+          {head.stations.slice(1, -1).map((st, idx) => {
+            const sy = yBase - st.arcFromBase * sc;
+            const sw = st.halfWidth * sc;
+            return (
+              <g key={`gore-st-${idx}`}>
+                <line x1={-sw} y1={sy} x2={sw} y2={sy} stroke={COLORS.PROJECTION} strokeWidth="0.7" strokeDasharray="3 2" opacity={0.75} />
+                <circle cx={-sw} cy={sy} r="1.4" fill={COLORS.TEXT_ORANGE} />
+                <circle cx={sw} cy={sy} r="1.4" fill={COLORS.TEXT_ORANGE} />
+                <text x={-sw - 5} y={sy + 2.5} fontSize="6" fill={COLORS.TEXT_CYAN} fontWeight="bold" textAnchor="end">S{idx + 1}</text>
+              </g>
+            );
+          })}
           <DimensionLine x1={-baseHalf} y1={yBase + 14} x2={baseHalf} y2={yBase + 14} label={`Base: ${head.baseGoreWidth.toFixed(2)}"`} color={COLORS.TEXT_ORANGE} />
           <DimensionLine x1={baseHalf + 16} y1={yBase} x2={baseHalf + 16} y2={yBase - hPx} label={`Arc: ${head.meridianLength.toFixed(2)}"`} color={COLORS.TEXT_CYAN} />
         </g>

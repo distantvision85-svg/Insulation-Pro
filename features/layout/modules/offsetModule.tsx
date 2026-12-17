@@ -118,28 +118,44 @@ export const OffsetModule: LayoutModule = {
     const sH = h * scale;
 
     if (view === DraftView.ELEVATION) {
-      const stub = 22;
+      const stub = 20;
       const miterRad = Math.atan(off / h) / 2;
       const dyMiter = r * Math.tan(miterRad);
+      const botCx = -sOff / 2;
       return (
-        <g transform="translate(0, 48)">
+        <g transform="translate(0, 34)">
           {/* Bottom straight run */}
-          <path d={`M ${-sOff / 2 - r} ${stub} L ${-sOff / 2 - r} ${-dyMiter} L ${-sOff / 2 + r} ${dyMiter} L ${-sOff / 2 + r} ${stub} Z`} fill="rgba(71,85,105,0.22)" stroke={COLORS.HEADER} strokeWidth="1.8" />
+          <path d={`M ${botCx - r} ${stub} L ${botCx - r} ${-dyMiter} L ${botCx + r} ${dyMiter} L ${botCx + r} ${stub} Z`} fill="rgba(148,163,184,0.14)" stroke={COLORS.HEADER} strokeWidth="1.8" />
+          {/* End Profile Semicircle & Projection Lines to Bottom Miter */}
+          <path d={`M ${botCx - r} ${stub} A ${r} ${r} 0 0 0 ${botCx + r} ${stub}`} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="1.5" />
+          {Array.from({ length: 7 }).map((_, idx) => {
+            const ang = (idx / 6) * Math.PI;
+            const px = botCx - r * Math.cos(ang);
+            const py = stub + r * Math.sin(ang);
+            const my = ((px - botCx) / Math.max(r, 1)) * dyMiter;
+            return (
+              <g key={`off-prof-${idx}`}>
+                <line x1={px} y1={py} x2={px} y2={my} stroke={COLORS.PROJECTION} strokeWidth="0.65" strokeDasharray="3 2" opacity={0.75} />
+                <circle cx={px} cy={my} r="1.5" fill={COLORS.TEXT_ORANGE} />
+                <text x={px} y={py + 7} fontSize="6" fill={COLORS.TEXT_ORANGE} fontWeight="bold" textAnchor="middle">{idx + 1}</text>
+              </g>
+            );
+          })}
           {/* Top straight run */}
-          <path d={`M ${sOff / 2 - r} ${-sH - stub} L ${sOff / 2 - r} ${-sH - dyMiter} L ${sOff / 2 + r} ${-sH + dyMiter} L ${sOff / 2 + r} ${-sH - stub} Z`} fill="rgba(71,85,105,0.22)" stroke={COLORS.HEADER} strokeWidth="1.8" />
+          <path d={`M ${sOff / 2 - r} ${-sH - stub} L ${sOff / 2 - r} ${-sH - dyMiter} L ${sOff / 2 + r} ${-sH + dyMiter} L ${sOff / 2 + r} ${-sH - stub} Z`} fill="rgba(148,163,184,0.14)" stroke={COLORS.HEADER} strokeWidth="1.8" />
           {/* Offset middle travel piece */}
-          <MetalSheet d={`M ${-sOff / 2 - r} ${-dyMiter} L ${-sOff / 2 + r} ${dyMiter} L ${sOff / 2 + r} ${-sH + dyMiter} L ${sOff / 2 - r} ${-sH - dyMiter} Z`} />
+          <MetalSheet d={`M ${botCx - r} ${-dyMiter} L ${botCx + r} ${dyMiter} L ${sOff / 2 + r} ${-sH + dyMiter} L ${sOff / 2 - r} ${-sH - dyMiter} Z`} />
           {/* Miter cut lines */}
-          <line x1={-sOff / 2 - r} y1={-dyMiter} x2={-sOff / 2 + r} y2={dyMiter} stroke={COLORS.INTERSECT} strokeWidth="2.2" strokeDasharray="4 2" />
+          <line x1={botCx - r} y1={-dyMiter} x2={botCx + r} y2={dyMiter} stroke={COLORS.INTERSECT} strokeWidth="2.2" strokeDasharray="4 2" />
           <line x1={sOff / 2 - r} y1={-sH - dyMiter} x2={sOff / 2 + r} y2={-sH + dyMiter} stroke={COLORS.INTERSECT} strokeWidth="2.2" strokeDasharray="4 2" />
-          <line x1={-sOff / 2} y1={stub + 6} x2={-sOff / 2} y2={0} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="5 3" />
-          <line x1={-sOff / 2} y1={0} x2={sOff / 2} y2={-sH} stroke={COLORS.BRANCH_ARC} strokeWidth="1" strokeDasharray="6 3" />
+          <line x1={botCx} y1={stub + r + 8} x2={botCx} y2={0} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="5 3" />
+          <line x1={botCx} y1={0} x2={sOff / 2} y2={-sH} stroke={COLORS.BRANCH_ARC} strokeWidth="1" strokeDasharray="6 3" />
           <line x1={sOff / 2} y1={-sH} x2={sOff / 2} y2={-sH - stub - 6} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="5 3" />
-          <DimensionLine x1={-sOff / 2} y1={stub + 14} x2={sOff / 2} y2={stub + 14} label={`Offset: ${off}"`} color={COLORS.DIM} />
+          <DimensionLine x1={botCx} y1={stub + r + 18} x2={sOff / 2} y2={stub + r + 18} label={`Offset: ${off}"`} color={COLORS.DIM} />
           <DraftLabel id="offset-lbl-1" x={sOff / 2 + r + 8} y={-sH / 2} text={`Run: ${h.toFixed(1)}"`} fontSize={7} color={COLORS.TEXT_CYAN} />
           <DraftLabel id="offset-lbl-2" x={sOff / 2 + r + 8} y={-sH / 2 + 10} text={`Travel: ${travel.toFixed(2)}"`} fontSize={7} color={COLORS.TEXT_ORANGE} />
-          <DraftLabel id="offset-lbl-3" x={-sOff / 2 - r - 6} y={-sH - stub + 8} text={`OD: ${fOD.toFixed(2)}"`} fontSize={7} color={COLORS.DIM} textAnchor="end" />
-          <DraftLabel id="offset-lbl-4" x={0} y={stub + 34} text="Mitered Offset Elevation" fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
+          <DraftLabel id="offset-lbl-3" x={botCx - r - 6} y={-sH - stub + 8} text={`OD: ${fOD.toFixed(2)}"`} fontSize={7} color={COLORS.DIM} textAnchor="end" />
+          <DraftLabel id="offset-lbl-4" x={0} y={stub + r + 35} text="Mitered Offset Elevation & Profile" fontSize={8.5} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
         </g>
       );
     }
@@ -203,36 +219,58 @@ export const OffsetModule: LayoutModule = {
     }
 
     if (view === DraftView.PATTERN) {
-      const circWidth = 240;
+      const totalWidth = 256;
       const sheetHeight = 110;
       const lapAmt = Math.max(0, params.lap ?? 1.5);
-      const totalStretch = Math.PI * fOD + lapAmt;
+      const circ = Math.PI * fOD;
+      const totalStretch = circ + lapAmt;
+      const bodyPx = totalStretch > 0 ? totalWidth * (circ / totalStretch) : totalWidth;
+      const lapPx = totalWidth - bodyPx;
+      const startX = -totalWidth / 2;
+      const seamX = startX + bodyPx;
       const maxVal = Math.max(...ordinates.map(o => o.value), 0.1);
-      const qLabels = ['0', 'Q1', 'Q2', 'Q3', 'End'];
+      const ordLen = Math.max(ordinates.length - 1, 1);
+      const step = Math.max(1, Math.floor(ordLen / 12));
+      const quarter = Math.max(1, Math.round(ordLen / 4));
       return (
-        <g transform="translate(0, 50)">
-          <MetalSheet d={`M ${-circWidth / 2} 0 L ${circWidth / 2} 0 L ${circWidth / 2} ${-sheetHeight} L ${-circWidth / 2} ${-sheetHeight} Z`} />
-          <path
-            d={ordinates.reduce((acc, o, i) => {
-              const x = (i / Math.max(ordinates.length - 1, 1)) * circWidth - circWidth / 2;
-              const y = -20 - (o.value / maxVal) * (sheetHeight * 0.65);
-              return acc + (i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
-            }, "")}
-            fill="none" stroke={COLORS.INTERSECT} strokeWidth="3.5" filter="url(#glow)"
-          />
-          {qLabels.map((lbl, idx) => {
-            const x = -circWidth / 2 + (idx / 4) * circWidth;
+        <g transform="translate(0, 42)">
+          <MetalSheet d={`M ${startX} 0 L ${startX + totalWidth} 0 L ${startX + totalWidth} ${-sheetHeight} L ${startX} ${-sheetHeight} Z`} />
+          {lapPx > 1 && (
+            <>
+              <rect x={seamX} y={-sheetHeight} width={lapPx} height={sheetHeight} fill="rgba(249,115,22,0.12)" />
+              <line x1={seamX} y1={0} x2={seamX} y2={-sheetHeight} stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />
+              <DraftLabel id="offset-lbl-lap" x={seamX + lapPx / 2} y={-sheetHeight / 2} text="LAP" fontSize={7} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
+            </>
+          )}
+          {ordinates.map((o, i) => {
+            if (i % step !== 0 && i !== ordLen) return null;
+            const x = startX + (i / ordLen) * bodyPx;
+            const y = -16 - (o.value / maxVal) * (sheetHeight * 0.7);
+            const cycle = i % ordLen;
+            let qNum = 1;
+            if (cycle <= quarter) qNum = cycle + 1;
+            else if (cycle <= quarter * 2) qNum = (quarter * 2 - cycle) + 1;
+            else if (cycle <= quarter * 3) qNum = (cycle - quarter * 2) + 1;
+            else qNum = (ordLen - cycle) + 1;
             return (
-              <g key={lbl}>
-                <line x1={x} y1={0} x2={x} y2={4} stroke={COLORS.DIM} strokeWidth="0.8" />
-                <text x={x} y={11} textAnchor="middle" fontSize="6.5" fill={COLORS.DIM} fontWeight="bold">{lbl}</text>
+              <g key={`off-ord-${i}`}>
+                <line x1={x} y1={-sheetHeight} x2={x} y2={0} stroke={COLORS.PROJECTION} strokeWidth="0.6" opacity={0.45} />
+                <line x1={x - 2.5} y1={y} x2={x + 2.5} y2={y} stroke={COLORS.TEXT_ORANGE} strokeWidth="1.6" />
+                <text x={x} y={10} textAnchor="middle" fontSize="7" fill={COLORS.TEXT_CYAN} fontWeight="bold">{qNum}</text>
               </g>
             );
           })}
-          <DraftLabel id="offset-lbl-7" x={-circWidth / 2} y={-sheetHeight - 5} text={`Max Cutback: ${maxVal.toFixed(2)}"`} fontSize={7} color={COLORS.TEXT_CYAN} />
-          <DraftLabel id="offset-lbl-8" x={circWidth / 2} y={-sheetHeight - 5} text={`π·D = ${(Math.PI * fOD).toFixed(2)}"`} fontSize={7} color={COLORS.TEXT_ORANGE} textAnchor="end" />
-          <DraftLabel id="offset-lbl-9" x={0} y={24} text="Miter Cutback Pattern" fontSize={9} color={COLORS.TEXT_ORANGE} textAnchor="middle" className="uppercase tracking-[0.2em]" />
-          <DraftLabel id="offset-lbl-10" x={0} y={35} text={`Stretchout (w/ ${lapAmt.toFixed(1)}" Lap): ${totalStretch.toFixed(2)}"`} fontSize={7} color={COLORS.DIM} textAnchor="middle" />
+          <path
+            d={ordinates.reduce((acc, o, i) => {
+              const x = startX + (i / ordLen) * bodyPx;
+              const y = -16 - (o.value / maxVal) * (sheetHeight * 0.7);
+              return acc + (i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
+            }, "")}
+            fill="none" stroke={COLORS.INTERSECT} strokeWidth="3.2" filter="url(#glow)"
+          />
+          <DimensionLine id="offset-dim-stretch" x1={startX} y1={22} x2={seamX} y2={22} label={`π·D: ${circ.toFixed(2)}"`} color={COLORS.TEXT_CYAN} />
+          <DraftLabel id="offset-lbl-7" x={startX} y={-sheetHeight - 6} text={`Max Cutback: ${maxVal.toFixed(2)}"`} fontSize={7} color={COLORS.TEXT_CYAN} />
+          <DraftLabel id="offset-lbl-10" x={0} y={37} text={`LINE OF STRETCHOUT • TOTAL ${totalStretch.toFixed(2)}" (W/ LAP)`} fontSize={7.5} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
     }
