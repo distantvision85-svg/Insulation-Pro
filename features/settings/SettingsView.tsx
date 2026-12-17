@@ -62,7 +62,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
     const photoCount = Object.keys(photos).length;
     const payload = {
       app: 'Insulation Pro',
-      version: '3.4.0',
+      version: '3.12.0',
       exportedAt: new Date().toISOString(),
       settings,
       projects,
@@ -350,6 +350,19 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       <section className="space-y-3">
         <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Interface & Field Ergonomics</h2>
         <div className="bg-slate-900 rounded-3xl border border-white/10 divide-y divide-white/5 overflow-hidden shadow-xl">
+          <div className="p-4 flex justify-between items-center">
+            <div>
+              <span className="block font-bold text-sm text-slate-200">Daylight Blueprint Mode</span>
+              <span className="text-[10px] font-semibold text-slate-500">High-contrast light Drafting Board for sunlit pipe racks</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSettings({ ...settings, daylightMode: !settings.daylightMode })}
+              className={`w-12 h-6 rounded-full transition-colors relative ${settings.daylightMode ? 'bg-orange-600' : 'bg-slate-700'}`}
+            >
+              <div className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${settings.daylightMode ? 'translate-x-6' : 'translate-x-0'}`} />
+            </button>
+          </div>
           <div className="p-4 flex justify-between items-center">
             <span className="font-bold text-sm text-slate-200">Show Layout Grid</span>
             <button
@@ -700,7 +713,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       <div className="pt-4 text-center space-y-1.5">
         <div className="inline-flex items-center gap-1.5 text-emerald-400">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.10.0</span>
+          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.12.0</span>
         </div>
         <p className="text-[10px] text-slate-500 uppercase tracking-widest">SMACNA / MICA / ASTM C585 Field Utility</p>
       </div>

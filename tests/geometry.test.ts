@@ -3,16 +3,17 @@ import { TRADE_NOTEBOOKS } from '../utils/tradeNotebooks';
 import { parseMaterialLabelText, reconcileManifestAgainstBom, mergeIntoMaterialsGuide, buildManifestCsv, DEFAULT_MATERIALS_GUIDE } from '../utils/materialManifest';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cToF, formatInchesFraction, formatLength, formatNominalDisplay, formatResultValue, formatSvgInchesLabel, formatThicknessDisplay, getUnitReadoutMode, parseNominalInches, unitSettingsForMode, formatLapOption, getLapOptions } from '../utils/units';
+import { cToF, formatInchesFraction, formatLength, formatNominalDisplay, formatResultValue, formatSvgInchesLabel, formatThicknessDisplay, getUnitReadoutMode, parseNominalInches, unitSettingsForMode, formatLapOption, getInsulationThicknessOptions, getLapOptions } from '../utils/units';
 import { PIPE_SIZES } from '../constants';
-import { buildDxfContent, buildTiledPrintHtml } from '../utils/patternExport';
+import { buildCutListSummaryText, buildDxfContent, buildTakeOffCutListText, buildTiledPrintHtml, computeTeeHeaderOpening } from '../utils/patternExport';
 import { parseVoiceTakeOff } from '../utils/voiceParser';
-import { computeProjectCutNesting, buildCutListCsv } from '../utils/sheetNesting';
-import { DEFAULT_SETTINGS, DEFAULT_SPEC_PRESETS } from '../constants';
+import { computeProjectCutNesting, buildCutListCsv, computeSingleLayoutNesting } from '../utils/sheetNesting';
+import { DEFAULT_LAYOUT_PRESETS, DEFAULT_SETTINGS, DEFAULT_SPEC_PRESETS } from '../constants';
 import { unfoldReducerPattern, unfoldSquareToRoundPattern } from '../utils/triangulation';
 import { buildWireframeScene, circleXZ } from '../utils/wireframe3d';
 import { getTakeOffSizing } from '../utils/fittingSizing';
-import { computeProjectBom, buildProjectBomCsv, buildBlanketScheduleCsv, buildAutoTakeOffName } from '../utils/projectBom';
+import { computeProjectBom, buildProjectBomCsv, buildBlanketScheduleCsv, buildAutoTakeOffName, buildSupplyHouseOrderText } from '../utils/projectBom';
+import { evaluateTapeExpression, lookupPipeByCircumference } from '../utils/fieldTapeCalc';
 import { ElbowModule } from '../features/layout/modules/elbowModule';
 import { ConeModule } from '../features/layout/modules/coneModule';
 import { OffsetModule } from '../features/layout/modules/offsetModule';
@@ -931,4 +932,111 @@ test('v3.9.1: getLapOptions defaults to 1-5 in and respects custom Settings min/
   assert.equal(formatLapOption(1.5, 'imperial', 'fraction16'), '1-1/2"');
   assert.equal(formatLapOption(2, 'metric'), '51 mm');
   assert.equal(formatLapOption(2, 'si'), '0.051 m');
+});
+
+test('v3.11.0: Tee header opening in DXF & 1:1 print, cut-list formatters, and insulation dropdown options', () => {
+  const teeParams = makeParams('tee', { mainDiameter: 6.625, branchDiameter: 4.5, insulationThickness: 1.5, angle: 90, lap: 2 });
+  const { results, ordinates } = UnifiedTeeModule.calculate(teeParams);
+
+  const opening90 = computeTeeHeaderOpening(teeParams, 48);
+  assert.ok(opening90);
+  assert.equal(opening90!.pts.length, 48);
+  assert.ok(Math.abs(opening90!.length - 7.5) < 0.05); // 4.5 + 3 = 7.5" axial length at 90 deg
+  assert.ok(opening90!.arcWidth > 7.5); // arc along header > chord
+
+  const opening45 = computeTeeHeaderOpening({ ...teeParams, angle: 45 }, 48);
+  assert.ok(opening45 && opening45.length > opening90!.length * 1.3);
+
+  const dxf = buildDxfContent(teeParams, results, ordinates);
+  assert.ok(dxf.includes('HEADER_OPENING'));
+  assert.ok(dxf.includes('CENTERLINE'));
+
+  const html = buildTiledPrintHtml(teeParams, results, ordinates, DEFAULT_SETTINGS);
+  assert.ok(html.includes('HEADER OPENING CUTOUT (FIG. 99)'));
+
+  const cutText = buildCutListSummaryText(teeParams, results, ordinates, DEFAULT_SETTINGS, 'Universal Saddle Tee');
+  assert.ok(cutText.includes('INSULATION PRO — CUT LIST'));
+  assert.ok(cutText.includes('Header Opening (FIG. 99)'));
+  assert.ok(cutText.includes('MARKING ORDINATES'));
+
+  const takeOffText = buildTakeOffCutListText(
+    'Line: 6" Steam Main',
+    'Spec: 6" IPS | 2" Mineral Wool',
+    [{ label: 'Fabrication Cut', value: '33.50', unit: 'in' }],
+    DEFAULT_SETTINGS,
+    '90lr: 4'
+  );
+  assert.ok(takeOffText.includes('TAKE-OFF CUT LIST'));
+  assert.ok(takeOffText.includes('FITTINGS: 90lr: 4'));
+
+  const insulOpts = getInsulationThicknessOptions(2.25);
+  assert.ok(insulOpts.includes(0) && insulOpts.includes(1.5) && insulOpts.includes(2.25) && insulOpts.includes(6));
+});
+
+test('v3.12.0: single-layout interlocking gore nesting, field tape math, wrap-around pipe ID, and supply-house order text', () => {
+  // 1. Interlocking 4-pc gored elbow nesting saves metal vs non-interlocked rectangles
+  const elbowParams = makeParams('gored-elbow', { nominal: '6', mainDiameter: 6.625, thickness: 1.5, radiusType: 'LR', numPieces: 4, angle: 90, lap: 2 });
+  const elbowCalc = ElbowModule.calculate(elbowParams);
+  const nest36 = computeSingleLayoutNesting(elbowParams, elbowCalc.results, elbowCalc.ordinates, '36x120');
+  assert.equal(nest36.pieceCount, 4);
+  assert.equal(nest36.interlocked, true);
+  assert.ok(nest36.nestedLinearIn < nest36.rawLinearIn);
+  assert.ok(nest36.savedPercent >= 10);
+
+  const nest48 = computeSingleLayoutNesting(elbowParams, elbowCalc.results, elbowCalc.ordinates, '48x96');
+  assert.equal(nest48.sheetWidth, 48);
+
+  // 2. Shop fractional tape math
+  const sum = evaluateTapeExpression('14-7/16 + 2-3/8 - 1-1/2');
+  assert.ok(sum);
+  assert.ok(Math.abs(sum!.value - 15.3125) < 1e-6);
+  assert.equal(sum!.formatted16, '15-5/16"');
+
+  const div = evaluateTapeExpression('36 / 4');
+  assert.ok(div && Math.abs(div.value - 9) < 1e-6);
+
+  // 3. Wrap-around circumference pipe ID lookup (6" IPS bare OD = 6.625" -> circ = 20.813")
+  const bareMatch = lookupPipeByCircumference(Math.PI * 6.625, 0, 'IPS');
+  assert.ok(bareMatch && bareMatch.matches[0].nominal === '6');
+  assert.ok(Math.abs(bareMatch!.matches[0].deltaODIn) < 0.01);
+
+  // 6" IPS + 1.5" ASTM C585 insulation (outer OD = 9.625" -> circ ~ 30.24")
+  const insulMatch = lookupPipeByCircumference(30.24, 1.5, 'IPS');
+  assert.ok(insulMatch && insulMatch.matches[0].nominal === '6');
+  assert.ok(insulMatch!.matches[0].jacketSize.length > 0);
+
+  // 4. Default layout presets & Supply-House clipboard order formatter
+  assert.ok(DEFAULT_LAYOUT_PRESETS.length >= 4);
+  const sampleProj: Project = {
+    id: 'p_ord',
+    name: 'Boiler Header #2',
+    client: 'North Mill',
+    location: 'Unit 3',
+    status: 'active',
+    createdAt: Date.now(),
+    notes: '',
+    progress: 25,
+    logs: [],
+    items: [
+      {
+        id: 'i1',
+        name: '6" × 1.5" • 100 ft',
+        type: 'insulation',
+        timestamp: Date.now(),
+        parameters: { nominalSize: '6', pipeOD: 6.625, thickness: 1.5, layerCount: 1, length: 100, rollWidth: 36, jacketType: 'Aluminum 0.016', fittings: { '90lr': 4 } },
+        results: [
+          { label: 'Net Surface Area', value: '252.0', unit: 'sq ft' },
+          { label: 'Roll Lin. Ft', value: '90.0', unit: 'lin ft' },
+          { label: '3-ft Sheets Req.', value: 36, unit: 'sheets' },
+          { label: 'Banding Stock', value: '120', unit: 'lin ft' },
+          { label: 'Wing Seals', value: 40, unit: 'pcs' },
+        ],
+      },
+    ],
+  };
+  const orderText = buildSupplyHouseOrderText(sampleProj);
+  assert.ok(orderText.includes('SUPPLY-HOUSE MATERIAL ORDER'));
+  assert.ok(orderText.includes('Boiler Header #2'));
+  assert.ok(orderText.includes('STRAIGHT PIPE JACKETING'));
+  assert.ok(orderText.includes('PREFAB FITTING COVERS'));
 });

@@ -6,7 +6,9 @@ import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
 import { unfoldReducerPattern } from '../../../utils/triangulation';
 import { Vec3, circleXZ } from '../../../utils/wireframe3d';
-import { ChevronDown, Thermometer, Box } from 'lucide-react';
+import NumericInput from '../../../components/NumericInput';
+import { formatLapOption, getInsulationThicknessOptions } from '../../../utils/units';
+import { ArrowLeftRight, ChevronDown, Thermometer, Box } from 'lucide-react';
 
 const COLORS = {
   HEADER: "#cbd5e1",
@@ -65,16 +67,30 @@ export const ReducerModule: LayoutModule = {
     };
   },
 
-  Inputs: ({ params, setParams, pipeSpecs }) => {
+  Inputs: ({ params, setParams, pipeSpecs, settings }) => {
     const rawD1 = params.mainDiameter || pipeSpecs.od || 8.625;
     const rawD2 = params.branchDiameter || 4.5;
 
     return (
       <div className="space-y-3 pb-24 animate-in fade-in duration-500">
         <div className="bg-slate-900/50 backdrop-blur-md rounded-[32px] p-5 border border-white/5 shadow-xl">
-          <div className="flex items-center gap-2 mb-4">
-            <Box className="w-3 h-3 text-indigo-400" />
-            <span className="text-[9px] font-black text-white uppercase tracking-widest">Interface Boundary</span>
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <div className="flex items-center gap-2">
+              <Box className="w-3 h-3 text-indigo-400" />
+              <span className="text-[9px] font-black text-white uppercase tracking-widest">Interface Boundary</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setParams({
+                ...params,
+                mainDiameter: rawD2,
+                branchDiameter: rawD1,
+              })}
+              className="px-2.5 py-1 rounded-xl bg-slate-800 border border-white/10 text-[9px] font-black text-slate-300 uppercase tracking-wider flex items-center gap-1.5 hover:border-indigo-500/50 active:scale-95 transition-all"
+              title="Swap Large & Small End"
+            >
+              <ArrowLeftRight className="w-3 h-3 text-orange-400" /> Swap
+            </button>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
@@ -120,15 +136,28 @@ export const ReducerModule: LayoutModule = {
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1">
               <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Height (in)</label>
-              <input type="number" value={params.height ?? 12} onChange={e => setParams({ ...params, height: parseFloat(e.target.value) || 0 })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
+              <NumericInput min={0.5} value={params.height ?? 12} onChange={v => setParams({ ...params, height: v })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
             </div>
             <div className="space-y-1">
               <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Offset (X)</label>
-              <input type="number" value={params.offset ?? 0} onChange={e => setParams({ ...params, offset: parseFloat(e.target.value) || 0 })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
+              <NumericInput value={params.offset ?? 0} onChange={v => setParams({ ...params, offset: v })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Insul (in)</label>
-              <input type="number" step="0.5" value={params.insulationThickness ?? 1.5} onChange={e => setParams({ ...params, insulationThickness: parseFloat(e.target.value) || 0 })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
+              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Insulation</label>
+              <div className="relative">
+                <select
+                  value={params.insulationThickness ?? 1.5}
+                  onChange={e => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}
+                  className="w-full h-11 bg-slate-800 rounded-xl pl-3 pr-7 text-[11px] font-black text-white border border-white/5 appearance-none outline-none"
+                >
+                  {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).map((v) => (
+                    <option key={v} value={v}>
+                      {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
+              </div>
             </div>
           </div>
         </div>

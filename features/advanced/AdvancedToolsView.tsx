@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { GlobalPipeSpecs, AppSettings, Project, SavedItem, LayoutParams, MaterialManifestEntry, MaterialGuideEntry } from '../../types';
 import { loadMaterialsGuide } from '../../utils/materialManifest';
 import MaterialReceivingPanel from './MaterialReceivingPanel';
+import FieldTapePanel from './FieldTapePanel';
 import TradeNotebookDiagram from './TradeNotebookDiagram';
 import { TRADE_NOTEBOOKS } from '../../utils/tradeNotebooks';
 import { PIPE_SIZES, INSULATION_TYPES } from '../../constants';
@@ -48,7 +49,8 @@ import {
   ListChecks,
   PackageCheck,
   ExternalLink,
-  ChevronDown
+  ChevronDown,
+  Ruler
 } from 'lucide-react';
 
 interface AdvancedToolsProps {
@@ -88,7 +90,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
 }) => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'thermal' | 'vision' | 'receiving' | 'labor' | 'library'>('thermal');
+  const [activeTab, setActiveTab] = useState<'thermal' | 'tape' | 'vision' | 'receiving' | 'labor' | 'library'>('thermal');
   const [materialsGuide, setMaterialsGuide] = useState<MaterialGuideEntry[]>(() => loadMaterialsGuide());
   const [guideSearch, setGuideSearch] = useState('');
   const [openNotebookId, setOpenNotebookId] = useState<string | null>(TRADE_NOTEBOOKS[0]?.id || null);
@@ -428,9 +430,10 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
 
   return (
     <div className="flex flex-col h-full bg-slate-50">
-      <div className="bg-white border-b border-slate-200 p-2 flex gap-1 sticky top-0 z-30 shadow-sm">
+      <div className="bg-white border-b border-slate-200 p-2 flex gap-1 sticky top-0 z-30 shadow-sm overflow-x-auto no-scrollbar">
         {[
           { id: 'thermal', label: 'Thermal', icon: <Zap className="w-3.5 h-3.5" /> },
+          { id: 'tape', label: 'Tape', icon: <Ruler className="w-3.5 h-3.5" /> },
           { id: 'vision', label: 'Plates', icon: <ScanLine className="w-3.5 h-3.5" /> },
           { id: 'receiving', label: 'Receiving', icon: <PackageCheck className="w-3.5 h-3.5" /> },
           { id: 'labor', label: 'Labor', icon: <Clock className="w-3.5 h-3.5" /> },
@@ -439,7 +442,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
           <button
             key={tab.id}
             onClick={() => switchTab(tab.id as any)}
-            className={`flex-1 flex items-center justify-center gap-1 py-3 px-1.5 rounded-2xl text-[9px] font-black uppercase tracking-wider transition-all ${
+            className={`flex-1 min-w-[64px] shrink-0 flex items-center justify-center gap-1 py-3 px-2 rounded-2xl text-[9px] font-black uppercase tracking-wider transition-all ${
               activeTab === tab.id ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-400 hover:bg-slate-50'
             }`}
           >
@@ -651,6 +654,8 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
             )}
           </div>
         )}
+
+        {activeTab === 'tape' && <FieldTapePanel settings={settings} />}
 
         {activeTab === 'vision' && (
           <div className="space-y-5 animate-in fade-in duration-300">

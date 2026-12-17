@@ -274,3 +274,17 @@ export function formatLapOption(
   }
   return `${Number.isInteger(inches) ? inches.toFixed(0) : Number(inches.toFixed(2))}"`;
 }
+
+export const STANDARD_INSULATION_THICKNESSES = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6];
+
+export function getInsulationThicknessOptions(includeValue?: number): number[] {
+  const opts = [...STANDARD_INSULATION_THICKNESSES];
+  if (typeof includeValue === 'number' && Number.isFinite(includeValue) && includeValue >= 0) {
+    const norm = Number(includeValue.toFixed(3));
+    if (!opts.some(v => Math.abs(v - norm) < 1e-3)) {
+      opts.push(norm);
+      opts.sort((a, b) => a - b);
+    }
+  }
+  return opts;
+}

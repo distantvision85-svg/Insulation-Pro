@@ -1,4 +1,5 @@
-import { formatLapOption, getLapOptions } from '../../../utils/units';
+import NumericInput from '../../../components/NumericInput';
+import { formatLapOption, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
@@ -194,24 +195,28 @@ export const ValveBoxModule: LayoutModule = {
 
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insul (in)</label>
-              <input
-                type="number"
-                min="0.5"
-                step="0.5"
-                value={params.insulationThickness ?? 1.5}
-                onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) || 0.5 })}
-                className="w-full bg-slate-800 p-3.5 rounded-2xl font-black text-white border border-white/5 text-xs outline-none"
-              />
+              <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insulation</label>
+              <div className="relative">
+                <select
+                  value={params.insulationThickness ?? 1.5}
+                  onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}
+                  className="w-full bg-slate-800 p-3.5 pr-7 rounded-2xl font-black text-white border border-white/5 text-xs appearance-none outline-none"
+                >
+                  {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).filter((v) => v >= 0.5).map((v) => (
+                    <option key={v} value={v}>
+                      {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
+              </div>
             </div>
             <div className="space-y-1">
               <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Bolt Pull (in)</label>
-              <input
-                type="number"
-                min="0"
-                step="0.5"
+              <NumericInput
+                min={0}
                 value={params.boltPullClearance ?? 2.5}
-                onChange={(e) => setParams({ ...params, boltPullClearance: parseFloat(e.target.value) || 0 })}
+                onChange={(v) => setParams({ ...params, boltPullClearance: v })}
                 className="w-full bg-slate-800 p-3.5 rounded-2xl font-black text-white border border-white/5 text-xs outline-none"
               />
             </div>
@@ -244,12 +249,20 @@ export const ValveBoxModule: LayoutModule = {
               <span className="text-[9px] font-black text-cyan-400 uppercase">{spec.bonnetNote}</span>
             </div>
             <input
-              type="number"
-              min="0"
-              step="0.25"
+              type="text"
+              inputMode="decimal"
               placeholder={`Auto: ${spec.bonnetHeight.toFixed(2)}"`}
               value={params.bonnetHeight ?? ''}
-              onChange={(e) => setParams({ ...params, bonnetHeight: e.target.value ? parseFloat(e.target.value) : undefined })}
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (raw === '') {
+                  setParams({ ...params, bonnetHeight: undefined });
+                  return;
+                }
+                if (!/^\d*\.?\d*$/.test(raw)) return;
+                const parsed = parseFloat(raw);
+                if (Number.isFinite(parsed)) setParams({ ...params, bonnetHeight: Math.max(0, parsed) });
+              }}
               className="w-full bg-slate-800 p-3 rounded-2xl font-black text-white border border-white/5 text-xs outline-none"
             />
           </div>

@@ -5,6 +5,8 @@ import { MetalSheet, DimensionLine, DraftLabel, Wireframe3D } from '../DraftingP
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
 import { Vec3, circleXZ } from '../../../utils/wireframe3d';
+import NumericInput from '../../../components/NumericInput';
+import { formatLapOption, getInsulationThicknessOptions } from '../../../utils/units';
 import { ChevronDown, Target } from 'lucide-react';
 
 const COLORS = {
@@ -63,7 +65,7 @@ export const OffsetModule: LayoutModule = {
     };
   },
 
-  Inputs: ({ params, setParams, pipeSpecs, onPipeSpecsChange }) => (
+  Inputs: ({ params, setParams, pipeSpecs, onPipeSpecsChange, settings }) => (
     <div className="space-y-3 pb-24 animate-in fade-in duration-500">
       <div className="bg-slate-900/50 backdrop-blur-md rounded-[32px] p-5 border border-white/5 shadow-xl">
         <div className="flex items-center gap-2 mb-4">
@@ -91,15 +93,28 @@ export const OffsetModule: LayoutModule = {
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1">
               <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Offset (in)</label>
-              <input type="number" value={params.offset ?? 6} onChange={e => setParams({ ...params, offset: parseFloat(e.target.value) || 0 })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
+              <NumericInput min={0} value={params.offset ?? 6} onChange={v => setParams({ ...params, offset: v })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
             </div>
             <div className="space-y-1">
               <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Run (in)</label>
-              <input type="number" value={params.height ?? 12} onChange={e => setParams({ ...params, height: parseFloat(e.target.value) || 0 })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
+              <NumericInput min={0.5} value={params.height ?? 12} onChange={v => setParams({ ...params, height: v })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Insul (in)</label>
-              <input type="number" step="0.5" value={params.insulationThickness ?? 1.5} onChange={e => setParams({ ...params, insulationThickness: parseFloat(e.target.value) || 0 })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
+              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Insulation</label>
+              <div className="relative">
+                <select
+                  value={params.insulationThickness ?? 1.5}
+                  onChange={e => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}
+                  className="w-full h-11 bg-slate-800 rounded-xl pl-3 pr-7 text-[11px] font-black text-white border border-white/5 appearance-none outline-none"
+                >
+                  {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).map((v) => (
+                    <option key={v} value={v}>
+                      {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
+              </div>
             </div>
           </div>
         </div>

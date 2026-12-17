@@ -12,7 +12,7 @@ import {
 } from '../../types';
 import { JACKET_TYPES, PIPE_SYSTEMS, INSULATION_TYPES } from '../../constants';
 import { developProjectSpec } from '../../services/geminiService';
-import { computeProjectBom, buildProjectBomCsv, buildBlanketScheduleCsv } from '../../utils/projectBom';
+import { computeProjectBom, buildProjectBomCsv, buildBlanketScheduleCsv, buildSupplyHouseOrderText } from '../../utils/projectBom';
 import { getPhotoThumbnail, getPhotoThumbnails } from '../../utils/photoStore';
 import { printShopCutPacket } from '../../utils/shopPacketPrint';
 import ProjectManifestTab from './ProjectManifestTab';
@@ -44,7 +44,9 @@ import {
   Sliders,
   Pencil,
   Package,
-  Printer
+  Printer,
+  Copy,
+  Check
 } from 'lucide-react';
 
 interface ProjectListProps {
@@ -113,6 +115,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
   const [specError, setSpecError] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [noteInput, setNoteInput] = useState('');
+  const [copiedOrder, setCopiedOrder] = useState(false);
   const [selectedItemPhoto, setSelectedItemPhoto] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'measured' | 'fabricated' | 'installed'>('all');
   const [nestingStock, setNestingStock] = useState<'48x96' | '36x120'>('48x96');
@@ -1080,20 +1083,47 @@ const ProjectList: React.FC<ProjectListProps> = ({
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const text = buildSupplyHouseOrderText(p, bomSummary);
+                    try {
+                      if (navigator.clipboard?.writeText) {
+                        await navigator.clipboard.writeText(text);
+                      } else {
+                        const ta = document.createElement('textarea');
+                        ta.value = text;
+                        ta.style.position = 'fixed';
+                        ta.style.opacity = '0';
+                        document.body.appendChild(ta);
+                        ta.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(ta);
+                      }
+                      setCopiedOrder(true);
+                      setTimeout(() => setCopiedOrder(false), 2000);
+                    } catch {}
+                  }}
+                  disabled={p.items.length === 0}
+                  className={`w-full py-4 rounded-3xl font-black uppercase tracking-[0.14em] text-[10px] shadow-xl flex items-center justify-center gap-2 active:scale-95 disabled:opacity-40 transition-all ${copiedOrder ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white'}`}
+                >
+                  {copiedOrder ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4 text-emerald-400" />}
+                  {copiedOrder ? 'Order Copied' : 'Copy Order'}
+                </button>
                 <button
                   onClick={handlePrintShopPacket}
                   disabled={p.items.length === 0}
-                  className="w-full py-4 bg-orange-600 text-white rounded-3xl font-black uppercase tracking-[0.16em] text-[10px] shadow-xl flex items-center justify-center gap-2.5 active:scale-95 disabled:opacity-40 transition-all"
+                  className="w-full py-4 bg-orange-600 text-white rounded-3xl font-black uppercase tracking-[0.14em] text-[10px] shadow-xl flex items-center justify-center gap-2 active:scale-95 disabled:opacity-40 transition-all"
                 >
-                  <Printer className="w-4 h-4" /> Print Shop Cut Packet
+                  <Printer className="w-4 h-4" /> Shop Packet
                 </button>
                 <button
                   onClick={handleExportBom}
                   disabled={p.items.length === 0}
-                  className="w-full py-4 bg-indigo-600 text-white rounded-3xl font-black uppercase tracking-[0.16em] text-[10px] shadow-xl flex items-center justify-center gap-2.5 active:scale-95 disabled:opacity-40 transition-all"
+                  className="w-full py-4 bg-indigo-600 text-white rounded-3xl font-black uppercase tracking-[0.14em] text-[10px] shadow-xl flex items-center justify-center gap-2 active:scale-95 disabled:opacity-40 transition-all"
                 >
-                  <Download className="w-4 h-4" /> Export Supply-House CSV
+                  <Download className="w-4 h-4" /> Supply CSV
                 </button>
               </div>
             </div>

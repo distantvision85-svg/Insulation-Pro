@@ -6,6 +6,7 @@ import { Vec3 } from '../../../utils/wireframe3d';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
 import { parseNominalInches } from '../../../utils/units';
+import NumericInput from '../../../components/NumericInput';
 import { Ruler, ChevronDown } from 'lucide-react';
 
 const COLORS = {
@@ -183,11 +184,10 @@ export const ElbowModule: LayoutModule = {
           {radiusType === 'Custom' && (
             <div className="space-y-1">
               <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Custom Centerline Radius (in)</label>
-              <input
-                type="number"
-                step="0.25"
+              <NumericInput
+                min={0.5}
                 value={params.radius ?? npsInches * 1.5}
-                onChange={e => setParams({ ...params, radius: parseFloat(e.target.value) || 0 })}
+                onChange={v => setParams({ ...params, radius: v })}
                 className="w-full h-10 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/10 outline-none"
               />
             </div>

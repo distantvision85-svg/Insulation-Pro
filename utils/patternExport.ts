@@ -57,6 +57,51 @@ function getTriangulatedPattern(params: LayoutParams): TriangulatedPattern | nul
   return null;
 }
 
+export interface TeeHeaderOpening {
+  pts: Pt2D[];
+  length: number;
+  arcWidth: number;
+  angleDeg: number;
+}
+
+export function computeTeeHeaderOpening(params: LayoutParams, steps = 48): TeeHeaderOpening | null {
+  if (params.type !== 'tee') return null;
+  const mainOD = params.mainDiameter || 6.625;
+  const branchOD = params.branchDiameter || 4.5;
+  const insul = Math.max(0, params.insulationThickness ?? 1.5);
+  const mainR = (mainOD + 2 * insul) / 2;
+  const brR = Math.min((branchOD + 2 * insul) / 2, mainR - 0.001);
+  if (mainR <= 0 || brR <= 0) return null;
+
+  const angDeg = Math.min(90, Math.max(30, params.angle ?? 90));
+  const angRad = (angDeg * Math.PI) / 180;
+  const sinA = Math.sin(angRad);
+  const cotA = Math.cos(angRad) / sinA;
+
+  const raw: Pt2D[] = [];
+  for (let k = 0; k < steps; k++) {
+    const phi = (k / steps) * Math.PI * 2;
+    const z = brR * Math.sin(phi);
+    const u = brR * Math.cos(phi);
+    const arcY = mainR * Math.asin(Math.max(-1, Math.min(1, z / mainR)));
+    const ySurf = Math.sqrt(Math.max(0, mainR * mainR - z * z));
+    const axialX = (u / sinA) + ((mainR - ySurf) * cotA);
+    raw.push({ x: axialX, y: arcY });
+  }
+
+  const minX = Math.min(...raw.map(pt => pt.x));
+  const maxX = Math.max(...raw.map(pt => pt.x));
+  const minY = Math.min(...raw.map(pt => pt.y));
+  const maxY = Math.max(...raw.map(pt => pt.y));
+
+  return {
+    pts: raw.map(pt => ({ x: pt.x - minX, y: pt.y - minY })),
+    length: Math.max(0.1, maxX - minX),
+    arcWidth: Math.max(0.1, maxY - minY),
+    angleDeg: angDeg,
+  };
+}
+
 export function buildDxfContent(
   params: LayoutParams,
   results: CalculationResult[],
@@ -299,6 +344,17 @@ export function buildDxfContent(
     addLine(0, maxOrd, stretchout, maxOrd, 'OUTLINE');
   }
 
+  // 3b. Universal Tee / Lateral Header Opening Cutout (FIG. 99)
+  const teeOpening = computeTeeHeaderOpening(params, 48);
+  if (teeOpening) {
+    const yOff = maxOrd + 1.5;
+    const shifted = teeOpening.pts.map(pt => ({ x: pt.x, y: pt.y + yOff }));
+    addPolygon(shifted, 'HEADER_OPENING');
+    // Axial & circumferential centerlines for field alignment
+    addLine(0, yOff + teeOpening.arcWidth / 2, teeOpening.length, yOff + teeOpening.arcWidth / 2, 'CENTERLINE');
+    addLine(teeOpening.length / 2, yOff, teeOpening.length / 2, yOff + teeOpening.arcWidth, 'CENTERLINE');
+  }
+
   lines.push('0', 'ENDSEC', '0', 'EOF');
   return lines.join('\n') + '\n';
 }
@@ -529,10 +585,30 @@ export function buildTiledPrintHtml(
         }).join('')
       : '';
 
+    const teeOpening = computeTeeHeaderOpening(params, 48);
+    let openingSvg = '';
+    if (teeOpening) {
+      const ox = 0.25;
+      const oy = maxOrd + 1.25;
+      patternW = Math.max(patternW, teeOpening.length + 0.5);
+      patternH = oy + teeOpening.arcWidth + 0.75;
+      stretchoutLabel = `Stretchout: ${stretchout.toFixed(3)}" | Header Opening (FIG. 99): ${teeOpening.length.toFixed(2)}" × ${teeOpening.arcWidth.toFixed(2)}"`;
+      const openPath = teeOpening.pts
+        .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${(ox + pt.x).toFixed(4)},${(oy + pt.y).toFixed(4)}`)
+        .join(' ') + ' Z';
+      openingSvg = `
+        <line x1="${(ox - 0.15).toFixed(4)}" y1="${(oy + teeOpening.arcWidth / 2).toFixed(4)}" x2="${(ox + teeOpening.length + 0.15).toFixed(4)}" y2="${(oy + teeOpening.arcWidth / 2).toFixed(4)}" stroke="#64748b" stroke-width="0.015" stroke-dasharray="0.1,0.06" />
+        <line x1="${(ox + teeOpening.length / 2).toFixed(4)}" y1="${(oy - 0.15).toFixed(4)}" x2="${(ox + teeOpening.length / 2).toFixed(4)}" y2="${(oy + teeOpening.arcWidth + 0.15).toFixed(4)}" stroke="#64748b" stroke-width="0.015" stroke-dasharray="0.1,0.06" />
+        <path d="${openPath}" fill="none" stroke="#0284c7" stroke-width="0.032" />
+        <text x="${(ox + teeOpening.length / 2).toFixed(4)}" y="${(oy + teeOpening.arcWidth + 0.35).toFixed(4)}" text-anchor="middle" font-size="0.18" font-weight="700" fill="#0f172a">HEADER OPENING CUTOUT (FIG. 99): ${teeOpening.length.toFixed(2)}" × ${teeOpening.arcWidth.toFixed(2)}"</text>
+      `;
+    }
+
     svgInner = `
       ${ordGridLines}
       <line x1="${bodyWidth.toFixed(4)}" y1="0" x2="${bodyWidth.toFixed(4)}" y2="${maxOrd.toFixed(4)}" stroke="#ea580c" stroke-width="0.02" stroke-dasharray="0.12,0.08" />
       <path d="${pathD}" fill="none" stroke="#0f172a" stroke-width="0.03" />
+      ${openingSvg}
     `;
   }
 
@@ -654,4 +730,67 @@ export function printPattern1to1(
   if (!win) return;
   win.document.write(buildTiledPrintHtml(params, results, ordinates, settings));
   win.document.close();
+}
+
+export function buildCutListSummaryText(
+  params: LayoutParams,
+  results: CalculationResult[],
+  ordinates: Ordinate[],
+  settings: AppSettings,
+  moduleLabel?: string
+): string {
+  const title = (moduleLabel || params.type.replace(/-/g, ' ')).toUpperCase();
+  const lines: string[] = [
+    `INSULATION PRO — CUT LIST`,
+    `Fitting: ${title}`,
+  ];
+  if (params.nominal || params.mainNominal) {
+    lines.push(`Pipe: ${params.mainNominal || params.nominal}" ${params.material || 'IPS'} | Insul: ${params.insulationThickness ?? params.thickness ?? 1.5}" | Lap: ${params.lap ?? settings.defaultLap ?? 1.5}"`);
+  }
+  if (results.length > 0) {
+    lines.push('', 'KEY DIMENSIONS:');
+    for (const r of results) {
+      const fmt = formatResultValue(r.value, r.unit, settings.unitSystem, settings.precision, settings.imperialDisplay);
+      lines.push(`• ${r.label}: ${fmt.value} ${fmt.unit}`);
+    }
+  }
+  const opening = computeTeeHeaderOpening(params, 24);
+  if (opening) {
+    const lenFmt = formatLength(opening.length, settings.unitSystem, settings.precision, settings.imperialDisplay);
+    const arcFmt = formatLength(opening.arcWidth, settings.unitSystem, settings.precision, settings.imperialDisplay);
+    lines.push(`• Header Opening (FIG. 99): ${lenFmt.value} ${lenFmt.unit} × ${arcFmt.value} ${arcFmt.unit} arc`);
+  }
+  if (ordinates.length > 0) {
+    lines.push('', `MARKING ORDINATES (${ordinates.length} pts):`);
+    for (const o of ordinates) {
+      const valFmt = formatLength(o.value, settings.unitSystem, settings.precision, settings.imperialDisplay);
+      const stepFmt = o.chordValue ? formatLength(o.chordValue, settings.unitSystem, settings.precision, settings.imperialDisplay) : null;
+      lines.push(`  Pt ${o.label}: ${valFmt.value} ${valFmt.unit}${stepFmt ? ` (step ${stepFmt.value} ${stepFmt.unit})` : ''}`);
+    }
+  }
+  return lines.join('\n');
+}
+
+export function buildTakeOffCutListText(
+  headerLine: string,
+  specLine: string,
+  results: CalculationResult[],
+  settings: AppSettings,
+  fittingsSummary?: string
+): string {
+  const lines: string[] = [
+    'INSULATION PRO — TAKE-OFF CUT LIST',
+    headerLine,
+    specLine,
+    '',
+    'MATERIAL & FABRICATION SUMMARY:',
+  ];
+  for (const r of results) {
+    const fmt = formatResultValue(r.value, r.unit, settings.unitSystem, settings.precision, settings.imperialDisplay);
+    lines.push(`• ${r.label}: ${fmt.value} ${fmt.unit}`);
+  }
+  if (fittingsSummary) {
+    lines.push('', `FITTINGS: ${fittingsSummary}`);
+  }
+  return lines.join('\n');
 }

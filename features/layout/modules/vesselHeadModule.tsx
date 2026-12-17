@@ -1,4 +1,5 @@
-import { formatLapOption, getLapOptions } from '../../../utils/units';
+import NumericInput from '../../../components/NumericInput';
+import { formatLapOption, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
@@ -174,49 +175,50 @@ export const VesselHeadModule: LayoutModule = {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Bare Tank OD (in)</label>
-                  <input
-                    type="number"
-                    min="6"
-                    step="1"
+                  <NumericInput
+                    min={6}
                     value={params.mainDiameter ?? 48}
-                    onChange={(e) => setParams({ ...params, mainDiameter: parseFloat(e.target.value) || 48 })}
+                    onChange={(v) => setParams({ ...params, mainDiameter: v })}
                     className="w-full bg-slate-800 p-3.5 rounded-2xl font-black text-white border border-white/5 text-xs outline-none"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insul Thk (in)</label>
-                  <input
-                    type="number"
-                    min="0.5"
-                    step="0.5"
-                    value={params.insulationThickness ?? 2}
-                    onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) || 1 })}
-                    className="w-full bg-slate-800 p-3.5 rounded-2xl font-black text-white border border-white/5 text-xs outline-none"
-                  />
+                  <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insulation</label>
+                  <div className="relative">
+                    <select
+                      value={params.insulationThickness ?? 2}
+                      onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}
+                      className="w-full bg-slate-800 p-3.5 pr-7 rounded-2xl font-black text-white border border-white/5 text-xs appearance-none outline-none"
+                    >
+                      {getInsulationThicknessOptions(params.insulationThickness ?? 2).filter((v) => v >= 0.5).map((v) => (
+                        <option key={v} value={v}>
+                          {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
+                  </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div className="space-y-1">
                   <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Shell Len (ft)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="1"
+                  <NumericInput
+                    min={0}
                     value={params.height ?? 10}
-                    onChange={(e) => setParams({ ...params, height: parseFloat(e.target.value) || 0 })}
+                    onChange={(v) => setParams({ ...params, height: v })}
                     className="w-full bg-slate-800 p-3.5 rounded-2xl font-black text-white border border-white/5 text-xs outline-none"
                   />
                 </div>
                 <div className="space-y-1">
                   <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Gores (N)</label>
-                  <input
-                    type="number"
-                    min="4"
-                    max="36"
-                    step="2"
+                  <NumericInput
+                    min={4}
+                    max={36}
+                    integer
                     value={params.numPieces ?? 12}
-                    onChange={(e) => setParams({ ...params, numPieces: parseInt(e.target.value, 10) || 12 })}
+                    onChange={(v) => setParams({ ...params, numPieces: v })}
                     className="w-full bg-slate-800 p-3.5 rounded-2xl font-black text-white border border-white/5 text-xs outline-none"
                   />
                 </div>
@@ -244,23 +246,19 @@ export const VesselHeadModule: LayoutModule = {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Bare Width W (in)</label>
-                  <input
-                    type="number"
-                    min="4"
-                    step="1"
+                  <NumericInput
+                    min={4}
                     value={params.sideWidth ?? 24}
-                    onChange={(e) => setParams({ ...params, sideWidth: parseFloat(e.target.value) || 24 })}
+                    onChange={(v) => setParams({ ...params, sideWidth: v })}
                     className="w-full bg-slate-800 p-3.5 rounded-2xl font-black text-white border border-white/5 text-xs outline-none"
                   />
                 </div>
                 <div className="space-y-1">
                   <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Bare Height H (in)</label>
-                  <input
-                    type="number"
-                    min="4"
-                    step="1"
+                  <NumericInput
+                    min={4}
                     value={params.sideLength ?? 18}
-                    onChange={(e) => setParams({ ...params, sideLength: parseFloat(e.target.value) || 18 })}
+                    onChange={(v) => setParams({ ...params, sideLength: v })}
                     className="w-full bg-slate-800 p-3.5 rounded-2xl font-black text-white border border-white/5 text-xs outline-none"
                   />
                 </div>
@@ -268,25 +266,29 @@ export const VesselHeadModule: LayoutModule = {
               <div className="grid grid-cols-3 gap-3">
                 <div className="space-y-1">
                   <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Run Len (ft)</label>
-                  <input
-                    type="number"
-                    min="1"
-                    step="1"
+                  <NumericInput
+                    min={1}
                     value={params.height ?? 10}
-                    onChange={(e) => setParams({ ...params, height: parseFloat(e.target.value) || 10 })}
+                    onChange={(v) => setParams({ ...params, height: v })}
                     className="w-full bg-slate-800 p-3.5 rounded-2xl font-black text-white border border-white/5 text-xs outline-none"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insul (in)</label>
-                  <input
-                    type="number"
-                    min="0.5"
-                    step="0.5"
-                    value={params.insulationThickness ?? 2}
-                    onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) || 1 })}
-                    className="w-full bg-slate-800 p-3.5 rounded-2xl font-black text-white border border-white/5 text-xs outline-none"
-                  />
+                  <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insulation</label>
+                  <div className="relative">
+                    <select
+                      value={params.insulationThickness ?? 2}
+                      onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}
+                      className="w-full bg-slate-800 p-3.5 pr-7 rounded-2xl font-black text-white border border-white/5 text-xs appearance-none outline-none"
+                    >
+                      {getInsulationThicknessOptions(params.insulationThickness ?? 2).filter((v) => v >= 0.5).map((v) => (
+                        <option key={v} value={v}>
+                          {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
+                  </div>
                 </div>
                 <div className="space-y-1">
                   <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Lock/Corner</label>

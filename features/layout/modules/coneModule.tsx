@@ -5,6 +5,7 @@ import { DraftView } from '../../../types';
 import { MetalSheet, DimensionLine, DraftLabel, Wireframe3D } from '../DraftingPrimitives';
 import { circleXZ, Vec3 } from '../../../utils/wireframe3d';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
+import NumericInput from '../../../components/NumericInput';
 import { Ruler, Layers } from 'lucide-react';
 
 const COLORS = {
@@ -97,21 +98,19 @@ export const ConeModule: LayoutModule = {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Base OD (Insulated)</label>
-              <input
-                type="number"
-                step="0.125"
+              <NumericInput
+                min={0.5}
                 value={Number(d1.toFixed(3))}
-                onChange={e => setParams({ ...params, mainDiameter: parseFloat(e.target.value) || 0, branchDiameter: d2 })}
+                onChange={v => setParams({ ...params, mainDiameter: v, branchDiameter: d2 })}
                 className="w-full bg-slate-800 p-4 rounded-2xl font-black text-white border border-white/5 outline-none"
               />
             </div>
             <div className="space-y-2">
               <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Top OD (Pipe)</label>
-              <input
-                type="number"
-                step="0.125"
+              <NumericInput
+                min={0}
                 value={Number(d2.toFixed(3))}
-                onChange={e => setParams({ ...params, mainDiameter: d1, branchDiameter: parseFloat(e.target.value) || 0 })}
+                onChange={v => setParams({ ...params, mainDiameter: d1, branchDiameter: v })}
                 className="w-full bg-slate-800 p-4 rounded-2xl font-black text-white border border-white/5 outline-none"
               />
             </div>
@@ -119,11 +118,10 @@ export const ConeModule: LayoutModule = {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Vertical Height (in)</label>
-              <input
-                type="number"
-                step="0.25"
+              <NumericInput
+                min={0.25}
                 value={h}
-                onChange={e => setParams({ ...params, height: parseFloat(e.target.value) || 0 })}
+                onChange={v => setParams({ ...params, height: v })}
                 className="w-full bg-slate-800 p-4 rounded-2xl font-black text-white border border-white/5 outline-none"
               />
             </div>

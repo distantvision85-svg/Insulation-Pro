@@ -258,6 +258,8 @@ export interface AppSettings {
   precision: number;
   hapticFeedback: boolean;
   wakeLock?: boolean;
+  daylightMode?: boolean;
+  layoutPresets?: SavedLayoutPreset[];
   defaultLap?: number;
   lapMin?: number;
   lapMax?: number;
@@ -307,4 +309,10 @@ export interface LayoutParams {
   manufacturer?: string;
   vesselMode?: 'tank-head' | 'rect-duct';
   headProfile?: '2to1-ellipsoidal' | 'hemispherical' | 'flat';
+}
+
+export interface SavedLayoutPreset {
+  id: string;
+  name: string;
+  params: LayoutParams;
 }

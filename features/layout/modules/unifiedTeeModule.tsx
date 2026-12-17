@@ -6,8 +6,8 @@ import { MetalSheet, FabLine, ProjectionLine, DimensionLine, DraftLabel, CenterP
 import { circleYZ, Vec3 } from '../../../utils/wireframe3d';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
-import { formatLapOption, getLapOptions } from '../../../utils/units';
-import { Box, ChevronDown, Ruler, Layers, Activity } from 'lucide-react';
+import { formatLapOption, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
+import { ArrowLeftRight, Box, ChevronDown, Ruler, Layers, Activity } from 'lucide-react';
 
 const COLORS = {
   HEADER: "#cbd5e1",
@@ -100,6 +100,20 @@ export const UnifiedTeeModule: LayoutModule = {
               <Box className="w-4 h-4 text-indigo-400" />
               <span className="text-[10px] font-black text-white uppercase tracking-widest">Pipe Dimensions ({unitLabel})</span>
             </div>
+            <button
+              type="button"
+              onClick={() => setParams({
+                ...params,
+                mainDiameter: params.branchDiameter ?? pipeSpecs.od,
+                branchDiameter: params.mainDiameter ?? pipeSpecs.od,
+                mainNominal: params.branchNominal,
+                branchNominal: params.mainNominal,
+              })}
+              className="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-white/10 text-[9px] font-black text-slate-300 uppercase tracking-wider flex items-center gap-1.5 hover:border-indigo-500/50 active:scale-95 transition-all"
+              title="Swap Header & Branch Sizes"
+            >
+              <ArrowLeftRight className="w-3 h-3 text-orange-400" /> Swap
+            </button>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -152,18 +166,21 @@ export const UnifiedTeeModule: LayoutModule = {
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-400 uppercase">Insulation (in)</label>
-              <input
-                type="number"
-                min="0"
-                step="0.5"
-                value={params.insulationThickness ?? 1.5}
-                onChange={e => {
-                  const v = parseFloat(e.target.value);
-                  setParams({ ...params, insulationThickness: Number.isFinite(v) ? Math.max(0, v) : 0 });
-                }}
-                className="w-full bg-transparent text-center font-black text-white border-b border-white/20 pb-1 outline-none focus:border-indigo-500"
-              />
+              <label className="text-[7px] font-black text-slate-400 uppercase">Insulation</label>
+              <div className="relative">
+                <select
+                  value={params.insulationThickness ?? 1.5}
+                  onChange={e => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}
+                  className="w-full bg-slate-800 p-2.5 pr-7 rounded-xl text-[11px] font-black text-white border border-white/10 appearance-none outline-none"
+                >
+                  {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).map((v) => (
+                    <option key={v} value={v}>
+                      {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
+              </div>
             </div>
             <div className="space-y-1">
               <label className="text-[7px] font-black text-slate-400 uppercase">Lap Size</label>

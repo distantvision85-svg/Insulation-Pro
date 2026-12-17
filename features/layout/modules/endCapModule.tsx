@@ -3,7 +3,7 @@ import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
 import { DimensionLine, DraftLabel, MetalSheet, Wireframe3D } from '../DraftingPrimitives';
 import { PIPE_SIZES } from '../../../constants';
-import { formatLapOption, getLapOptions } from '../../../utils/units';
+import { formatLapOption, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
 import { Vec3, circleYZ } from '../../../utils/wireframe3d';
 import { ChevronDown, CircleDot, Scissors, SplitSquareHorizontal } from 'lucide-react';
 
@@ -122,15 +122,21 @@ const SharedInputs: React.FC<{
 
       <div className={`grid ${showSplitLap ? 'grid-cols-3' : 'grid-cols-2'} gap-3`}>
         <div className="space-y-1">
-          <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insul (in)</label>
-          <input
-            type="number"
-            min="0.5"
-            step="0.5"
-            value={params.insulationThickness ?? 1.5}
-            onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) || 0 })}
-            className="w-full bg-slate-800 p-3.5 rounded-2xl font-black text-white border border-white/5 text-xs outline-none"
-          />
+          <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insulation</label>
+          <div className="relative">
+            <select
+              value={params.insulationThickness ?? 1.5}
+              onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}
+              className="w-full bg-slate-800 p-3.5 pr-7 rounded-2xl font-black text-white border border-white/5 text-xs appearance-none outline-none"
+            >
+              {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).filter((v) => v >= 0.5).map((v) => (
+                <option key={v} value={v}>
+                  {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
+          </div>
         </div>
         <div className="space-y-1">
           <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Flange (in)</label>

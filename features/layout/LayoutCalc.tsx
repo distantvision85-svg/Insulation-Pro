@@ -8,8 +8,10 @@ import { DEFAULT_ORBIT, OrbitAngles } from '../../utils/wireframe3d';
 import { reviewLayoutGeometry } from '../../services/geminiService';
 import { formatLength, formatResultValue, getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode } from '../../utils/units';
 import { useWakeLock } from '../../hooks/useWakeLock';
-import { downloadDxfPattern, downloadSvgPattern, printPattern1to1 } from '../../utils/patternExport';
+import { buildCutListSummaryText, downloadDxfPattern, downloadSvgPattern, printPattern1to1 } from '../../utils/patternExport';
 import { buildAutoLayoutName } from '../../utils/projectBom';
+import { DEFAULT_LAYOUT_PRESETS } from '../../constants';
+import { computeSingleLayoutNesting, SingleNestStockId } from '../../utils/sheetNesting';
 import {
   Maximize2,
   Save,
@@ -39,7 +41,13 @@ import {
   Download,
   RotateCw,
   Pause,
-  Play
+  Play,
+  Copy,
+  Check,
+  Sun,
+  Moon,
+  Bookmark,
+  Scissors
 } from 'lucide-react';
 
 interface LayoutCalcProps {
@@ -101,6 +109,16 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
   const [isImmersive, setIsImmersive] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [markedOrdinates, setMarkedOrdinates] = useState<Set<number>>(new Set());
+  const [copiedCutList, setCopiedCutList] = useState(false);
+  const [stepStage, setStepStage] = useState<0 | 1 | 2 | 3>(0);
+  const [nestStock, setNestStock] = useState<SingleNestStockId>('36x120');
+
+  const STEP_META: Record<0 | 1 | 2 | 3, { label: string; tip: string }> = {
+    0: { label: 'All', tip: '' },
+    1: { label: '1.Profile', tip: 'Step 1: Verify pipe/fitting profile, centerlines & station spacing' },
+    2: { label: '2.Proj', tip: 'Step 2: Project ordinate stations & intersection heights' },
+    3: { label: '3.Cut', tip: 'Step 3: Scribe bold cut curve & seam lap allowance' },
+  };
 
   // AI Auditor State
   const [isAuditing, setIsAuditing] = useState(false);
@@ -209,6 +227,31 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
     return activeModule.calculate(fullParams);
   }, [activeModule, fullParams]);
 
+  const singleNest = useMemo(
+    () => computeSingleLayoutNesting(fullParams, results, ordinates, nestStock),
+    [fullParams, results, ordinates, nestStock]
+  );
+
+  const layoutPresets = useMemo(
+    () => (settings.layoutPresets && settings.layoutPresets.length > 0 ? settings.layoutPresets : DEFAULT_LAYOUT_PRESETS),
+    [settings.layoutPresets]
+  );
+
+  const handleSaveLayoutPreset = () => {
+    if (!onUpdateSettings) return;
+    const autoLabel = `${buildAutoLayoutName(fullParams, activeModule?.label)} · ${fullParams.insulationThickness ?? fullParams.thickness ?? 1.5}"`;
+    const next = [
+      { id: `lp_${Date.now()}`, name: autoLabel, params: { ...fullParams } },
+      ...layoutPresets,
+    ].slice(0, 12);
+    onUpdateSettings({ layoutPresets: next });
+  };
+
+  const handleDeleteLayoutPreset = (id: string) => {
+    if (!onUpdateSettings) return;
+    onUpdateSettings({ layoutPresets: layoutPresets.filter(p => p.id !== id) });
+  };
+
   const runAudit = async () => {
     setIsAuditing(true);
     setAuditReport(null);
@@ -226,6 +269,33 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
       setIsAuditing(false);
     }
   };
+
+  const handleCopyCutList = async () => {
+    const text = buildCutListSummaryText(fullParams, results, ordinates, settings, activeModule?.label);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setCopiedCutList(true);
+      if (settings.hapticFeedback && navigator.vibrate) navigator.vibrate(15);
+      setTimeout(() => setCopiedCutList(false), 2000);
+    } catch {
+      // Clipboard blocked
+    }
+  };
+
+  useEffect(() => {
+    setStepStage(0);
+  }, [draftView, params.type]);
 
   const toggleMark = (idx: number) => {
     if (settings.hapticFeedback && navigator.vibrate) {
@@ -324,6 +394,52 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                 </select>
                 <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
               </div>
+
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center justify-between px-1">
+                  <div className="flex items-center gap-1.5">
+                    <Bookmark className="w-3 h-3 text-orange-400" />
+                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Quick Presets</span>
+                  </div>
+                  {onUpdateSettings && (
+                    <button
+                      type="button"
+                      onClick={handleSaveLayoutPreset}
+                      className="px-2.5 py-1 rounded-xl bg-orange-600/20 border border-orange-500/30 text-[9px] font-black text-orange-300 uppercase tracking-wider active:scale-95 transition-all"
+                    >
+                      + Save Current
+                    </button>
+                  )}
+                </div>
+                <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                  {layoutPresets.map(preset => (
+                    <div key={preset.id} className="inline-flex items-center shrink-0 rounded-xl bg-slate-800 border border-white/10 overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setParams({ ...preset.params });
+                          setMarkedOrdinates(new Set());
+                          setAuditReport(null);
+                          setAuditError(null);
+                        }}
+                        className="px-3 py-1.5 text-[10px] font-black text-slate-200 hover:text-white active:bg-indigo-600/30 transition-all whitespace-nowrap"
+                      >
+                        {preset.name}
+                      </button>
+                      {onUpdateSettings && !preset.id.startsWith('lp_tee_') && !preset.id.startsWith('lp_elbow_') && !preset.id.startsWith('lp_red_') && !preset.id.startsWith('lp_valve_') && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteLayoutPreset(preset.id)}
+                          className="pr-2 pl-1 py-1.5 text-slate-500 hover:text-rose-400"
+                          aria-label={`Remove preset ${preset.name}`}
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
 
             {activeModule && <activeModule.Inputs params={params} setParams={setParams} pipeSpecs={pipeSpecs} onPipeSpecsChange={onPipeSpecsChange} settings={settings} />}
@@ -357,7 +473,15 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                     <h3 className="text-[10px] font-black uppercase tracking-widest opacity-80">Fabrication Blueprint</h3>
                     <p className="text-2xl font-black uppercase tracking-tight">{params.type.replace(/-/g, ' ')}</p>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap justify-end gap-1.5">
+                    <button
+                      onClick={handleCopyCutList}
+                      className={`px-3 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 active:scale-95 transition-all ${copiedCutList ? 'bg-emerald-500 text-white' : 'bg-white/15 hover:bg-white/25'}`}
+                      title="Copy Cut List for SMS / Shop Sharing"
+                    >
+                      {copiedCutList ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedCutList ? 'Copied' : 'Copy'}
+                    </button>
                     <button
                       onClick={() => printPattern1to1(fullParams, results, ordinates, settings)}
                       className="px-3 py-2 bg-white/15 hover:bg-white/25 rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 active:scale-95 transition-all"
@@ -386,6 +510,88 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                   })}
                 </div>
               </div>
+            </div>
+
+            {/* Single-Fitting Sheet-Metal Yield & Interlocking Nesting Card */}
+            <div className="bg-slate-900 rounded-[36px] border border-white/10 p-6 space-y-4 shadow-xl">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Scissors className="w-4 h-4 text-orange-400" />
+                  <div>
+                    <span className="block text-[10px] font-black text-white uppercase tracking-widest">Shop Sheet-Metal Yield</span>
+                    <span className="text-[9px] font-bold text-slate-400">{singleNest.note}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl border border-white/10">
+                  {(['36x120', '48x96'] as const).map(sid => (
+                    <button
+                      key={sid}
+                      type="button"
+                      onClick={() => setNestStock(sid)}
+                      className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all ${nestStock === sid ? 'bg-orange-600 text-white' : 'text-slate-400 hover:text-white'}`}
+                    >
+                      {sid === '36x120' ? '36"×120"' : '48"×96"'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="bg-slate-800/80 rounded-2xl p-3 border border-white/5">
+                  <span className="block text-[8px] font-black text-slate-400 uppercase tracking-widest">Stock Req.</span>
+                  <span className="text-base font-black text-white tabular-nums">
+                    {singleNest.sheetFraction.toFixed(2)} <small className="text-[9px] text-slate-400">{nestStock === '36x120' ? 'strip' : 'sht'}</small>
+                  </span>
+                </div>
+                <div className="bg-slate-800/80 rounded-2xl p-3 border border-white/5">
+                  <span className="block text-[8px] font-black text-slate-400 uppercase tracking-widest">Nested Run</span>
+                  <span className="text-base font-black text-cyan-300 tabular-nums">
+                    {formatLength(singleNest.nestedLinearIn, settings.unitSystem, 1, settings.imperialDisplay).value}{' '}
+                    <small className="text-[9px] text-slate-400">{formatLength(singleNest.nestedLinearIn, settings.unitSystem, 1, settings.imperialDisplay).unit}</small>
+                  </span>
+                </div>
+                <div className="bg-slate-800/80 rounded-2xl p-3 border border-white/5">
+                  <span className="block text-[8px] font-black text-slate-400 uppercase tracking-widest">
+                    {singleNest.interlocked && singleNest.savedPercent > 0 ? 'Interlock Save' : 'Metal Area'}
+                  </span>
+                  <span className={`text-base font-black tabular-nums ${singleNest.interlocked && singleNest.savedPercent > 0 ? 'text-emerald-400' : 'text-orange-300'}`}>
+                    {singleNest.interlocked && singleNest.savedPercent > 0
+                      ? `${singleNest.savedPercent}%`
+                      : `${singleNest.metalAreaSqFt.toFixed(1)} ft²`}
+                  </span>
+                </div>
+              </div>
+
+              {singleNest.pieces.length > 0 && (
+                <div className="bg-slate-950/80 rounded-2xl p-3 border border-white/5">
+                  <svg viewBox={`0 0 ${singleNest.sheetHeight} ${singleNest.sheetWidth}`} className="w-full h-16" preserveAspectRatio="xMidYMid meet">
+                    <rect x="0" y="0" width={singleNest.sheetHeight} height={singleNest.sheetWidth} fill="rgba(15,23,42,0.9)" stroke="#475569" strokeWidth="0.8" strokeDasharray="3 2" />
+                    {singleNest.pieces.map((pc, idx) => {
+                      const rx = Math.min(singleNest.sheetHeight - 1, pc.y);
+                      const rw = Math.max(2, Math.min(singleNest.sheetHeight - rx, pc.height));
+                      const rh = Math.max(4, Math.min(singleNest.sheetWidth, pc.width));
+                      return (
+                        <g key={`sn-${idx}`}>
+                          <rect
+                            x={rx}
+                            y={0}
+                            width={rw}
+                            height={rh}
+                            fill={pc.flipped ? 'rgba(249,115,22,0.28)' : 'rgba(56,189,248,0.25)'}
+                            stroke={pc.flipped ? '#f97316' : '#38bdf8'}
+                            strokeWidth="0.7"
+                          />
+                          {rw >= 8 && (
+                            <text x={rx + rw / 2} y={rh / 2 + 2} textAnchor="middle" fontSize="5.5" fontWeight="900" fill="#f8fafc">
+                              {pc.label}
+                            </text>
+                          )}
+                        </g>
+                      );
+                    })}
+                  </svg>
+                </div>
+              )}
             </div>
 
             <div className="bg-slate-900 rounded-[40px] border border-white/5 overflow-hidden shadow-2xl">
@@ -539,7 +745,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
 
         {/* DRAFTING BOARD TAB */}
         {activeSubTab === SubTab.DRAWING && (
-          <div className="absolute inset-0 bg-slate-950 flex flex-col animate-in fade-in duration-700">
+          <div className={`absolute inset-0 flex flex-col animate-in fade-in duration-700 ${settings.daylightMode ? 'bg-slate-100 drafting-daylight' : 'bg-slate-950'} ${stepStage > 0 ? `drafting-step-${stepStage}` : ''}`}>
             <div className={`absolute top-6 right-6 z-[120] transition-opacity ${isImmersive ? 'opacity-0' : 'opacity-100'}`}>
               <button
                 onClick={() => setIsSettingsOpen(true)}
@@ -787,19 +993,30 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                   </button>
                 </div>
                 {onUpdateSettings && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const cur = getUnitReadoutMode(settings);
-                      const idx = UNIT_MODE_OPTIONS.findIndex(o => o.id === cur);
-                      const next = UNIT_MODE_OPTIONS[(idx + 1) % UNIT_MODE_OPTIONS.length];
-                      onUpdateSettings(unitSettingsForMode(next.id));
-                    }}
-                    className="px-3 h-10 rounded-2xl bg-slate-900/90 border border-white/10 text-indigo-300 text-[10px] font-black uppercase tracking-wider backdrop-blur-md active:scale-95 transition-all shadow-xl"
-                    title="Tap to cycle unit mode (1/16, 1/32, Dec, mm, SI)"
-                  >
-                    {UNIT_MODE_OPTIONS.find(o => o.id === getUnitReadoutMode(settings))?.shortLabel}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cur = getUnitReadoutMode(settings);
+                        const idx = UNIT_MODE_OPTIONS.findIndex(o => o.id === cur);
+                        const next = UNIT_MODE_OPTIONS[(idx + 1) % UNIT_MODE_OPTIONS.length];
+                        onUpdateSettings(unitSettingsForMode(next.id));
+                      }}
+                      className="px-3 h-10 rounded-2xl bg-slate-900/90 border border-white/10 text-indigo-300 text-[10px] font-black uppercase tracking-wider backdrop-blur-md active:scale-95 transition-all shadow-xl"
+                      title="Tap to cycle unit mode (1/16, 1/32, Dec, mm, SI)"
+                    >
+                      {UNIT_MODE_OPTIONS.find(o => o.id === getUnitReadoutMode(settings))?.shortLabel}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onUpdateSettings({ daylightMode: !settings.daylightMode })}
+                      className={`w-10 h-10 rounded-2xl border flex items-center justify-center backdrop-blur-md active:scale-95 transition-all shadow-xl ${settings.daylightMode ? 'bg-amber-400 border-amber-500 text-slate-950' : 'bg-slate-900/90 border-white/10 text-amber-300'}`}
+                      title={settings.daylightMode ? 'Switch to Dark Blueprint' : 'Switch to Daylight / Sunlit Pipe-Rack Mode'}
+                      aria-label="Toggle Daylight Blueprint Mode"
+                    >
+                      {settings.daylightMode ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                    </button>
+                  </>
                 )}
                 {hasMovedLabels && (
                   <button
@@ -815,7 +1032,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
               <svg ref={svgRef} viewBox="-150 -150 300 300" className="w-full h-full select-none touch-none">
                 <DraftingDefs />
                 {settings.showGrid && (
-                  <rect x="-150" y="-150" width="300" height="300" fill="url(#gridPattern)" />
+                  <rect x="-150" y="-150" width="300" height="300" fill={settings.daylightMode ? 'url(#gridPatternLight)' : 'url(#gridPattern)'} />
                 )}
                 <g transform={`translate(${pan.x / zoom}, ${pan.y / zoom}) scale(${zoom})`}>
                   {activeModule && (
@@ -844,6 +1061,32 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                 </g>
               </svg>
 
+              {draftView !== DraftView.GHOST && (
+                <div
+                  className={`absolute bottom-32 left-1/2 -translate-x-1/2 z-[110] flex flex-col items-center gap-1.5 transition-opacity ${isImmersive ? 'opacity-20 hover:opacity-100' : 'opacity-100'}`}
+                  onMouseDown={e => e.stopPropagation()}
+                  onTouchStart={e => e.stopPropagation()}
+                >
+                  {stepStage > 0 && (
+                    <div className="px-3 py-1 rounded-full bg-slate-900/90 border border-orange-500/40 text-[9px] font-black text-orange-300 uppercase tracking-wider shadow-lg whitespace-nowrap">
+                      {STEP_META[stepStage].tip}
+                    </div>
+                  )}
+                  <div className="flex items-center gap-0.5 bg-slate-900/90 backdrop-blur-md p-1 rounded-2xl border border-white/10 shadow-xl">
+                    {([0, 1, 2, 3] as const).map(st => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setStepStage(st)}
+                        className={`px-2.5 py-1 rounded-xl text-[8px] font-black uppercase tracking-wider transition-all ${stepStage === st ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}
+                      >
+                        {STEP_META[st].label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div
                 className={`absolute bottom-20 left-1/2 -translate-x-1/2 z-[110] flex items-center gap-1 bg-slate-900/90 backdrop-blur-md p-1 rounded-2xl border border-white/10 shadow-xl transition-opacity ${isImmersive ? 'opacity-20 hover:opacity-100' : 'opacity-100'}`}
                 onMouseDown={e => e.stopPropagation()}
@@ -869,11 +1112,11 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
               <div className={`absolute bottom-6 left-8 flex flex-col gap-1 pointer-events-none transition-opacity ${isImmersive ? 'opacity-20' : 'opacity-100'}`}>
                 <div className="flex items-center gap-3">
                   <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]"></div>
-                  <span className="text-[9px] font-black text-white uppercase tracking-[0.3em]">Active Board</span>
+                  <span className={`text-[9px] font-black uppercase tracking-[0.3em] ${settings.daylightMode ? 'text-slate-900' : 'text-white'}`}>Active Board</span>
                 </div>
                 <div className="flex gap-4">
-                  <span className="text-[10px] font-black text-slate-300 uppercase tabular-nums tracking-widest">{draftView}</span>
-                  <span className="text-[10px] font-black text-slate-400 uppercase tabular-nums">Zoom: {(zoom * 100).toFixed(0)}%</span>
+                  <span className={`text-[10px] font-black uppercase tabular-nums tracking-widest ${settings.daylightMode ? 'text-slate-700' : 'text-slate-300'}`}>{draftView}</span>
+                  <span className={`text-[10px] font-black uppercase tabular-nums ${settings.daylightMode ? 'text-slate-600' : 'text-slate-400'}`}>Zoom: {(zoom * 100).toFixed(0)}%</span>
                 </div>
               </div>
 

@@ -1,4 +1,4 @@
-import { Project } from '../types';
+import { CalculationResult, LayoutParams, Ordinate, Project } from '../types';
 import { calculateValveBoxSpec, CatalogComponentType, PressureClass } from './pipingCatalog';
 import { calculateRectDuctSpec, calculateTankHeadSpec, HeadProfileType } from './vesselCalc';
 
@@ -389,4 +389,187 @@ export function buildCutListCsv(project: Project, sheetWidth = 48, sheetHeight =
     ]),
   ];
   return rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+}
+
+export type SingleNestStockId = '36x120' | '48x96';
+
+export interface SingleNestVisualPiece {
+  label: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  flipped?: boolean;
+}
+
+export interface SingleLayoutNesting {
+  stockId: SingleNestStockId;
+  stockLabel: string;
+  sheetWidth: number;
+  sheetHeight: number;
+  pieceCount: number;
+  stripWidthIn: number;
+  rawLinearIn: number;
+  nestedLinearIn: number;
+  interlocked: boolean;
+  savedPercent: number;
+  sheetsNeeded: number;
+  sheetFraction: number;
+  metalAreaSqFt: number;
+  note: string;
+  pieces: SingleNestVisualPiece[];
+}
+
+export function computeSingleLayoutNesting(
+  params: LayoutParams,
+  results: CalculationResult[],
+  ordinates: Ordinate[],
+  stockId: SingleNestStockId = '36x120'
+): SingleLayoutNesting {
+  const sheetWidth = stockId === '36x120' ? 36 : 48;
+  const sheetHeight = stockId === '36x120' ? 120 : 96;
+  const stockLabel = stockId === '36x120' ? '36"×120" Roll Strip' : '48"×96" Flat Sheet';
+
+  const findRes = (re: RegExp, fallback: number) => {
+    for (const r of results) {
+      if (re.test(r.label)) {
+        const n = typeof r.value === 'number' ? r.value : parseFloat(String(r.value));
+        if (Number.isFinite(n) && n > 0) return n;
+      }
+    }
+    return fallback;
+  };
+
+  const lap = Math.max(0, params.lap ?? 1.5);
+  const od = (params.mainDiameter || 6.625) + 2 * (params.insulationThickness ?? params.thickness ?? 1.5);
+  const stretchout = findRes(/stretchout|circumference|wrapper/i, Math.PI * od + lap);
+  const ordVals = ordinates.map(o => o.value).filter(v => Number.isFinite(v) && v >= 0);
+  const maxOrd = ordVals.length > 0 ? Math.max(...ordVals, 1) : 6;
+  const minOrd = ordVals.length > 0 ? Math.min(...ordVals) : maxOrd * 0.4;
+
+  const pieces: SingleNestVisualPiece[] = [];
+  let pieceCount = 1;
+  let stripWidthIn = stretchout;
+  let rawLinearIn = maxOrd;
+  let nestedLinearIn = maxOrd;
+  let interlocked = false;
+  let note = 'Single flat blank cut directly from stock.';
+
+  if (params.type === 'gored-elbow') {
+    const nGores = Math.max(2, Math.round(params.numPieces ?? 4));
+    pieceCount = nGores;
+    const endH = Math.max(1, maxOrd);
+    const centerH = endH * 2;
+    const minEndH = Math.max(0.5, minOrd);
+    rawLinearIn = 2 * endH + Math.max(0, nGores - 2) * centerH;
+    nestedLinearIn = Math.max(endH, (nGores - 1) * (endH + minEndH) + 0.5);
+    interlocked = nGores >= 3 && nestedLinearIn < rawLinearIn - 0.25;
+    note = interlocked
+      ? `${nGores}-pc elbow gores alternated 180° heel-to-throat to eliminate miter scrap.`
+      : `${nGores}-pc gored elbow strip layout.`;
+
+    let cursorY = 0;
+    const avgBand = nestedLinearIn / nGores;
+    for (let i = 0; i < nGores; i++) {
+      const isEnd = i === 0 || i === nGores - 1;
+      const bandH = isEnd ? avgBand * 0.72 : avgBand * 1.14;
+      pieces.push({
+        label: isEnd ? `End ${i === 0 ? 'A' : 'B'}` : `Gore ${i + 1}`,
+        x: 0,
+        y: cursorY,
+        width: Math.min(sheetWidth, stripWidthIn),
+        height: Math.max(1, bandH),
+        flipped: i % 2 === 1,
+      });
+      cursorY += Math.max(1, bandH);
+    }
+  } else if (params.type === 'vessel-head' && params.vesselMode !== 'rect-duct') {
+    const head = calculateTankHeadSpec({
+      bareDiameter: Number(params.mainDiameter ?? 48),
+      insulationThickness: Number(params.insulationThickness ?? params.thickness ?? 2.0),
+      headProfile: (params.headProfile as HeadProfileType) || '2to1-ellipsoidal',
+      shellLengthFt: Number(params.height ?? 10),
+      numGores: Number(params.numPieces ?? 12),
+      lapAllowance: lap,
+      stationCount: 12,
+    });
+    pieceCount = head.numGores;
+    stripWidthIn = head.meridianLength;
+    rawLinearIn = head.numGores * head.baseGoreWidth;
+    nestedLinearIn = head.baseGoreWidth + Math.max(0, head.numGores - 1) * (head.baseGoreWidth * 0.62);
+    interlocked = head.numGores >= 2;
+    note = `${head.numGores} tapered head gores nested tip-to-base across stock width.`;
+    const stepY = nestedLinearIn / head.numGores;
+    for (let i = 0; i < Math.min(head.numGores, 12); i++) {
+      pieces.push({
+        label: `G${i + 1}`,
+        x: 0,
+        y: i * stepY,
+        width: Math.min(sheetWidth, head.meridianLength),
+        height: Math.max(1, stepY),
+        flipped: i % 2 === 1,
+      });
+    }
+  } else if (params.type === 'endcap-2pc') {
+    const cutOD = findRes(/cut.*od|blank.*od/i, od + 1.5);
+    pieceCount = 2;
+    stripWidthIn = cutOD / 2 + lap;
+    rawLinearIn = cutOD * 2;
+    nestedLinearIn = cutOD * 1.85;
+    interlocked = true;
+    note = '2× split half-blanks nested with opposite arcs.';
+    pieces.push(
+      { label: 'Half 1', x: 0, y: 0, width: Math.min(sheetWidth, stripWidthIn), height: cutOD, flipped: false },
+      { label: 'Half 2', x: 0, y: cutOD * 0.85, width: Math.min(sheetWidth, stripWidthIn), height: cutOD, flipped: true }
+    );
+  } else if (params.type === 'valve-box') {
+    const spec = calculateValveBoxSpec({
+      nominal: params.nominal || params.mainNominal || '6',
+      pressureClass: (params.pressureClass === 300 || params.pressureClass === 600 ? params.pressureClass : 150) as PressureClass,
+      componentType: (params.componentType as CatalogComponentType) || 'gate',
+      insulationThickness: Math.max(0.5, params.insulationThickness ?? params.thickness ?? 1.5),
+      boltPullClearance: params.boltPullClearance,
+      lap,
+    });
+    pieceCount = 5;
+    stripWidthIn = spec.wrapperStretchout;
+    rawLinearIn = spec.boxLength + spec.endDiscCutOD * 1.1;
+    nestedLinearIn = rawLinearIn;
+    note = `1 wrapper (${spec.wrapperStretchout.toFixed(1)}"×${spec.boxLength.toFixed(1)}") + 2 split end-disc pairs.`;
+    pieces.push(
+      { label: 'Wrapper', x: 0, y: 0, width: Math.min(sheetWidth, spec.wrapperStretchout), height: spec.boxLength },
+      { label: 'Ends (4×½)', x: 0, y: spec.boxLength + 0.5, width: Math.min(sheetWidth, spec.endDiscCutOD), height: spec.endDiscCutOD }
+    );
+  } else {
+    const blankH = params.type === 'cone' ? findRes(/pattern radius \(R\)/i, maxOrd) : maxOrd;
+    stripWidthIn = stretchout;
+    rawLinearIn = blankH;
+    nestedLinearIn = blankH;
+    pieces.push({ label: params.type.toUpperCase(), x: 0, y: 0, width: Math.min(sheetWidth, stripWidthIn), height: Math.max(1, blankH) });
+  }
+
+  const widthStrips = Math.max(1, Math.ceil(stripWidthIn / sheetWidth));
+  const totalRunIn = nestedLinearIn * widthStrips;
+  const sheetFraction = totalRunIn / sheetHeight;
+  const sheetsNeeded = Math.max(1, Math.ceil(sheetFraction));
+  const metalAreaSqFt = (stripWidthIn * nestedLinearIn) / 144;
+  const savedPercent = rawLinearIn > 0 ? Math.max(0, Math.round(((rawLinearIn - nestedLinearIn) / rawLinearIn) * 100)) : 0;
+
+  return {
+    stockId,
+    stockLabel,
+    sheetWidth,
+    sheetHeight,
+    pieceCount,
+    stripWidthIn,
+    rawLinearIn,
+    nestedLinearIn,
+    interlocked,
+    savedPercent,
+    sheetsNeeded,
+    sheetFraction,
+    metalAreaSqFt,
+    note,
+    pieces,
+  };
 }

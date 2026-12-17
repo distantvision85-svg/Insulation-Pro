@@ -14,6 +14,7 @@ import { DEFAULT_SPEC_PRESETS, PIPE_SYSTEMS, INSULATION_TYPES, JACKET_TYPES, PIP
 import { getTakeOffSizing } from '../../utils/fittingSizing';
 import { resolveInsulationOuterOD, FITTING_EQUIV_FT, computeHardwareTally } from '../../utils/pipingCatalog';
 import { buildAutoTakeOffName } from '../../utils/projectBom';
+import { buildTakeOffCutListText } from '../../utils/patternExport';
 import { parseVoiceTakeOff } from '../../utils/voiceParser';
 import { formatLength, formatNominalDisplay, formatResultValue, formatThicknessDisplay, FT_TO_M, getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode, formatLapOption, getLapOptions } from '../../utils/units';
 import { useWakeLock } from '../../hooks/useWakeLock';
@@ -30,7 +31,8 @@ import {
   Check,
   X,
   Mic,
-  MicOff
+  MicOff,
+  Copy
 } from 'lucide-react';
 
 interface InsulationCalcProps {
@@ -111,6 +113,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
   const [drawingView, setDrawingView] = useState<DrawingView>('section');
   const [lapClock] = useState<number>(12);
   const [showSaveDialog, setShowSaveDialog] = useState(false);
+  const [copiedCutList, setCopiedCutList] = useState(false);
   const [itemName, setItemName] = useState('');
   const [selectedProjectId, setSelectedProjectId] = useState(activeProject?.id || projects[0]?.id || '');
   const [draftSavedPulse, setDraftSavedPulse] = useState(false);
@@ -791,9 +794,48 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
             )}
 
             <div className="p-6 bg-slate-900 rounded-[32px] text-white shadow-xl space-y-3">
-              <div className="flex items-center gap-2">
-                <PackageCheck className="w-4 h-4 text-emerald-400" />
-                <h4 className="text-[10px] font-black uppercase tracking-widest text-emerald-400">Procurement Summary</h4>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <PackageCheck className="w-4 h-4 text-emerald-400" />
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-emerald-400">Procurement Summary</h4>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const fittingsList = Object.entries(data.fittings)
+                      .filter(([, q]) => Number(q) > 0)
+                      .map(([k, q]) => `${k}: ${q}`)
+                      .join(', ');
+                    const text = buildTakeOffCutListText(
+                      `Line: ${autoName}`,
+                      `Spec: ${pipeSpecs.nominal}" ${pipeSpecs.material} | ${sizing.effectiveThickness}" ${data.insulationType} (${data.layerCount}L) | ${data.jacketType} (${data.rollWidth}" Roll)`,
+                      results,
+                      settings,
+                      fittingsList || undefined
+                    );
+                    try {
+                      if (navigator.clipboard?.writeText) {
+                        await navigator.clipboard.writeText(text);
+                      } else {
+                        const ta = document.createElement('textarea');
+                        ta.value = text;
+                        ta.style.position = 'fixed';
+                        ta.style.opacity = '0';
+                        document.body.appendChild(ta);
+                        ta.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(ta);
+                      }
+                      setCopiedCutList(true);
+                      if (settings.hapticFeedback && navigator.vibrate) navigator.vibrate(15);
+                      setTimeout(() => setCopiedCutList(false), 2000);
+                    } catch {}
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 active:scale-95 transition-all ${copiedCutList ? 'bg-emerald-500 text-white' : 'bg-white/10 hover:bg-white/20 text-slate-200'}`}
+                >
+                  {copiedCutList ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedCutList ? 'Copied' : 'Copy Cut List'}
+                </button>
               </div>
               <p className="text-xs font-bold leading-relaxed opacity-80 uppercase">
                 This system requires {results.find(r => r.label === 'Roll Lin. Ft')?.value} linear feet ({results.find(r => r.label.includes('Rolls'))?.value} rolls) of {data.rollWidth}" {data.jacketType} jacketing (Size {sizing.jacketSize}), {results.find(r => r.label === 'Net Surface Area')?.value} sq ft surface area, and {totalFittings} counted fittings.

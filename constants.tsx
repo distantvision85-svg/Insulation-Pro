@@ -1,4 +1,4 @@
-import { SavedSpecPreset } from './types';
+import { SavedLayoutPreset, SavedSpecPreset } from './types';
 import React from 'react';
 import { 
   Briefcase, 
@@ -175,5 +175,28 @@ export const DEFAULT_SPEC_PRESETS: SavedSpecPreset[] = [
     layerCount: 2,
     rollWidth: 36,
     overlap: 2.0,
+  },
+];
+
+export const DEFAULT_LAYOUT_PRESETS: SavedLayoutPreset[] = [
+  {
+    id: 'lp_tee_6x4',
+    name: '6"×4" 90° Tee · 1.5"',
+    params: { type: 'tee', mainNominal: '6', branchNominal: '4', mainDiameter: 6.625, branchDiameter: 4.5, thickness: 1.5, insulationThickness: 1.5, angle: 90, lap: 2, ordinateCount: 12 },
+  },
+  {
+    id: 'lp_elbow_6_lr',
+    name: '6" LR 4-Pc Elbow · 1.5"',
+    params: { type: 'gored-elbow', nominal: '6', mainDiameter: 6.625, thickness: 1.5, radiusType: 'LR', numPieces: 4, angle: 90, lap: 2, ordinateCount: 24 },
+  },
+  {
+    id: 'lp_red_8x4',
+    name: '8"×4" Reducer · 1.5"',
+    params: { type: 'reducer', mainDiameter: 8.625, branchDiameter: 4.5, height: 12, offset: 0, thickness: 1.5, insulationThickness: 1.5, lap: 2, ordinateCount: 24 },
+  },
+  {
+    id: 'lp_valve_6_150',
+    name: '6" 150# Gate Valve',
+    params: { type: 'valve-box', nominal: '6', mainDiameter: 6.625, pressureClass: 150, componentType: 'gate', thickness: 1.5, insulationThickness: 1.5, boltPullClearance: 2.5, lap: 1.5 },
   },
 ];

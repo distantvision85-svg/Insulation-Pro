@@ -26,3 +26,67 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Sunlit Blueprint Daylight Mode for Drafting Board */
+.drafting-daylight svg {
+  background-color: #f8fafc;
+}
+.drafting-daylight svg path[stroke="#cbd5e1"],
+.drafting-daylight svg line[stroke="#cbd5e1"],
+.drafting-daylight svg rect[stroke="#cbd5e1"],
+.drafting-daylight svg circle[stroke="#cbd5e1"] {
+  stroke: #0f172a !important;
+}
+.drafting-daylight svg line[stroke^="rgba(255, 255, 255"],
+.drafting-daylight svg line[stroke^="rgba(255,255,255"] {
+  stroke: rgba(15, 23, 42, 0.35) !important;
+}
+.drafting-daylight svg path[stroke="#38bdf8"],
+.drafting-daylight svg line[stroke="#38bdf8"] {
+  stroke: #0284c7 !important;
+}
+.drafting-daylight svg text[fill="#38bdf8"] {
+  fill: #0369a1 !important;
+}
+.drafting-daylight svg text[fill="#cbd5e1"],
+.drafting-daylight svg text[fill="#94a3b8"] {
+  fill: #334155 !important;
+}
+.drafting-daylight svg text[fill="#f8fafc"] {
+  fill: #0f172a !important;
+}
+.drafting-daylight svg rect[fill="rgba(2, 6, 23, 0.92)"],
+.drafting-daylight svg rect[fill="rgba(2, 6, 23, 0.9)"] {
+  fill: rgba(255, 255, 255, 0.95) !important;
+  stroke: rgba(15, 23, 42, 0.25) !important;
+}
+
+/* Interactive Step-by-Step Highlighting on Drafting Board */
+.drafting-step-1 svg line[stroke="#38bdf8"],
+.drafting-daylight.drafting-step-1 svg line[stroke="#38bdf8"],
+.drafting-step-1 svg path[stroke-width="3"],
+.drafting-step-1 svg path[stroke-width="3.2"],
+.drafting-step-1 svg path[stroke-width="3.5"] {
+  opacity: 0.2 !important;
+}
+.drafting-step-2 svg path[stroke-width="3"],
+.drafting-step-2 svg path[stroke-width="3.2"],
+.drafting-step-2 svg path[stroke-width="3.5"] {
+  opacity: 0.25 !important;
+}
+.drafting-step-2 svg line[stroke="#38bdf8"],
+.drafting-step-2 svg line[stroke="#06b6d4"] {
+  stroke-width: 1.5 !important;
+  opacity: 1 !important;
+}
+.drafting-step-3 svg line[stroke="#38bdf8"],
+.drafting-step-3 svg line[stroke="#06b6d4"] {
+  opacity: 0.28 !important;
+}
+.drafting-step-3 svg path[stroke-width="3"],
+.drafting-step-3 svg path[stroke-width="3.2"],
+.drafting-step-3 svg path[stroke-width="3.5"],
+.drafting-step-3 svg path[stroke-width="2.8"] {
+  stroke-width: 4 !important;
+  opacity: 1 !important;
+}

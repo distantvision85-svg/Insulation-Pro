@@ -371,3 +371,46 @@ export function buildBlanketScheduleCsv(project: Project): string {
   ];
   return rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
 }
+
+export function buildSupplyHouseOrderText(project: Project, summary?: ProjectBomSummary): string {
+  const bom = summary || computeProjectBom(project);
+  const lines: string[] = [
+    `INSULATION PRO — SUPPLY-HOUSE MATERIAL ORDER`,
+    `Project: ${project.name}`,
+  ];
+  if (project.client || project.location) {
+    lines.push(`Client / Site: ${[project.client, project.location].filter(Boolean).join(' • ')}`);
+  }
+  lines.push(`Total Logged Items: ${bom.itemCount} | Net Area: ${bom.totalSqFt.toFixed(1)} sq ft`);
+
+  if (bom.jacketLines.length > 0) {
+    lines.push('', 'STRAIGHT PIPE JACKETING:');
+    for (const j of bom.jacketLines) {
+      const rolls = (j.rollLinFt / 100).toFixed(2);
+      lines.push(`• Size ${j.jacketSize} (${j.jacketType}, ${j.rollWidth}" roll): ${j.rollLinFt.toFixed(1)} lin ft (${rolls} rolls / ${j.sheets} sheets)`);
+    }
+  }
+
+  if (bom.fittingLines.length > 0) {
+    lines.push('', 'PREFAB FITTING COVERS:');
+    for (const f of bom.fittingLines) {
+      lines.push(`• ${f.qty}× ${f.label} — Size ${f.sizeNumber} (${f.standard})`);
+    }
+  }
+
+  if (bom.totalBandFt > 0 || bom.totalWingSeals > 0 || bom.totalScrews > 0) {
+    lines.push('', 'FASTENING & BANDING HARDWARE:');
+    if (bom.totalBandFt > 0) lines.push(`• SS Banding Stock: ${bom.totalBandFt.toFixed(0)} lin ft`);
+    if (bom.totalWingSeals > 0) lines.push(`• Wing Seals: ${bom.totalWingSeals} pcs`);
+    if (bom.totalScrews > 0) lines.push(`• Sheet Metal Screws: ${bom.totalScrews} pcs`);
+  }
+
+  if (bom.blanketSchedule.length > 0) {
+    lines.push('', `REMOVABLE INSULATION BLANKETS (${bom.blanketSchedule.length} pcs — ${bom.totalBlanketSqFt.toFixed(1)} sq ft total):`);
+    for (const b of bom.blanketSchedule) {
+      lines.push(`• ${b.tag}: ${b.nominal}" ${b.pressureClass}# ${b.componentLabel} (${b.insulationThickness}" ${b.recommendedInsulation})`);
+    }
+  }
+
+  return lines.join('\n');
+}

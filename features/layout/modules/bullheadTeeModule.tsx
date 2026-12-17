@@ -1,12 +1,12 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { PIPE_SIZES } from '../../../constants';
-import { formatLapOption, getLapOptions } from '../../../utils/units';
+import { formatLapOption, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
 import { DraftView } from '../../../types';
 import { DimensionLine, DraftLabel, MetalSheet, ProjectionLine, Wireframe3D } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { Vec3, circleXZ, circleYZ } from '../../../utils/wireframe3d';
-import { ChevronDown, Layers, Scissors, Target } from 'lucide-react';
+import { ArrowLeftRight, ChevronDown, Layers, Scissors, Target } from 'lucide-react';
 
 const COLORS = {
   HEADER: "#cbd5e1",
@@ -89,9 +89,23 @@ export const BullheadTeeModule: LayoutModule = {
   Inputs: ({ params, setParams, settings }) => (
     <div className="space-y-6 pb-20 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="bg-slate-900 p-6 rounded-[40px] border border-white/5 shadow-2xl space-y-6">
-        <div className="flex items-center gap-2 px-1">
-          <Target className="w-4 h-4 text-indigo-400" />
-          <label className="text-[10px] font-black text-white uppercase tracking-widest">Main Station Header</label>
+        <div className="flex items-center justify-between gap-2 px-1">
+          <div className="flex items-center gap-2">
+            <Target className="w-4 h-4 text-indigo-400" />
+            <label className="text-[10px] font-black text-white uppercase tracking-widest">Main Station Header</label>
+          </div>
+          <button
+            type="button"
+            onClick={() => setParams({
+              ...params,
+              mainNominal: params.branchNominal || "8",
+              branchNominal: params.mainNominal || "6",
+            })}
+            className="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-white/10 text-[9px] font-black text-slate-300 uppercase tracking-wider flex items-center gap-1.5 hover:border-indigo-500/50 active:scale-95 transition-all"
+            title="Swap Header & Bull Branch"
+          >
+            <ArrowLeftRight className="w-3 h-3 text-orange-400" /> Swap
+          </button>
         </div>
         <div className="relative">
           <select
@@ -138,8 +152,21 @@ export const BullheadTeeModule: LayoutModule = {
             </div>
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Insulation (in)</label>
-            <input type="number" step="0.5" value={params.insulationThickness ?? 1.5} onChange={e => setParams({ ...params, insulationThickness: parseFloat(e.target.value) || 0 })} className="w-full bg-slate-800 p-3 rounded-2xl font-black text-white border border-white/5 text-[10px] outline-none" />
+            <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Insulation</label>
+            <div className="relative">
+              <select
+                value={params.insulationThickness ?? 1.5}
+                onChange={e => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}
+                className="w-full bg-slate-800 p-3 pr-8 rounded-2xl font-black text-white border border-white/5 text-[10px] appearance-none outline-none"
+              >
+                {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).map((v) => (
+                  <option key={v} value={v}>
+                    {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
+            </div>
           </div>
         </div>
       </div>
