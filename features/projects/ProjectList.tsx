@@ -271,7 +271,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto px-4 py-6 space-y-4 pb-24 no-scrollbar">
+        <main className="flex-1 overflow-y-auto px-4 py-6 space-y-4 pb-6 no-scrollbar">
           {filteredProjects.length === 0 ? (
             <div className="text-center py-20 text-slate-400 text-xs font-bold uppercase tracking-widest">
               {showArchived ? 'No archived projects' : 'No active projects — tap + to create one'}
@@ -414,7 +414,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
           )}
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 space-y-5 pb-28 no-scrollbar">
+        <main className="flex-1 overflow-y-auto p-4 space-y-5 pb-6 no-scrollbar">
           {selectedItem.type === 'layout' && onOpenInDrafting && (
             <button
               onClick={() => onOpenInDrafting(selectedItem.parameters as LayoutParams)}
@@ -553,7 +553,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 space-y-4 pb-32 no-scrollbar">
+        <main className="flex-1 overflow-y-auto p-4 space-y-4 pb-6 no-scrollbar">
           {activeProjectTab === ProjectSubTab.MANIFEST && (
             <ProjectManifestTab project={p} onDeleteManifestEntry={onDeleteManifestEntry} />
           )}

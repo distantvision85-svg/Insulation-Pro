@@ -478,7 +478,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
     switch (activeSubTab) {
       case SubTab.INPUT:
         return (
-          <div className="p-4 space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300 pb-28">
+          <div className="p-4 space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300 pb-6">
             <section className="space-y-3">
               <div className="flex items-center justify-between gap-2 px-1">
                 <div>
@@ -673,7 +673,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
 
       case SubTab.GUIDE:
         return (
-          <div className="p-4 space-y-4 animate-in fade-in duration-300 pb-28">
+          <div className="p-4 space-y-4 animate-in fade-in duration-300 pb-6">
             <div className="bg-slate-900 text-white p-6 rounded-[32px] flex items-center justify-between shadow-xl">
               <div className="flex items-center gap-3">
                 <Wrench className="w-5 h-5 text-orange-400" />
@@ -725,7 +725,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
 
       case SubTab.RESULTS:
         return (
-          <div className="p-4 space-y-4 animate-in fade-in duration-300 pb-28">
+          <div className="p-4 space-y-4 animate-in fade-in duration-300 pb-6">
             <div className="grid grid-cols-1 gap-3">
               {results.map((res, i) => {
                 const fmt = formatResultValue(res.value, res.unit, settings.unitSystem, settings.precision, settings.imperialDisplay);
@@ -852,7 +852,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
         const cutFmt = formatResultValue(cutLength.toFixed(2), 'in', settings.unitSystem, 2, settings.imperialDisplay);
 
         return (
-          <div className="p-4 space-y-4 animate-in fade-in duration-300 pb-24">
+          <div className="p-4 space-y-4 animate-in fade-in duration-300 pb-6">
             <div className="flex bg-white rounded-2xl p-1 shadow-sm border border-slate-200">
               {(['section', 'isometric', 'pattern'] as DrawingView[]).map((view) => (
                 <button key={view} onClick={() => setDrawingView(view)} className={`flex-1 py-2 text-[10px] font-bold uppercase tracking-widest rounded-xl transition-all ${drawingView === view ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-400'}`}>

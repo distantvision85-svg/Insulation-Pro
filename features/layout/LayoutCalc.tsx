@@ -369,7 +369,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
 
       <div className="flex-1 relative overflow-hidden">
         {activeSubTab === SubTab.INPUT && (
-          <div className="h-full overflow-y-auto p-4 space-y-6 pb-32 no-scrollbar animate-in fade-in">
+          <div className="h-full overflow-y-auto p-4 space-y-6 pb-6 no-scrollbar animate-in fade-in">
             <div className="bg-slate-900 p-6 rounded-[32px] border border-white/5 shadow-xl space-y-4">
               <div className="flex items-center gap-2 px-1">
                 <Compass className="w-4 h-4 text-indigo-500" />
@@ -464,7 +464,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
         )}
 
         {activeSubTab === SubTab.RESULTS && (
-          <div className="h-full overflow-y-auto p-4 space-y-4 pb-32 animate-in fade-in no-scrollbar bg-slate-950">
+          <div className="h-full overflow-y-auto p-4 space-y-4 pb-6 animate-in fade-in no-scrollbar bg-slate-950">
             <div className="bg-indigo-600 rounded-[40px] p-8 text-white shadow-2xl relative overflow-hidden">
               <div className="absolute bottom-0 right-0 p-4 opacity-20"><Ruler className="w-20 h-20" /></div>
               <div className="relative z-10 space-y-6">
@@ -642,7 +642,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
 
         {/* AI AUDIT TAB */}
         {activeSubTab === SubTab.ANALYSIS && (
-          <div className="h-full overflow-y-auto p-6 space-y-6 pb-32 animate-in fade-in no-scrollbar bg-slate-950">
+          <div className="h-full overflow-y-auto p-6 space-y-6 pb-6 animate-in fade-in no-scrollbar bg-slate-950">
             {auditError && (
               <div className="bg-amber-500/10 border border-amber-500/30 rounded-3xl p-5 flex items-start gap-3 text-amber-300">
                 <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
@@ -1164,7 +1164,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
         )}
 
         {activeSubTab === SubTab.PROCEDURE && activeModule && (
-          <div className="h-full overflow-y-auto p-6 space-y-6 pb-32 no-scrollbar animate-in fade-in">
+          <div className="h-full overflow-y-auto p-6 space-y-6 pb-6 no-scrollbar animate-in fade-in">
             <div className="bg-slate-900 p-6 rounded-[32px] border border-white/5 flex items-center gap-5 shadow-2xl">
               <div className="w-16 h-16 bg-indigo-600/10 rounded-2xl flex items-center justify-center text-indigo-400">
                 <BookOpen className="w-8 h-8" />

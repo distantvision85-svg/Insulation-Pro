@@ -76,13 +76,16 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
   const [frozenDataUrl, setFrozenDataUrl] = useState<string | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [snapMessage, setSnapMessage] = useState<string | null>(null);
-  const [canvasSize, setCanvasSize] = useState<{ w: number; h: number }>({ w: 640, h: 480 });
+  const isPortraitViewport = typeof window !== 'undefined' && window.innerHeight > window.innerWidth;
+  const [canvasSize, setCanvasSize] = useState<{ w: number; h: number }>(
+    isPortraitViewport ? { w: 540, h: 720 } : { w: 640, h: 480 }
+  );
 
   // Interactive caliper handles (in canvas pixel coordinates)
-  const [r1, setR1] = useState<Point2D>({ x: 180, y: 240 });
-  const [r2, setR2] = useState<Point2D>({ x: 320, y: 240 });
-  const [m1, setM1] = useState<Point2D>({ x: 360, y: 160 });
-  const [m2, setM2] = useState<Point2D>({ x: 520, y: 160 });
+  const [r1, setR1] = useState<Point2D>(isPortraitViewport ? { x: 150, y: 380 } : { x: 180, y: 240 });
+  const [r2, setR2] = useState<Point2D>(isPortraitViewport ? { x: 390, y: 380 } : { x: 320, y: 240 });
+  const [m1, setM1] = useState<Point2D>(isPortraitViewport ? { x: 150, y: 220 } : { x: 360, y: 160 });
+  const [m2, setM2] = useState<Point2D>(isPortraitViewport ? { x: 390, y: 220 } : { x: 520, y: 160 });
   const [scaleLocked, setScaleLocked] = useState(false);
   const [activeHandle, setActiveHandle] = useState<HandleId | null>(null);
 
@@ -392,8 +395,13 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error('Live camera API unavailable in this browser. Use Upload Photo instead.');
       }
+      const portrait = typeof window !== 'undefined' && window.innerHeight > window.innerWidth;
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: portrait ? 720 : 1280 },
+          height: { ideal: portrait ? 1280 : 720 },
+        },
         audio: false,
       });
       streamRef.current = stream;

@@ -453,7 +453,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
         ))}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-5 pb-28 no-scrollbar">
+      <div className="flex-1 overflow-y-auto p-4 space-y-5 pb-6 no-scrollbar">
         {errorMsg && (
           <div className="bg-amber-50 border border-amber-200 rounded-3xl p-4 text-xs font-bold text-amber-800 flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />

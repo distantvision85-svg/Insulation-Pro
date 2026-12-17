@@ -80,7 +80,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
               </h2>
               <div className="flex items-center gap-2">
                 <HardHat className="w-3 h-3 text-slate-500" />
-                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Heat &amp; Frost v3.12</p>
+                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Heat &amp; Frost v3.13.2</p>
               </div>
             </div>
             <button onClick={() => setIsMenuOpen(false)} className="p-2 bg-white/5 rounded-xl text-slate-400">
@@ -246,7 +246,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
         </div>
       </header>
 
-      <main className={`flex-1 overflow-y-auto bg-slate-950 no-scrollbar relative ${isHome ? 'pb-[env(safe-area-inset-bottom)]' : 'pb-20'}`}>
+      <main className={`flex-1 overflow-y-auto bg-slate-950 no-scrollbar relative ${isHome ? 'pb-[env(safe-area-inset-bottom)]' : 'pb-0'}`}>
         <div className="w-full max-w-3xl mx-auto min-h-full h-full">
           {children}
         </div>
