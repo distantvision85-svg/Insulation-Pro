@@ -4,25 +4,31 @@ export const DRAFTING_DATABASE: Record<string, DraftingProcedure> = {
   'tee': {
     method: 'Parallel Line',
     authority: 'MICA / SMACNA',
-    standardReference: 'MICA Plate 2-100: Developed Saddle Patterns',
+    standardReference: 'FIG. 95–99: Parallel-Line Tee & Opening Development',
     steps: [
       {
         phase: 'Descriptive',
-        title: 'Bisection & Profiling',
-        description: 'Divide the branch circumference into equal segments. Use 24 points for large bore pipe (NPS > 6).',
-        technicalNote: 'Chord length (Divider Step) = 2R * sin(180/N).'
+        title: 'Side Elevation & Apparent Miter (FIG. 96)',
+        description: 'Draw the main pipe circle with the branch centered on top. Divide the branch Profile into 16 equal spaces (1–16) and drop vertical lines onto the main pipe arc to locate apparent miter points A–E–A.',
+        technicalNote: 'Station 1 & 9 land on the top crown (E); stations 5 & 13 drop deepest to the sides (A).'
       },
       {
         phase: 'Projection',
-        title: 'True Intersection Depth',
-        description: 'The depth (Y) of each point is calculated relative to the header center: Depth = R - sqrt(R² - x²).',
-        technicalNote: 'This provides a precise "Fishmouth" fit avoiding air gaps at the side points.'
+        title: 'Front Elevation & Developed Miter (FIG. 97)',
+        description: 'Project horizontal lines across from points A–H on the Side Elevation to intersect vertical drop lines from the 90°-rotated Front Profile, tracing the smooth Developed Miter Line.',
+        technicalNote: 'Depth at each station = R_header - sqrt(R_header² - (R_branch * sin(φ))²).'
       },
       {
         phase: 'Development',
-        title: 'Branch Pattern Layout',
-        description: 'Transfer depths to the flat sheet. Locate the longitudinal seam on the "Side" (short side) to reduce fastener stress.',
-        technicalNote: 'Always include the 2" lap allowance in the stretchout calculation.'
+        title: 'Whole Pattern of Tee (FIG. 98)',
+        description: 'Lay out the Line of Stretchout (π·D) into equal spaces 1–16–1 plus Lock/Lap. Measure down from the straight top edge so stations 1 & 9 are shortest (high) and stations 5 & 13 extend deepest (low) to wrap the header.',
+        technicalNote: 'Connect all points with a smooth continuous curve; add lock/lap allowance on the seam edge.'
+      },
+      {
+        phase: 'Development',
+        title: 'Opening in Main Pipe (FIG. 99)',
+        description: 'Lay out the main pipe arc distances A–B–C–D–E–F–G–H–A along a vertical Line of Stretchout and intersect with vertical lines dropped from the Front Elevation to trace the exact header cutout.',
+        technicalNote: 'Arc width around header = 2 * R_header * arcsin(R_branch / R_header).'
       }
     ]
   },

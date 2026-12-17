@@ -1099,3 +1099,39 @@ test('cameraMeasureCalc v3.13.1: Rigid ASTM C585 vs Flexible OD, jacket cladding
   assert.ok(Math.abs(snapped.point.x - 50) <= 1);
   assert.equal(snapped.point.y, 20);
 });
+
+test('v3.13.4: UnifiedTeeModule follows FIG. 95-99 (1..16..1 stations, exact equal-tee cutback & FIG. 98/99 geometry)', () => {
+  // Default 16-division textbook numbering: 1, 2, ..., 16, 1
+  const equalTeeParams = makeParams('tee', {
+    mainDiameter: 4.5,
+    branchDiameter: 4.5,
+    insulationThickness: 1.5,
+    angle: 90,
+    lap: 2,
+    ordinateCount: undefined,
+  });
+  const out = UnifiedTeeModule.calculate(equalTeeParams);
+  assert.equal(out.ordinates.length, 17);
+  assert.equal(out.ordinates[0].label, '1');
+  assert.equal(out.ordinates[4].label, '5');
+  assert.equal(out.ordinates[8].label, '9');
+  assert.equal(out.ordinates[12].label, '13');
+  assert.equal(out.ordinates[16].label, '1');
+
+  // Crown stations (1, 9, 1) are shortest (0 drop); side stations (5, 13) drop full mainR = 3.75"
+  assert.ok(Math.abs(out.ordinates[0].value) < 1e-6);
+  assert.ok(Math.abs(out.ordinates[8].value) < 1e-6);
+  assert.ok(Math.abs(out.ordinates[16].value) < 1e-6);
+  assert.ok(Math.abs(out.ordinates[4].value - 3.75) < 1e-3);
+  assert.ok(Math.abs(out.ordinates[12].value - 3.75) < 1e-3);
+
+  // FIG. 99 Opening in Pipe for equal 7.5" OD tee: L = 7.5", ARC W = pi * 3.75 = 11.781"
+  const opening = computeTeeHeaderOpening(equalTeeParams, 64);
+  assert.ok(opening);
+  assert.ok(Math.abs(opening!.length - 7.5) < 0.02);
+  assert.ok(Math.abs(opening!.arcWidth - (Math.PI * 3.75)) < 0.05);
+
+  // FIG. 98 1:1 print has straight top edge M 0,0 and downward saddle cut
+  const html = buildTiledPrintHtml(equalTeeParams, out.results, out.ordinates, DEFAULT_SETTINGS);
+  assert.ok(html.includes('M 0,0 L '));
+});

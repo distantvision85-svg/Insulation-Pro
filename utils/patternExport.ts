@@ -70,7 +70,7 @@ export function computeTeeHeaderOpening(params: LayoutParams, steps = 48): TeeHe
   const branchOD = params.branchDiameter || 4.5;
   const insul = Math.max(0, params.insulationThickness ?? 1.5);
   const mainR = (mainOD + 2 * insul) / 2;
-  const brR = Math.min((branchOD + 2 * insul) / 2, mainR - 0.001);
+  const brR = Math.min((branchOD + 2 * insul) / 2, mainR);
   if (mainR <= 0 || brR <= 0) return null;
 
   const angDeg = Math.min(90, Math.max(30, params.angle ?? 90));
@@ -318,27 +318,30 @@ export function buildDxfContent(
   const stretchout = extractStretchoutInches(params, results, ordinates);
   const lap = params.lap ?? 1.5;
   const bodyWidth = Math.max(1, stretchout - lap);
-  const maxOrd = ordinates.length > 0 ? Math.max(...ordinates.map((o) => o.value), 1) : 6;
+  const maxOrdRaw = ordinates.length > 0 ? Math.max(...ordinates.map((o) => o.value), 1) : 6;
+  // FIG. 98 Whole Pattern of Tee includes a straight sleeve collar above the saddle crown so station 1 never pinches to 0"
+  const teeCollar = params.type === 'tee' ? Math.max(2, Math.round(maxOrdRaw * 0.5 * 4) / 4) : 0;
+  const maxOrd = maxOrdRaw + teeCollar;
 
   addLine(0, 0, stretchout, 0, 'OUTLINE');
   addLine(bodyWidth, 0, bodyWidth, maxOrd, 'SEAM_ALLOWANCE');
-  addLine(stretchout, 0, stretchout, ordinates[ordinates.length - 1]?.value ?? maxOrd, 'OUTLINE');
+  const endOrdY = (ordinates[ordinates.length - 1]?.value ?? maxOrdRaw) + teeCollar;
+  addLine(stretchout, 0, stretchout, endOrdY, 'OUTLINE');
 
   if (ordinates.length >= 2) {
     const step = bodyWidth / (ordinates.length - 1);
-    addLine(0, 0, 0, ordinates[0].value, 'OUTLINE');
+    addLine(0, 0, 0, ordinates[0].value + teeCollar, 'OUTLINE');
     for (let i = 0; i < ordinates.length; i++) {
       const x = i * step;
-      const y = ordinates[i].value;
+      const y = ordinates[i].value + teeCollar;
       addLine(x, 0, x, y, 'ORDINATE');
       if (i > 0) {
         const prevX = (i - 1) * step;
-        const prevY = ordinates[i - 1].value;
+        const prevY = ordinates[i - 1].value + teeCollar;
         addLine(prevX, prevY, x, y, 'OUTLINE');
       }
     }
-    const endY = ordinates[ordinates.length - 1].value;
-    addLine(bodyWidth, endY, stretchout, endY, 'OUTLINE');
+    addLine(bodyWidth, endOrdY, stretchout, endOrdY, 'OUTLINE');
   } else {
     addLine(0, 0, 0, maxOrd, 'OUTLINE');
     addLine(0, maxOrd, stretchout, maxOrd, 'OUTLINE');
@@ -563,13 +566,22 @@ export function buildTiledPrintHtml(
   } else {
     const stretchout = extractStretchoutInches(params, results, ordinates);
     const bodyWidth = Math.max(1, stretchout - lap);
-    const maxOrd = ordinates.length > 0 ? Math.max(...ordinates.map((o) => o.value), 1) : 4;
+    const maxOrdRaw = ordinates.length > 0 ? Math.max(...ordinates.map((o) => o.value), 1) : 4;
+    const isTee = params.type === 'tee';
+    const teeCollar = isTee ? Math.max(2, Math.round(maxOrdRaw * 0.5 * 4) / 4) : 0;
+    const maxOrd = maxOrdRaw + teeCollar;
     patternW = stretchout;
     patternH = maxOrd + 0.5;
     stretchoutLabel = `Stretchout: ${stretchout.toFixed(3)}"`;
 
     let pathD = '';
-    if (ordinates.length >= 2) {
+    if (ordinates.length >= 2 && isTee) {
+      // FIG. 98 Whole Pattern of Tee: straight top edge at y=0, downward curved saddle cut on bottom
+      const step = bodyWidth / (ordinates.length - 1);
+      const pts = ordinates.map((o, i) => `${(i * step).toFixed(4)},${(teeCollar + o.value).toFixed(4)}`);
+      const endY = (teeCollar + ordinates[ordinates.length - 1].value).toFixed(4);
+      pathD = `M 0,0 L ${stretchout.toFixed(4)},0 L ${stretchout.toFixed(4)},${endY} L ${pts.slice().reverse().join(' L ')} Z`;
+    } else if (ordinates.length >= 2) {
       const step = bodyWidth / (ordinates.length - 1);
       const pts = ordinates.map((o, i) => `${(i * step).toFixed(4)},${(maxOrd - o.value).toFixed(4)}`);
       pathD = `M 0,${maxOrd.toFixed(4)} L ${pts.join(' L ')} L ${stretchout.toFixed(4)},${(maxOrd - ordinates[ordinates.length - 1].value).toFixed(4)} L ${stretchout.toFixed(4)},${maxOrd.toFixed(4)} Z`;
@@ -580,6 +592,10 @@ export function buildTiledPrintHtml(
     const ordGridLines = ordinates.length >= 2
       ? ordinates.map((o, i) => {
           const x = ((bodyWidth / (ordinates.length - 1)) * i).toFixed(4);
+          if (isTee) {
+            const yBot = (teeCollar + o.value).toFixed(4);
+            return `<line x1="${x}" y1="0" x2="${x}" y2="${yBot}" stroke="#64748b" stroke-width="0.015" stroke-dasharray="0.06,0.06" />`;
+          }
           const yTop = (maxOrd - o.value).toFixed(4);
           return `<line x1="${x}" y1="${yTop}" x2="${x}" y2="${maxOrd.toFixed(4)}" stroke="#64748b" stroke-width="0.015" stroke-dasharray="0.06,0.06" />`;
         }).join('')

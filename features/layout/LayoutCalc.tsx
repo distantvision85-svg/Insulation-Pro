@@ -65,7 +65,7 @@ interface LayoutCalcProps {
 const STORAGE_KEY_PREFIX = 'insul_pro_layout_v4_';
 
 const FACTORY_DEFAULTS: Record<string, any> = {
-  'tee': { lap: 2, angle: 90, startNumber: 1, ordinateCount: 12, branchDiameter: 0, mainDiameter: 0 },
+  'tee': { lap: 2, angle: 90, startNumber: 1, ordinateCount: 16, branchDiameter: 0, mainDiameter: 0 },
   'bullhead-tee': { lap: 2, angle: 90, startNumber: 1, ordinateCount: 24, mainNominal: '6', branchNominal: '8', insulationThickness: 1.5 },
   'gored-elbow': { radiusType: 'LR', numPieces: 4, angle: 90, lap: 2, startNumber: 7, ordinateCount: 24 },
   'cone': { beadCrimpAllowance: 0.5, lap: 2, height: 3, insulationThickness: 1.5 },
