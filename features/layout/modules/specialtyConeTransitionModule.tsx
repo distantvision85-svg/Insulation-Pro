@@ -2,7 +2,7 @@ import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
 import { DimensionLine, DraftLabel, Wireframe3D } from '../DraftingPrimitives';
-import { unfoldReducerPattern } from '../../../utils/triangulation';
+import { sampleObroundPoint, unfoldOvalToRoundPattern, unfoldReducerPattern } from '../../../utils/triangulation';
 import { Vec3, circleXZ } from '../../../utils/wireframe3d';
 import NumericInput from '../../../components/NumericInput';
 import { formatLapOption, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
@@ -101,6 +101,12 @@ export const ObliqueConeModule: LayoutModule = {
             </select>
           </div>
         </div>
+        <div className="space-y-1">
+          <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Seam Lap</label>
+          <select value={params.lap ?? settings?.defaultLap ?? 1.5} onChange={(e) => setParams({ ...params, lap: parseFloat(e.target.value) })} className="w-full h-10 bg-slate-800 rounded-xl px-3 text-[10px] font-black text-white border border-white/5 outline-none">
+            {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 1.5).map((v) => <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}</option>)}
+          </select>
+        </div>
       </div>
     </div>
   ),
@@ -137,11 +143,17 @@ export const ObliqueConeModule: LayoutModule = {
       const bodyD = pat.outline.length > 0
         ? [`M ${map(pat.outline[0])}`, ...pat.outline.slice(1).map((p) => `L ${map(p)}`), 'Z'].join(' ')
         : '';
+      const lapD = pat.lapOutline.length > 0
+        ? [`M ${map(pat.lapOutline[0])}`, ...pat.lapOutline.slice(1).map((p) => `L ${map(p)}`), 'Z'].join(' ')
+        : '';
       return (
-        <g transform="translate(0, 4)">
+        <g transform="translate(0, -2)">
           <path d={bodyD} fill="rgba(56,189,248,0.1)" stroke={COLORS.INTERSECT} strokeWidth="2" />
-          {pat.foldLines.map(([a, b], i) => <line key={i} x1={(a.x - cx) * sc} y1={(a.y - cy) * sc} x2={(b.x - cx) * sc} y2={(b.y - cy) * sc} stroke={COLORS.PROJECTION} strokeWidth="0.6" opacity="0.6" />)}
-          <DraftLabel id="obl-lbl-pat" x={0} y={82} text={`TRIANGULATED OBLIQUE CONE (${ordCount} DIVS)`} fontSize={7.2} color={COLORS.DIM} textAnchor="middle" />
+          {lapD && <path d={lapD} fill="rgba(249,115,22,0.16)" stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />}
+          {pat.foldLines.map(([a, b], i) => <line key={i} x1={(a.x - cx) * sc} y1={(a.y - cy) * sc} x2={(b.x - cx) * sc} y2={(b.y - cy) * sc} stroke={COLORS.PROJECTION} strokeWidth="0.6" opacity="0.55" />)}
+          {pat.seamLines.map(([a, b], i) => <line key={`s-${i}`} x1={(a.x - cx) * sc} y1={(a.y - cy) * sc} x2={(b.x - cx) * sc} y2={(b.y - cy) * sc} stroke={COLORS.BRANCH_ARC} strokeWidth="1.3" strokeDasharray="3 2" />)}
+          <DimensionLine x1={(-pat.width / 2) * sc} y1={(pat.height / 2) * sc + 14} x2={(pat.width / 2) * sc} y2={(pat.height / 2) * sc + 14} label={`BLANK: ${pat.width.toFixed(1)}" × ${pat.height.toFixed(1)}"`} color={COLORS.TEXT_CYAN} />
+          <DraftLabel id="obl-lbl-pat" x={0} y={(pat.height / 2) * sc + 28} text={`TRIANGULATED OBLIQUE CONE (${ordCount} DIVS)`} fontSize={7.0} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
     }
@@ -184,30 +196,26 @@ export const OvalToRoundModule: LayoutModule = {
     const ovalW = Math.max(2, Math.min(ovalL, (params.sideWidth || 8) + 2 * insul));
     const roundD = Math.max(2, (params.branchDiameter || 6) + 2 * insul);
     const h = Math.max(2, params.height || 12);
-    const ordCount = params.ordinateCount || 12;
-    const straight = Math.max(0, ovalL - ovalW);
-    const basePerim = Math.PI * ovalW + 2 * straight;
-    const topPerim = Math.PI * roundD;
+    const lap = Math.max(0, params.lap ?? 1.5);
+    const ordCount = Math.max(12, Math.round((params.ordinateCount || 12) / 4) * 4);
+    const pat = unfoldOvalToRoundPattern(ovalL, ovalW, roundD, h, ordCount, lap);
 
-    const ordinates = [];
-    for (let i = 0; i <= ordCount; i++) {
-      const a = (i / ordCount) * Math.PI * 2;
-      const bx = (ovalL / 2) * Math.cos(a);
-      const bz = (ovalW / 2) * Math.sin(a);
-      const tx = (roundD / 2) * Math.cos(a);
-      const tz = (roundD / 2) * Math.sin(a);
-      const tl = Math.sqrt((tx - bx) ** 2 + (tz - bz) ** 2 + h * h);
-      ordinates.push({ index: i, label: i === ordCount ? '1' : `${i + 1}`, value: tl, chordValue: basePerim / ordCount });
-    }
+    const ordinates = pat.elements.slice(0, ordCount + 1).map((tl, i) => ({
+      index: i,
+      label: i === ordCount ? '1' : `${i + 1}`,
+      value: tl,
+      chordValue: pat.basePerimeter / ordCount,
+    }));
 
     return {
       results: [
         { label: 'Oval Base (L × W)', value: `${ovalL.toFixed(2)} × ${ovalW.toFixed(2)}`, unit: 'in' },
         { label: 'Round Top OD', value: roundD.toFixed(3), unit: 'in' },
-        { label: 'Base Perimeter', value: basePerim.toFixed(3), unit: 'in' },
-        { label: 'Top Circumference', value: topPerim.toFixed(3), unit: 'in' },
-        { label: 'Longest Element TL', value: Math.max(...ordinates.map((o) => o.value)).toFixed(3), unit: 'in' },
-        { label: 'Shortest Element TL', value: Math.min(...ordinates.map((o) => o.value)).toFixed(3), unit: 'in' },
+        { label: 'Base Perimeter', value: pat.basePerimeter.toFixed(3), unit: 'in' },
+        { label: 'Top Circumference', value: pat.topPerimeter.toFixed(3), unit: 'in' },
+        { label: 'Longest Element TL', value: Math.max(...pat.elements).toFixed(3), unit: 'in' },
+        { label: 'Shortest Element TL', value: Math.min(...pat.elements).toFixed(3), unit: 'in' },
+        { label: 'Flat Blank (W × H)', value: `${pat.width.toFixed(2)} × ${pat.height.toFixed(2)}`, unit: 'in' },
       ],
       ordinates,
       validation: { isFeasible: ovalL >= ovalW && h > 0, metrics: [] },
@@ -251,71 +259,84 @@ export const OvalToRoundModule: LayoutModule = {
     </div>
   ),
 
-  Renderer: ({ view, params, ordinates }) => {
+  Renderer: ({ view, params }) => {
     const insul = Math.max(0, params.insulationThickness ?? 1.5);
     const ovalL = Math.max(4, (params.sideLength || 14) + 2 * insul);
     const ovalW = Math.max(2, Math.min(ovalL, (params.sideWidth || 8) + 2 * insul));
     const roundD = Math.max(2, (params.branchDiameter || 6) + 2 * insul);
     const h = Math.max(2, params.height || 12);
+    const lap = Math.max(0, params.lap ?? 1.5);
+    const ordCount = Math.max(12, Math.round((params.ordinateCount || 12) / 4) * 4);
 
     if (view === DraftView.ELEVATION) {
       const sc = 96 / Math.max(ovalL, h, 12);
       return (
         <g transform="translate(0, 32)">
           <path d={`M ${(-ovalL / 2) * sc} 0 L ${(ovalL / 2) * sc} 0 L ${(roundD / 2) * sc} ${-h * sc} L ${(-roundD / 2) * sc} ${-h * sc} Z`} fill="rgba(56,189,248,0.12)" stroke={COLORS.PROJECTION} strokeWidth="2" />
-          <DraftLabel id="o2r-lbl-1" x={0} y={22} text={`OVAL ${ovalL.toFixed(1)}×${ovalW.toFixed(1)}" → ROUND Ø ${roundD.toFixed(1)}"`} fontSize={7.2} color={COLORS.DIM} textAnchor="middle" />
+          <DimensionLine x1={(-ovalL / 2) * sc} y1={14} x2={(ovalL / 2) * sc} y2={14} label={`L: ${ovalL.toFixed(1)}"`} color={COLORS.TEXT_CYAN} />
+          <DraftLabel id="o2r-lbl-1" x={0} y={30} text={`OVAL ${ovalL.toFixed(1)}×${ovalW.toFixed(1)}" → ROUND Ø ${roundD.toFixed(1)}"`} fontSize={7.2} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
     }
 
     if (view === DraftView.PROFILE) {
-      const sc = 90 / Math.max(ovalL, ovalW, 12);
+      const sc = 96 / Math.max(ovalL, ovalW, 12);
+      const rEnd = (ovalW / 2) * sc;
+      const halfStr = Math.max(0, (ovalL - ovalW) / 2) * sc;
+      const obroundD = `M ${-halfStr} ${-rEnd} L ${halfStr} ${-rEnd} A ${rEnd} ${rEnd} 0 0 1 ${halfStr} ${rEnd} L ${-halfStr} ${rEnd} A ${rEnd} ${rEnd} 0 0 1 ${-halfStr} ${-rEnd} Z`;
       return (
-        <g transform="translate(0, 0)">
-          <ellipse cx={0} cy={0} rx={(ovalL / 2) * sc} ry={(ovalW / 2) * sc} fill="rgba(56,189,248,0.1)" stroke={COLORS.HEADER} strokeWidth="2" />
+        <g transform="translate(0, -4)">
+          <path d={obroundD} fill="rgba(56,189,248,0.1)" stroke={COLORS.HEADER} strokeWidth="2" />
           <circle cx={0} cy={0} r={(roundD / 2) * sc} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2" strokeDasharray="4 2" />
-          <DraftLabel id="o2r-lbl-2" x={0} y={(ovalW / 2) * sc + 24} text="PLAN VIEW: OVAL BASE & ROUND TOP" fontSize={7.2} color={COLORS.DIM} textAnchor="middle" />
+          <DimensionLine x1={-(ovalL / 2) * sc} y1={rEnd + 14} x2={(ovalL / 2) * sc} y2={rEnd + 14} label={`L: ${ovalL.toFixed(1)}" • W: ${ovalW.toFixed(1)}"`} color={COLORS.TEXT_CYAN} />
+          <DraftLabel id="o2r-lbl-2" x={0} y={rEnd + 28} text="PLAN VIEW: OBROUND BASE & ROUND TOP" fontSize={7.0} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
     }
 
     if (view === DraftView.PATTERN) {
-      const maxTL = Math.max(...ordinates.map((o) => o.value), 1);
-      const sx = -112;
-      const cw = 224;
-      const ordLen = Math.max(ordinates.length - 1, 1);
-      const sc = 92 / maxTL;
+      const pat = unfoldOvalToRoundPattern(ovalL, ovalW, roundD, h, ordCount, lap);
+      const sc = Math.min(234 / Math.max(pat.width, 1), 124 / Math.max(pat.height, 1));
+      const cx = pat.minX + pat.width / 2;
+      const cy = pat.minY + pat.height / 2;
+      const map = (pt: { x: number; y: number }) => `${((pt.x - cx) * sc).toFixed(1)},${((pt.y - cy) * sc).toFixed(1)}`;
+      const bodyD = pat.outline.length > 0
+        ? [`M ${map(pat.outline[0])}`, ...pat.outline.slice(1).map((p) => `L ${map(p)}`), 'Z'].join(' ')
+        : '';
+      const lapD = pat.lapOutline.length > 0
+        ? [`M ${map(pat.lapOutline[0])}`, ...pat.lapOutline.slice(1).map((p) => `L ${map(p)}`), 'Z'].join(' ')
+        : '';
+      const botY = (pat.height / 2) * sc;
       return (
-        <g transform="translate(0, 12)">
-          <line x1={sx} y1={46} x2={sx + cw} y2={46} stroke={COLORS.HEADER} strokeWidth="1.6" />
-          {ordinates.map((o, i) => {
-            const x = sx + (i / ordLen) * cw;
-            const y = 46 - o.value * sc;
-            return (
-              <g key={i}>
-                <line x1={x} y1={46} x2={x} y2={y} stroke={COLORS.PROJECTION} strokeWidth="0.9" />
-                <circle cx={x} cy={y} r="1.8" fill={COLORS.BRANCH_ARC} />
-              </g>
-            );
-          })}
-          <path d={ordinates.map((o, i) => `${i === 0 ? 'M' : 'L'} ${(sx + (i / ordLen) * cw).toFixed(1)} ${(46 - o.value * sc).toFixed(1)}`).join(' ')} fill="none" stroke={COLORS.INTERSECT} strokeWidth="2.2" />
-          <DraftLabel id="o2r-lbl-pat" x={0} y={66} text={`TRUE-LENGTH DIAGRAM (${ordLen} STATIONS) • MAX TL ${maxTL.toFixed(2)}"`} fontSize={6.8} color={COLORS.DIM} textAnchor="middle" />
+        <g transform="translate(0, -4)">
+          <path d={bodyD} fill="rgba(56,189,248,0.1)" stroke={COLORS.INTERSECT} strokeWidth="2" />
+          {lapD && <path d={lapD} fill="rgba(249,115,22,0.16)" stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />}
+          {pat.foldLines.map(([a, b], i) => (
+            <line key={i} x1={(a.x - cx) * sc} y1={(a.y - cy) * sc} x2={(b.x - cx) * sc} y2={(b.y - cy) * sc} stroke={COLORS.PROJECTION} strokeWidth="0.6" opacity="0.55" />
+          ))}
+          {pat.seamLines.map(([a, b], i) => (
+            <line key={`s-${i}`} x1={(a.x - cx) * sc} y1={(a.y - cy) * sc} x2={(b.x - cx) * sc} y2={(b.y - cy) * sc} stroke={COLORS.BRANCH_ARC} strokeWidth="1.3" strokeDasharray="3 2" />
+          ))}
+          <DimensionLine x1={(-pat.width / 2) * sc} y1={botY + 14} x2={(pat.width / 2) * sc} y2={botY + 14} label={`FLAT BLANK: ${pat.width.toFixed(1)}" × ${pat.height.toFixed(1)}"`} color={COLORS.TEXT_CYAN} />
+          <DraftLabel id="o2r-lbl-pat" x={0} y={botY + 28} text={`TRIANGULATED OVAL-TO-ROUND (${ordCount} DIVS) • W/ ${lap.toFixed(2)}" LAP`} fontSize={6.8} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
     }
 
     if (view === DraftView.GHOST) {
-      const ovalPts: Vec3[] = Array.from({ length: 28 }, (_, i) => {
-        const a = (i / 28) * Math.PI * 2;
-        return [(ovalL / 2) * Math.cos(a), 0, (ovalW / 2) * Math.sin(a)];
+      const ovalPts: Vec3[] = Array.from({ length: 32 }, (_, i) => {
+        const pt = sampleObroundPoint(ovalL, ovalW, i / 32);
+        return [pt.x, 0, pt.y];
       });
       const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; opacity?: number }[] = [
         { pts3: ovalPts, closed: true, stroke: COLORS.HEADER, strokeWidth: 1.8 },
-        { pts3: circleXZ(0, h, 0, roundD / 2, 28), closed: true, stroke: COLORS.BRANCH_ARC, strokeWidth: 1.8 },
+        { pts3: circleXZ(0, h, 0, roundD / 2, 32), closed: true, stroke: COLORS.BRANCH_ARC, strokeWidth: 1.8 },
       ];
       for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2;
-        rawLines.push({ pts3: [[(ovalL / 2) * Math.cos(a), 0, (ovalW / 2) * Math.sin(a)], [(roundD / 2) * Math.cos(a), h, (roundD / 2) * Math.sin(a)]], stroke: COLORS.PROJECTION, strokeWidth: 0.9, opacity: 0.7 });
+        const frac = i / 12;
+        const bp = sampleObroundPoint(ovalL, ovalW, frac);
+        const a = frac * Math.PI * 2;
+        rawLines.push({ pts3: [[bp.x, 0, bp.y], [(roundD / 2) * Math.cos(a), h, (roundD / 2) * Math.sin(a)]], stroke: COLORS.PROJECTION, strokeWidth: 0.9, opacity: 0.7 });
       }
       return <Wireframe3D rawLines={rawLines} title="3D Oval-to-Round" subtitle={`Base ${ovalL.toFixed(1)}×${ovalW.toFixed(1)}" → Ø ${roundD.toFixed(1)}"`} />;
     }
@@ -544,10 +565,19 @@ export const PipeSphereModule: LayoutModule = {
     const sc = 86 / rS;
 
     if (view === DraftView.ELEVATION || view === DraftView.PROFILE) {
+      const sRS = rS * sc;
+      const xL = (ecc - rN) * sc;
+      const xR = (ecc + rN) * sc;
+      const yAt = (xPx: number) => 20 - Math.sqrt(Math.max(0, sRS * sRS - xPx * xPx));
+      const topY = 20 - sRS - 28;
+      const saddleArc = Array.from({ length: 17 }, (_, i) => {
+        const x = xR - (i / 16) * (xR - xL);
+        return `L ${x.toFixed(1)} ${yAt(x).toFixed(1)}`;
+      }).join(' ');
       return (
         <g transform="translate(0, 34)">
-          <path d={`M ${-rS * sc} 20 A ${rS * sc} ${rS * sc} 0 0 1 ${rS * sc} 20`} fill="rgba(148,163,184,0.12)" stroke={COLORS.HEADER} strokeWidth="2" />
-          <rect x={(ecc - rN) * sc} y={-rS * sc - 30} width={nozzleOD * sc} height={42} fill="rgba(249,115,22,0.16)" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
+          <path d={`M ${-sRS} 20 A ${sRS} ${sRS} 0 0 1 ${sRS} 20`} fill="rgba(148,163,184,0.12)" stroke={COLORS.HEADER} strokeWidth="2" />
+          <path d={`M ${xL.toFixed(1)} ${topY.toFixed(1)} L ${xR.toFixed(1)} ${topY.toFixed(1)} ${saddleArc} Z`} fill="rgba(249,115,22,0.16)" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
           <DraftLabel id="sph-lbl-1" x={0} y={36} text={`SPHERE Ø ${sphereOD.toFixed(1)}" • NOZZLE Ø ${nozzleOD.toFixed(1)}" • e=${ecc.toFixed(1)}"`} fontSize={7.2} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
@@ -567,9 +597,25 @@ export const PipeSphereModule: LayoutModule = {
       const ordLen = Math.max(ordinates.length - 1, 1);
       const pts = ordinates.map((o, i) => ({ x: sx + (i / ordLen) * circW, y: topY + (collar + o.value) * pxPerIn }));
       const bodyD = [`M ${sx.toFixed(1)} ${topY.toFixed(1)}`, `L ${(sx + drawW).toFixed(1)} ${topY.toFixed(1)}`, `L ${(sx + drawW).toFixed(1)} ${pts[pts.length - 1].y.toFixed(1)}`, ...pts.slice().reverse().map((pt) => `L ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`), 'Z'].join(' ');
+      const lapPx = lap * pxPerIn;
+      const lastY = pts[pts.length - 1]?.y ?? topY;
       return (
         <g transform="translate(0, 6)">
           <path d={bodyD} fill="rgba(56,189,248,0.09)" stroke={COLORS.HEADER} strokeWidth="1.5" />
+          {lapPx > 0.5 && (
+            <>
+              <rect x={sx + circW} y={topY} width={lapPx} height={Math.max(0, lastY - topY)} fill="rgba(249,115,22,0.14)" />
+              <line x1={sx + circW} y1={topY} x2={sx + circW} y2={lastY} stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />
+            </>
+          )}
+          {pts.map((pt, i) => (
+            <g key={i}>
+              <line x1={pt.x} y1={topY} x2={pt.x} y2={pt.y} stroke={COLORS.PROJECTION} strokeWidth="0.6" opacity="0.5" />
+              {(i % Math.max(1, Math.round(ordLen / 4)) === 0 || i === ordLen) && (
+                <DraftLabel id={`sph-st-${i}`} x={pt.x} y={topY - 6} text={ordinates[i]?.label || `${i + 1}`} fontSize={6.2} color={COLORS.TEXT_CYAN} textAnchor="middle" />
+              )}
+            </g>
+          ))}
           <path d={pts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ')} fill="none" stroke={COLORS.INTERSECT} strokeWidth="2.4" />
           <DimensionLine x1={sx} y1={topY + totalH * pxPerIn + 14} x2={sx + circW} y2={topY + totalH * pxPerIn + 14} label={`π·D: ${circ.toFixed(2)}" (1:1)`} color={COLORS.TEXT_CYAN} />
           <DraftLabel id="sph-lbl-pat" x={0} y={topY + totalH * pxPerIn + 28} text={`NOZZLE SADDLE PATTERN • W/ LAP ${totalStretch.toFixed(2)}"`} fontSize={6.8} color={COLORS.DIM} textAnchor="middle" />

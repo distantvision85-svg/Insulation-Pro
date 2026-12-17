@@ -150,9 +150,30 @@ export const RoofFlashingModule: LayoutModule = {
         return { x: sx + frac * circW, y: topY + (collar + drop) * pxPerIn };
       });
       const bodyD = [`M ${sx.toFixed(1)} ${topY.toFixed(1)}`, `L ${(sx + drawW).toFixed(1)} ${topY.toFixed(1)}`, `L ${(sx + drawW).toFixed(1)} ${pts[pts.length - 1].y.toFixed(1)}`, ...pts.slice().reverse().map((p) => `L ${p.x.toFixed(1)} ${p.y.toFixed(1)}`), 'Z'].join(' ');
+      const lapPx = lap * pxPerIn;
+      const lastY = pts[pts.length - 1]?.y ?? topY;
+      const ordLen = Math.max(ordinates.length - 1, 1);
       return (
         <g transform="translate(0, 6)">
           <path d={bodyD} fill="rgba(56,189,248,0.1)" stroke={COLORS.HEADER} strokeWidth="1.5" />
+          {lapPx > 0.5 && (
+            <>
+              <rect x={sx + circW} y={topY} width={lapPx} height={Math.max(0, lastY - topY)} fill="rgba(249,115,22,0.14)" />
+              <line x1={sx + circW} y1={topY} x2={sx + circW} y2={lastY} stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />
+            </>
+          )}
+          {ordinates.map((o, i) => {
+            const x = sx + (i / ordLen) * circW;
+            const y = topY + (collar + o.value) * pxPerIn;
+            return (
+              <g key={i}>
+                <line x1={x} y1={topY} x2={x} y2={y} stroke={COLORS.PROJECTION} strokeWidth="0.6" opacity="0.5" />
+                {(i % Math.max(1, Math.round(ordLen / 4)) === 0 || i === ordLen) && (
+                  <DraftLabel id={`rf-st-${i}`} x={x} y={topY - 6} text={o.label} fontSize={6.2} color={COLORS.TEXT_CYAN} textAnchor="middle" />
+                )}
+              </g>
+            );
+          })}
           <path d={pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')} fill="none" stroke={COLORS.INTERSECT} strokeWidth="2.4" />
           <DimensionLine x1={sx} y1={topY + totalH * pxPerIn + 14} x2={sx + circW} y2={topY + totalH * pxPerIn + 14} label={`π·D: ${circ.toFixed(2)}" (1:1)`} color={COLORS.TEXT_CYAN} />
           <DraftLabel id="rf-lbl-pat" x={0} y={topY + totalH * pxPerIn + 28} text={`COLLAR STRETCHOUT • W/ LAP ${totalStretch.toFixed(2)}"`} fontSize={6.8} color={COLORS.DIM} textAnchor="middle" />
@@ -417,13 +438,28 @@ export const DuctElbowModule: LayoutModule = {
     if (view === DraftView.PATTERN) {
       const tLen = 2 * Math.PI * rT * (angle / 360);
       const hLen = 2 * Math.PI * rH * (angle / 360);
-      const pSc = Math.min(220 / hLen, 42 / d);
+      const seam = Math.max(0, params.beadCrimpAllowance ?? 0.625);
+      const wrapH = d + 2 * seam;
+      const pSc = Math.min(220 / hLen, 42 / wrapH);
+      const sPx = seam * pSc;
       return (
         <g transform="translate(0, -10)">
-          <rect x={-(hLen * pSc) / 2} y={-28} width={hLen * pSc} height={d * pSc} fill="rgba(249,115,22,0.14)" stroke={COLORS.BRANCH_ARC} strokeWidth="1.8" />
-          <DraftLabel id="de-lbl-h" x={0} y={-34} text={`HEEL WRAPPER: ${hLen.toFixed(2)}" × ${d.toFixed(2)}"`} fontSize={6.8} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
-          <rect x={-(tLen * pSc) / 2} y={24} width={tLen * pSc} height={d * pSc} fill="rgba(56,189,248,0.14)" stroke={COLORS.PROJECTION} strokeWidth="1.8" />
-          <DraftLabel id="de-lbl-t" x={0} y={18} text={`THROAT WRAPPER: ${tLen.toFixed(2)}" × ${d.toFixed(2)}"`} fontSize={6.8} color={COLORS.TEXT_CYAN} textAnchor="middle" />
+          <rect x={-(hLen * pSc) / 2} y={-28} width={hLen * pSc} height={wrapH * pSc} fill="rgba(249,115,22,0.14)" stroke={COLORS.BRANCH_ARC} strokeWidth="1.8" />
+          {sPx > 0.5 && (
+            <>
+              <line x1={-(hLen * pSc) / 2} y1={-28 + sPx} x2={(hLen * pSc) / 2} y2={-28 + sPx} stroke={COLORS.BEND} strokeWidth="0.9" strokeDasharray="3 2" />
+              <line x1={-(hLen * pSc) / 2} y1={-28 + wrapH * pSc - sPx} x2={(hLen * pSc) / 2} y2={-28 + wrapH * pSc - sPx} stroke={COLORS.BEND} strokeWidth="0.9" strokeDasharray="3 2" />
+            </>
+          )}
+          <DraftLabel id="de-lbl-h" x={0} y={-34} text={`HEEL WRAPPER: ${hLen.toFixed(2)}" × ${wrapH.toFixed(2)}" (INCL. SEAMS)`} fontSize={6.6} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
+          <rect x={-(tLen * pSc) / 2} y={24} width={tLen * pSc} height={wrapH * pSc} fill="rgba(56,189,248,0.14)" stroke={COLORS.PROJECTION} strokeWidth="1.8" />
+          {sPx > 0.5 && (
+            <>
+              <line x1={-(tLen * pSc) / 2} y1={24 + sPx} x2={(tLen * pSc) / 2} y2={24 + sPx} stroke={COLORS.BEND} strokeWidth="0.9" strokeDasharray="3 2" />
+              <line x1={-(tLen * pSc) / 2} y1={24 + wrapH * pSc - sPx} x2={(tLen * pSc) / 2} y2={24 + wrapH * pSc - sPx} stroke={COLORS.BEND} strokeWidth="0.9" strokeDasharray="3 2" />
+            </>
+          )}
+          <DraftLabel id="de-lbl-t" x={0} y={18} text={`THROAT WRAPPER: ${tLen.toFixed(2)}" × ${wrapH.toFixed(2)}" (INCL. SEAMS)`} fontSize={6.6} color={COLORS.TEXT_CYAN} textAnchor="middle" />
         </g>
       );
     }

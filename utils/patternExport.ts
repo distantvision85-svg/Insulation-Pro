@@ -1,6 +1,6 @@
 import { AppSettings, CalculationResult, LayoutParams, Ordinate } from '../types';
 import { formatLength, formatResultValue } from './units';
-import { Pt2D, TriangulatedPattern, unfoldReducerPattern, unfoldSquareToRoundPattern } from './triangulation';
+import { Pt2D, TriangulatedPattern, unfoldOvalToRoundPattern, unfoldReducerPattern, unfoldSquareToRoundPattern } from './triangulation';
 import { calculateValveBoxSpec, CatalogComponentType, PressureClass } from './pipingCatalog';
 import { calculateRectDuctSpec, calculateTankHeadSpec, HeadProfileType } from './vesselCalc';
 
@@ -72,6 +72,15 @@ function getTriangulatedPattern(params: LayoutParams): TriangulatedPattern | nul
     const h = Math.max(0.5, params.height || 12);
     const ordCount = Math.max(8, Math.round((params.ordinateCount || 12) / 4) * 4);
     return unfoldSquareToRoundPattern(baseW, baseL, topD, h, params.offset || 0, lap, ordCount);
+  }
+  if (params.type === 'oval-to-round') {
+    const insul = Math.max(0, params.insulationThickness ?? params.thickness ?? 1.5);
+    const ovalL = Math.max(4, (params.sideLength || 14) + 2 * insul);
+    const ovalW = Math.max(2, Math.min(ovalL, (params.sideWidth || 8) + 2 * insul));
+    const roundD = Math.max(2, (params.branchDiameter || 6) + 2 * insul);
+    const h = Math.max(2, params.height || 12);
+    const ordCount = Math.max(12, Math.round((params.ordinateCount || 12) / 4) * 4);
+    return unfoldOvalToRoundPattern(ovalL, ovalW, roundD, h, ordCount, lap);
   }
   return null;
 }

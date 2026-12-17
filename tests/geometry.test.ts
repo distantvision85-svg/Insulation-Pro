@@ -1372,3 +1372,92 @@ test('v3.15.0: all 21 modules export valid DXF & 1:1 print with specialty geomet
   const xssHtml = buildTiledPrintHtml({ type: 'tee', nominal: '<script>alert(1)</script>', mainDiameter: 6.625, branchDiameter: 4.5, insulationThickness: 1.5 } as any, [], [], DEFAULT_SETTINGS);
   assert.ok(!xssHtml.includes('<script>alert(1)</script>') && xssHtml.includes('&lt;script&gt;'), 'buildTiledPrintHtml must escape HTML');
 });
+
+test('v3.16.0: unfoldOvalToRoundPattern produces true triangulated flat pattern and exports DXF/print', async () => {
+  const { unfoldOvalToRoundPattern, unfoldReducerPattern } = await import('../utils/triangulation');
+  const { buildDxfContent, buildTiledPrintHtml } = await import('../utils/patternExport');
+  const { DEFAULT_SETTINGS } = await import('../constants');
+
+  const pat = unfoldOvalToRoundPattern(17, 11, 9, 12, 16, 1.5);
+  assert.ok(pat.outline.length >= 32, 'outline should have >= 32 vertices');
+  assert.ok(pat.foldLines.length >= 32, 'foldLines should contain triangulated diagonals & elements');
+  assert.equal(pat.lapOutline.length, 4, 'lapOutline should be a 4-point quad');
+  assert.equal(pat.seamLines.length, 1, 'seamLines should contain the closing seam');
+  assert.ok(Number.isFinite(pat.width) && pat.width > 10, `expected finite width > 10, got ${pat.width}`);
+  assert.ok(Number.isFinite(pat.height) && pat.height > 10, `expected finite height > 10, got ${pat.height}`);
+  // Base perimeter of stadium 17x11 = pi*11 + 2*(17-11) = 46.5575...
+  assert.ok(Math.abs(pat.basePerimeter - (Math.PI * 11 + 12)) < 0.01);
+  // Circle degeneration check: L === W matches concentric reducer element length
+  const circOval = unfoldOvalToRoundPattern(12, 12, 6, 10, 16, 0);
+  const concRed = unfoldReducerPattern(12, 6, 10, 0, 16, 0);
+  assert.ok(Math.abs(circOval.elements[0] - concRed.elements[0]) < 0.01, 'L===W oval-to-round should match concentric reducer slant');
+
+  // DXF & 1:1 Print export for oval-to-round uses true triangulated pattern
+  const o2rParams: any = { type: 'oval-to-round', sideLength: 14, sideWidth: 8, branchDiameter: 6, insulationThickness: 1.5, height: 12, lap: 1.5, ordinateCount: 16 };
+  const o2rCalc = OvalToRoundModule.calculate(o2rParams);
+  const dxf = buildDxfContent(o2rParams, o2rCalc.results, o2rCalc.ordinates);
+  assert.ok(dxf.includes('FOLD_LINE') && dxf.includes('SEAM_ALLOWANCE') && dxf.includes('SEAM_LINE'), 'oval-to-round DXF must emit triangulated layers');
+  const html = buildTiledPrintHtml(o2rParams, o2rCalc.results, o2rCalc.ordinates, DEFAULT_SETTINGS);
+  assert.ok(!html.includes('NaN') && html.includes('1:1'), 'oval-to-round print HTML must be finite');
+});
+
+test('v3.16.0: sheetNesting covers all 21 layout modules in single-layout and project-wide nesting', async () => {
+  const { LAYOUT_LIST, loadLayoutModule } = await import('../features/layout/modules/registry');
+  const { computeSingleLayoutNesting, computeProjectCutNesting } = await import('../utils/sheetNesting');
+
+  // Verify single-layout nesting for every module in LAYOUT_LIST
+  const projectItems: any[] = [];
+  for (const item of LAYOUT_LIST) {
+    const mod = await loadLayoutModule(item.type);
+    const params: any = {
+      type: item.type,
+      nominal: '6',
+      material: 'IPS',
+      mainDiameter: 6.625,
+      branchDiameter: 4.5,
+      insulationThickness: 1.5,
+      thickness: 1.5,
+      height: 12,
+      angle: 90,
+      radius: 9,
+      numPieces: 5,
+      lap: 1.5,
+      ordinateCount: 12,
+      sideWidth: 16,
+      sideLength: 12,
+      offset: 3,
+      beadCrimpAllowance: 0.625,
+    };
+    const calc = mod.calculate(params);
+    const nest = computeSingleLayoutNesting(params, calc.results, calc.ordinates, '48x96');
+    assert.ok(nest.pieces.length > 0, `Single nesting must produce pieces for ${item.type}`);
+    assert.ok(Number.isFinite(nest.metalAreaSqFt) && nest.metalAreaSqFt > 0, `Metal area must be > 0 for ${item.type}`);
+    assert.ok(nest.sheetsNeeded >= 1, `sheetsNeeded >= 1 for ${item.type}`);
+    projectItems.push({
+      id: `item_${item.type}`,
+      type: 'layout',
+      name: item.label,
+      timestamp: Date.now(),
+      parameters: params,
+      results: calc.results,
+    });
+  }
+
+  // Dedicated multi-piece checks
+  const ductNest = computeSingleLayoutNesting({ type: 'duct-elbow', sideWidth: 16, sideLength: 12, insulationThickness: 1.5, radius: 8, angle: 90, beadCrimpAllowance: 0.625 } as any, [], [], '48x96');
+  assert.equal(ductNest.pieceCount, 4, 'duct-elbow should nest 4 pieces (2 cheeks + heel + throat)');
+  assert.equal(ductNest.interlocked, true, 'duct-elbow cheeks should interlock');
+
+  const ejNest = computeSingleLayoutNesting({ type: 'expansion-joint', mainDiameter: 6.625, branchDiameter: 12, insulationThickness: 2, height: 12, lap: 2.5, beadCrimpAllowance: 0.625 } as any, [], [], '48x96');
+  assert.equal(ejNest.pieceCount, 3, 'expansion-joint should nest 3 pieces (wrapper + 2 end rings)');
+
+  const wyeCalc = TrueWyeModule.calculate(makeParams('true-wye', { mainDiameter: 6.625, angle: 60, lap: 2, ordinateCount: 12 }));
+  const wyeNest = computeSingleLayoutNesting(makeParams('true-wye', { mainDiameter: 6.625, angle: 60, lap: 2, ordinateCount: 12 }), wyeCalc.results, wyeCalc.ordinates, '36x120');
+  assert.equal(wyeNest.pieceCount, 2, 'true-wye should nest 2 interlocked leg blanks');
+  assert.equal(wyeNest.interlocked, true, 'true-wye legs should interlock');
+
+  // Project-wide cut nesting across all 21 modules
+  const projNest = computeProjectCutNesting({ id: 'p1', name: 'Full 21-Module QA', createdAt: Date.now(), updatedAt: Date.now(), items: projectItems } as any, 48, 96);
+  assert.ok(projNest.pieces.length >= 21, `Expected >= 21 cut piece entries across 21 modules, got ${projNest.pieces.length}`);
+  assert.ok(projNest.totalSheetCount >= 1 && projNest.totalUsedSqFt > 0, 'Project nesting must pack all 21 modules cleanly');
+});

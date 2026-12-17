@@ -264,7 +264,14 @@ export const OffsetTeeModule: LayoutModule = {
           {ordinates.map((o, i) => {
             const x = sx + (i / ordLen) * circW;
             const y = topY + (collarH + o.value) * pxPerIn;
-            return <line key={i} x1={x} y1={topY} x2={x} y2={y} stroke={COLORS.PROJECTION} strokeWidth="0.6" opacity="0.55" />;
+            return (
+              <g key={i}>
+                <line x1={x} y1={topY} x2={x} y2={y} stroke={COLORS.PROJECTION} strokeWidth="0.6" opacity="0.55" />
+                {(i % Math.max(1, Math.round(ordLen / 4)) === 0 || i === ordLen) && (
+                  <DraftLabel id={`offtee-st-${i}`} x={x} y={topY - 6} text={o.label} fontSize={6.2} color={COLORS.TEXT_CYAN} textAnchor="middle" />
+                )}
+              </g>
+            );
           })}
           <DimensionLine x1={sx} y1={topY + totalH * pxPerIn + 14} x2={sx + circW} y2={topY + totalH * pxPerIn + 14} label={`π·D: ${circ.toFixed(2)}" (1:1)`} color={COLORS.TEXT_CYAN} />
           <DraftLabel id="offtee-lbl-pat" x={0} y={topY + totalH * pxPerIn + 28} text={`ASYMMETRIC OFFSET TEE (${ordLen} DIVS) • e=${ecc.toFixed(2)}" • W/ LAP ${totalStretch.toFixed(2)}"`} fontSize={6.8} color={COLORS.DIM} textAnchor="middle" />
@@ -436,7 +443,7 @@ export const TrueWyeModule: LayoutModule = {
     const incAngle = Math.max(20, Math.min(160, params.angle || 60));
     const halfRad = ((incAngle / 2) * Math.PI) / 180;
     const lap = Math.max(0, params.lap ?? 2.0);
-    const scale = 60 / Math.max(r, 4);
+    const scale = 42 / Math.max(r, 4);
     const sr = r * scale;
 
     if (view === DraftView.ELEVATION || view === DraftView.PROFILE) {
@@ -484,9 +491,29 @@ export const TrueWyeModule: LayoutModule = {
         ...curvePts.slice().reverse().map((pt) => `L ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`),
         'Z',
       ].join(' ');
+      const lapPx = lap * pxPerIn;
+      const ordLen = Math.max(ordinates.length - 1, 1);
       return (
         <g transform="translate(0, 6)">
           <path d={bodyD} fill="rgba(56,189,248,0.09)" stroke={COLORS.HEADER} strokeWidth="1.5" />
+          {lapPx > 0.5 && (
+            <>
+              <rect x={sx + circW} y={topY} width={lapPx} height={Math.max(0, lastY - topY)} fill="rgba(249,115,22,0.14)" />
+              <line x1={sx + circW} y1={topY} x2={sx + circW} y2={lastY} stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />
+            </>
+          )}
+          {ordinates.map((o, i) => {
+            const x = sx + (i / ordLen) * circW;
+            const y = topY + (collar + o.value) * pxPerIn;
+            return (
+              <g key={i}>
+                <line x1={x} y1={topY} x2={x} y2={y} stroke={COLORS.PROJECTION} strokeWidth="0.6" opacity="0.5" />
+                {(i % Math.max(1, Math.round(ordLen / 4)) === 0 || i === ordLen) && (
+                  <DraftLabel id={`wye-st-${i}`} x={x} y={topY - 6} text={o.label} fontSize={6.2} color={COLORS.TEXT_CYAN} textAnchor="middle" />
+                )}
+              </g>
+            );
+          })}
           <path d={curvePts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ')} fill="none" stroke={COLORS.INTERSECT} strokeWidth="2.4" />
           <DimensionLine x1={sx} y1={topY + totalH * pxPerIn + 14} x2={sx + circW} y2={topY + totalH * pxPerIn + 14} label={`π·D: ${circ.toFixed(2)}" (1:1)`} color={COLORS.TEXT_CYAN} />
           <DraftLabel id="wye-lbl-pat" x={0} y={topY + totalH * pxPerIn + 28} text={`WYE LEG PATTERN (CUT 2×) • STRETCHOUT ${totalStretch.toFixed(2)}"`} fontSize={6.8} color={COLORS.DIM} textAnchor="middle" />
@@ -670,9 +697,25 @@ export const PipeOnConeModule: LayoutModule = {
       const ordLen = Math.max(ordinates.length - 1, 1);
       const pts = ordinates.map((o, i) => ({ x: sx + (i / ordLen) * circW, y: topY + (collar + o.value) * pxPerIn }));
       const bodyD = [`M ${sx.toFixed(1)} ${topY.toFixed(1)}`, `L ${(sx + drawW).toFixed(1)} ${topY.toFixed(1)}`, `L ${(sx + drawW).toFixed(1)} ${pts[pts.length - 1].y.toFixed(1)}`, ...pts.slice().reverse().map((pt) => `L ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`), 'Z'].join(' ');
+      const lapPx = lap * pxPerIn;
+      const lastY = pts[pts.length - 1]?.y ?? topY;
       return (
         <g transform="translate(0, 6)">
           <path d={bodyD} fill="rgba(56,189,248,0.09)" stroke={COLORS.HEADER} strokeWidth="1.5" />
+          {lapPx > 0.5 && (
+            <>
+              <rect x={sx + circW} y={topY} width={lapPx} height={Math.max(0, lastY - topY)} fill="rgba(249,115,22,0.14)" />
+              <line x1={sx + circW} y1={topY} x2={sx + circW} y2={lastY} stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />
+            </>
+          )}
+          {pts.map((pt, i) => (
+            <g key={i}>
+              <line x1={pt.x} y1={topY} x2={pt.x} y2={pt.y} stroke={COLORS.PROJECTION} strokeWidth="0.6" opacity="0.5" />
+              {(i % Math.max(1, Math.round(ordLen / 4)) === 0 || i === ordLen) && (
+                <DraftLabel id={`poc-st-${i}`} x={pt.x} y={topY - 6} text={ordinates[i]?.label || `${i + 1}`} fontSize={6.2} color={COLORS.TEXT_CYAN} textAnchor="middle" />
+              )}
+            </g>
+          ))}
           <path d={pts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ')} fill="none" stroke={COLORS.INTERSECT} strokeWidth="2.4" />
           <DimensionLine x1={sx} y1={topY + totalH * pxPerIn + 14} x2={sx + circW} y2={topY + totalH * pxPerIn + 14} label={`π·D: ${circ.toFixed(2)}" (1:1)`} color={COLORS.TEXT_CYAN} />
           <DraftLabel id="poc-lbl-pat" x={0} y={topY + totalH * pxPerIn + 28} text={`BRANCH SADDLE PATTERN • W/ LAP ${totalStretch.toFixed(2)}"`} fontSize={6.8} color={COLORS.DIM} textAnchor="middle" />

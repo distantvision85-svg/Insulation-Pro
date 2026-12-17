@@ -93,6 +93,52 @@ function addTangentLap(bEnd: Pt2D, tEnd: Pt2D, lap: number): { lapOutline: Pt2D[
 }
 
 /**
+ * Samples a point at normalized arc-length fraction t in [0, 1] around a stadium / obround
+ * of major length L (along X) and minor width W (along Y), starting at (+L/2, 0) going CCW.
+ */
+export function sampleObroundPoint(ovalL: number, ovalW: number, t: number): Pt2D {
+  const W = Math.max(1, Math.min(ovalL, ovalW));
+  const L = Math.max(W, ovalL);
+  const r = W / 2;
+  const straight = Math.max(0, L - W);
+  const halfS = straight / 2;
+  const qArc = (Math.PI / 2) * r;
+  const perim = Math.PI * W + 2 * straight;
+  const frac = ((t % 1) + 1) % 1;
+  let s = frac * perim;
+
+  // 1. Upper-right quarter arc: angle 0 -> pi/2
+  if (s <= qArc) {
+    const a = s / r;
+    return { x: halfS + r * Math.cos(a), y: r * Math.sin(a) };
+  }
+  s -= qArc;
+
+  // 2. Top straight side: x from +halfS -> -halfS, y = +r
+  if (s <= straight) {
+    return { x: halfS - s, y: r };
+  }
+  s -= straight;
+
+  // 3. Left semicircle: angle pi/2 -> 3pi/2
+  if (s <= 2 * qArc) {
+    const a = Math.PI / 2 + s / r;
+    return { x: -halfS + r * Math.cos(a), y: r * Math.sin(a) };
+  }
+  s -= 2 * qArc;
+
+  // 4. Bottom straight side: x from -halfS -> +halfS, y = -r
+  if (s <= straight) {
+    return { x: -halfS + s, y: -r };
+  }
+  s -= straight;
+
+  // 5. Lower-right quarter arc: angle 3pi/2 -> 2pi
+  const a = (3 * Math.PI) / 2 + Math.min(qArc, s) / r;
+  return { x: halfS + r * Math.cos(a), y: r * Math.sin(a) };
+}
+
+/**
  * True 2D triangulation unfolding for Concentric & Eccentric Reducers.
  * Unfolds exact element lengths E_i and diagonal lengths D_i between large (d1) and small (d2) circles.
  */
@@ -154,6 +200,81 @@ export function unfoldReducerPattern(
 
   const norm = normalizePattern(outline, foldLines, lap > 0 ? [seam] : [], lapOutline);
   return { ...norm, diagonals, elements, bottomChord, topChord };
+}
+
+/**
+ * True 2D triangulation unfolding for Stadium / Obround Oval-to-Round transitions.
+ * Pairs equal-arc-length stations around the obround base (L × W) with equal stations
+ * around the top round collar (roundD) at vertical elevation height, unfolding exact
+ * true-length elements and diagonals into a full flat pattern with tangent seam lap.
+ */
+export function unfoldOvalToRoundPattern(
+  ovalL: number,
+  ovalW: number,
+  roundD: number,
+  height: number,
+  divisions = 16,
+  lap = 1.5
+): TriangulatedPattern & {
+  elements: number[];
+  diagonals: number[];
+  basePerimeter: number;
+  topPerimeter: number;
+} {
+  const N = Math.max(12, Math.round(divisions / 4) * 4);
+  const W = Math.max(2, Math.min(ovalL, ovalW));
+  const L = Math.max(W, ovalL);
+  const rTop = Math.max(1, roundD) / 2;
+  const h = Math.max(0.5, height);
+  const straight = Math.max(0, L - W);
+  const basePerimeter = Math.PI * W + 2 * straight;
+  const topPerimeter = Math.PI * (rTop * 2);
+
+  const B3: [number, number, number][] = [];
+  const T3: [number, number, number][] = [];
+  for (let i = 0; i <= N; i++) {
+    const frac = i / N;
+    const bp = i === N ? sampleObroundPoint(L, W, 0) : sampleObroundPoint(L, W, frac);
+    const phi = frac * 2 * Math.PI;
+    B3.push([bp.x, bp.y, 0]);
+    T3.push([rTop * Math.cos(phi), rTop * Math.sin(phi), h]);
+  }
+
+  const topChord = 2 * rTop * Math.sin(Math.PI / N);
+  const elements: number[] = [];
+  const diagonals: number[] = [];
+  const baseChords: number[] = [];
+
+  for (let i = 0; i <= N; i++) {
+    elements.push(dist3(B3[i], T3[i]));
+    if (i < N) {
+      diagonals.push(dist3(B3[i], T3[i + 1]));
+      baseChords.push(dist3(B3[i], B3[i + 1]));
+    }
+  }
+
+  const bPts: Pt2D[] = [{ x: 0, y: 0 }];
+  const tPts: Pt2D[] = [{ x: 0, y: elements[0] }];
+  const foldLines: [Pt2D, Pt2D][] = [];
+
+  for (let i = 0; i < N; i++) {
+    const bi = bPts[i];
+    const ti = tPts[i];
+    const tNext = intersectCircles(bi, diagonals[i], ti, topChord, -1);
+    const bNext = intersectCircles(bi, baseChords[i], tNext, elements[i + 1], -1);
+    tPts.push(tNext);
+    bPts.push(bNext);
+    foldLines.push([bi, tNext]);
+    foldLines.push([bNext, tNext]);
+  }
+
+  const outline: Pt2D[] = [...bPts, ...[...tPts].reverse()];
+  const { lapOutline, seam } = lap > 0
+    ? addTangentLap(bPts[N], tPts[N], lap)
+    : { lapOutline: [], seam: [bPts[N], tPts[N]] as [Pt2D, Pt2D] };
+
+  const norm = normalizePattern(outline, foldLines, lap > 0 ? [seam] : [], lapOutline);
+  return { ...norm, elements, diagonals, basePerimeter, topPerimeter };
 }
 
 /**
