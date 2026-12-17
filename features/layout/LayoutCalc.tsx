@@ -374,7 +374,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
           [SubTab.INPUT]: 'Geometry',
           [SubTab.RESULTS]: 'Marking Guide',
           [SubTab.DRAWING]: 'Drafting Board',
-          [SubTab.PROCEDURE]: 'Standards',
+          [SubTab.PROCEDURE]: 'Procedures',
           [SubTab.ANALYSIS]: 'AI Audit'
         }}
       />
