@@ -16,6 +16,7 @@ import {
   Maximize2,
   Save,
   ChevronDown,
+  ChevronUp,
   RefreshCw,
   Hash,
   PenTool,
@@ -81,6 +82,7 @@ const LABEL_OFFSETS_KEY = 'insul_pro_label_offsets_v1';
 const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = null, onSave, initialParams, pipeSpecs, onPipeSpecsChange, settings, onUpdateSettings }) => {
   const [activeSubTab, setActiveSubTab] = useState<SubTab>(SubTab.INPUT);
   const [draftView, setDraftView] = useState<DraftView>(DraftView.ELEVATION);
+  const [hudStowed, setHudStowed] = useState(false);
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [itemName, setItemName] = useState('');
   const [selectedProjectId, setSelectedProjectId] = useState(activeProject?.id || projects[0]?.id || '');
@@ -1061,91 +1063,112 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                 </g>
               </svg>
 
-              {draftView !== DraftView.GHOST && (
+              {hudStowed ? (
                 <div
-                  className={`absolute bottom-32 left-1/2 -translate-x-1/2 z-[110] flex flex-col items-center gap-1.5 transition-opacity ${isImmersive ? 'opacity-20 hover:opacity-100' : 'opacity-100'}`}
+                  className="absolute bottom-2 right-2.5 z-[110] flex items-center gap-1.5"
                   onMouseDown={e => e.stopPropagation()}
                   onTouchStart={e => e.stopPropagation()}
                 >
-                  {stepStage > 0 && (
-                    <div className="px-3 py-1 rounded-full bg-slate-900/90 border border-orange-500/40 text-[9px] font-black text-orange-300 uppercase tracking-wider shadow-lg whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => setHudStowed(false)}
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 backdrop-blur-md border border-white/15 shadow-xl text-[9px] font-black uppercase tracking-wider text-slate-200 active:scale-95 transition-all"
+                    title="Show bottom controls"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                    <span>{draftView}</span>
+                    <span className="text-slate-400 tabular-nums">{(zoom * 100).toFixed(0)}%</span>
+                    <ChevronUp className="w-3.5 h-3.5 text-orange-400" />
+                  </button>
+                </div>
+              ) : (
+                <div
+                  className={`absolute bottom-2 inset-x-2 z-[110] flex flex-col items-center gap-1.5 pointer-events-none transition-opacity ${isImmersive ? 'opacity-20 hover:opacity-100' : 'opacity-100'}`}
+                  onMouseDown={e => e.stopPropagation()}
+                  onTouchStart={e => e.stopPropagation()}
+                >
+                  {draftView !== DraftView.GHOST && stepStage > 0 && (
+                    <div className="pointer-events-auto px-3 py-1 rounded-full bg-slate-900/90 border border-orange-500/40 text-[9px] font-black text-orange-300 uppercase tracking-wider shadow-lg whitespace-nowrap">
                       {STEP_META[stepStage].tip}
                     </div>
                   )}
-                  <div className="flex items-center gap-0.5 bg-slate-900/90 backdrop-blur-md p-1 rounded-2xl border border-white/10 shadow-xl">
-                    {([0, 1, 2, 3] as const).map(st => (
-                      <button
-                        key={st}
-                        type="button"
-                        onClick={() => setStepStage(st)}
-                        className={`px-2.5 py-1 rounded-xl text-[8px] font-black uppercase tracking-wider transition-all ${stepStage === st ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}
-                      >
-                        {STEP_META[st].label}
-                      </button>
-                    ))}
+
+                  {draftView !== DraftView.GHOST && (
+                    <div className="pointer-events-auto flex items-center gap-0.5 bg-slate-900/90 backdrop-blur-md p-1 rounded-2xl border border-white/10 shadow-xl">
+                      {([0, 1, 2, 3] as const).map(st => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => setStepStage(st)}
+                          className={`px-2.5 py-1 rounded-xl text-[8px] font-black uppercase tracking-wider transition-all ${stepStage === st ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}
+                        >
+                          {STEP_META[st].label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5">
+                    <div className="flex items-center gap-1 bg-slate-900/90 backdrop-blur-md p-1 rounded-2xl border border-white/10 shadow-xl">
+                      {[
+                        { id: DraftView.ELEVATION, label: 'Elev' },
+                        { id: DraftView.PROFILE, label: 'Profile' },
+                        { id: DraftView.PATTERN, label: 'Pattern' },
+                        { id: DraftView.GHOST, label: '3D' },
+                      ].map(v => (
+                        <button
+                          key={v.id}
+                          type="button"
+                          onClick={() => setDraftView(v.id)}
+                          className={`px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all ${draftView === v.id ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}
+                        >
+                          {v.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {draftView === DraftView.GHOST && (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => { setAutoSpin(s => !s); setHasRotated(true); }}
+                          className={`px-2.5 py-2 rounded-xl border flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 ${autoSpin ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg shadow-indigo-900/40' : 'bg-slate-900/90 backdrop-blur-md border-white/10 text-slate-300 hover:border-indigo-500/50'}`}
+                          title="Toggle 3D Auto-Spin"
+                        >
+                          {autoSpin ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                          <span>{autoSpin ? 'Spinning' : 'Spin'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setOrbit(DEFAULT_ORBIT); setAutoSpin(false); }}
+                          className="p-2 rounded-xl bg-slate-900/90 backdrop-blur-md border border-white/10 text-slate-300 hover:border-indigo-500/50 transition-all active:scale-95"
+                          title="Reset 3D Angle"
+                        >
+                          <RotateCw className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setHudStowed(true)}
+                      className="p-2 rounded-2xl bg-slate-900/90 backdrop-blur-md border border-white/10 text-slate-300 hover:text-white hover:border-orange-500/50 shadow-xl active:scale-95 transition-all"
+                      title="Stow bottom controls"
+                      aria-label="Stow bottom controls"
+                    >
+                      <ChevronDown className="w-4 h-4" />
+                    </button>
                   </div>
-                </div>
-              )}
 
-              <div
-                className={`absolute bottom-20 left-1/2 -translate-x-1/2 z-[110] flex items-center gap-1 bg-slate-900/90 backdrop-blur-md p-1 rounded-2xl border border-white/10 shadow-xl transition-opacity ${isImmersive ? 'opacity-20 hover:opacity-100' : 'opacity-100'}`}
-                onMouseDown={e => e.stopPropagation()}
-                onTouchStart={e => e.stopPropagation()}
-              >
-                {[
-                  { id: DraftView.ELEVATION, label: 'Elev' },
-                  { id: DraftView.PROFILE, label: 'Profile' },
-                  { id: DraftView.PATTERN, label: 'Pattern' },
-                  { id: DraftView.GHOST, label: '3D' },
-                ].map(v => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    onClick={() => setDraftView(v.id)}
-                    className={`px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all ${draftView === v.id ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}
-                  >
-                    {v.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className={`absolute bottom-6 left-8 flex flex-col gap-1 pointer-events-none transition-opacity ${isImmersive ? 'opacity-20' : 'opacity-100'}`}>
-                <div className="flex items-center gap-3">
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]"></div>
-                  <span className={`text-[9px] font-black uppercase tracking-[0.3em] ${settings.daylightMode ? 'text-slate-900' : 'text-white'}`}>Active Board</span>
-                </div>
-                <div className="flex gap-4">
-                  <span className={`text-[10px] font-black uppercase tabular-nums tracking-widest ${settings.daylightMode ? 'text-slate-700' : 'text-slate-300'}`}>{draftView}</span>
-                  <span className={`text-[10px] font-black uppercase tabular-nums ${settings.daylightMode ? 'text-slate-600' : 'text-slate-400'}`}>Zoom: {(zoom * 100).toFixed(0)}%</span>
-                </div>
-              </div>
-
-              {draftView === DraftView.GHOST && (
-                <div
-                  className="absolute bottom-6 right-6 flex items-center gap-2 z-20"
-                  onMouseDown={e => e.stopPropagation()}
-                  onTouchStart={e => e.stopPropagation()}
-                >
-                  <span className="hidden sm:inline-block px-3 py-2 rounded-xl bg-slate-900/80 backdrop-blur-md border border-white/10 text-[9px] font-black text-slate-400 uppercase tabular-nums tracking-wider">
-                    Y:{Math.round(orbit.yaw)}° P:{Math.round(orbit.pitch)}°
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => { setAutoSpin(s => !s); setHasRotated(true); }}
-                    className={`px-3.5 py-2.5 rounded-xl border flex items-center gap-2 text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 ${autoSpin ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg shadow-indigo-900/40' : 'bg-slate-900/85 backdrop-blur-md border-white/10 text-slate-300 hover:border-indigo-500/50'}`}
-                    title="Toggle 3D Auto-Spin"
-                  >
-                    {autoSpin ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                    <span>{autoSpin ? 'Spinning' : 'Spin'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setOrbit(DEFAULT_ORBIT); setAutoSpin(false); }}
-                    className="p-2.5 rounded-xl bg-slate-900/85 backdrop-blur-md border border-white/10 text-slate-300 hover:border-indigo-500/50 transition-all active:scale-95"
-                    title="Reset 3D Angle"
-                  >
-                    <RotateCw className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center gap-2.5 px-2.5 py-0.5 rounded-full bg-slate-950/60 backdrop-blur-sm">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
+                    <span className={`text-[8px] font-black uppercase tracking-[0.2em] ${settings.daylightMode ? 'text-slate-900' : 'text-slate-300'}`}>
+                      {draftView}
+                    </span>
+                    <span className={`text-[8px] font-black uppercase tabular-nums ${settings.daylightMode ? 'text-slate-600' : 'text-slate-400'}`}>
+                      Zoom: {(zoom * 100).toFixed(0)}%
+                    </span>
+                  </div>
                 </div>
               )}
 
