@@ -295,6 +295,8 @@ export interface LayoutParams {
   radiusType?: 'LR' | 'SR' | 'Custom';
   beadCrimpAllowance?: number;
   lap?: number;
+  lapOrdinate?: number;
+  lapDirection?: 'right' | 'left';
   startNumber?: number;
   ordinateCount?: number;
   nominal?: string;

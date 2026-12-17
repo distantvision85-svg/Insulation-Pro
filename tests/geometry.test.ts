@@ -1209,3 +1209,17 @@ test('v3.13.8: 5/8" (0.625") standard flange width is included and formatted cle
   }));
   assert.ok(vb.results.length > 0);
 });
+
+test('v3.13.13: ElbowModule shifts gore pattern to selected lapOrdinate and honors left/right lapDirection', () => {
+  // Default lapOrdinate=1 starts on Heel (max width)
+  const heelStart = ElbowModule.calculate(makeParams('gored-elbow', { ordinateCount: 12, lapOrdinate: 1, lapDirection: 'right' }));
+  // Throat lapOrdinate=7 starts on Throat (min width)
+  const throatStart = ElbowModule.calculate(makeParams('gored-elbow', { ordinateCount: 12, lapOrdinate: 7, lapDirection: 'left' }));
+
+  assert.ok(heelStart.ordinates[0].value > throatStart.ordinates[0].value, 'Heel start ordinate must exceed Throat start ordinate');
+  assert.ok(Math.abs(throatStart.ordinates[0].value - heelStart.ordinates[6].value) < 1e-4, 'Throat start ordinate must equal Heel-based station 6 (throat)');
+  assert.ok(Math.abs(throatStart.ordinates[6].value - heelStart.ordinates[0].value) < 1e-4, 'Midpoint of throat-seamed gore must equal full Heel width');
+  assert.equal(throatStart.ordinates[0].label, '7');
+  assert.equal(throatStart.ordinates[6].label, '1');
+  assert.ok(throatStart.results.some(r => r.label === 'Lap Seam Line' && String(r.value).includes('#7 (Throat)') && String(r.value).includes('Left')));
+});
