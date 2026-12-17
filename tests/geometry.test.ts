@@ -1223,3 +1223,19 @@ test('v3.13.13: ElbowModule shifts gore pattern to selected lapOrdinate and hono
   assert.equal(throatStart.ordinates[6].label, '1');
   assert.ok(throatStart.results.some(r => r.label === 'Lap Seam Line' && String(r.value).includes('#7 (Throat)') && String(r.value).includes('Left')));
 });
+
+test('v3.13.14: ElbowModule supports high gore counts beyond 8 pieces (12, 24)', () => {
+  const e4 = ElbowModule.calculate(makeParams('gored-elbow', { angle: 90, numPieces: 4 }));
+  const e12 = ElbowModule.calculate(makeParams('gored-elbow', { angle: 90, numPieces: 12 }));
+  const e24 = ElbowModule.calculate(makeParams('gored-elbow', { angle: 90, numPieces: 24 }));
+
+  const miter4 = parseFloat(String(e4.results.find(r => r.label === 'Miter Angle')?.value));
+  const miter12 = parseFloat(String(e12.results.find(r => r.label === 'Miter Angle')?.value));
+  const miter24 = parseFloat(String(e24.results.find(r => r.label === 'Miter Angle')?.value));
+
+  assert.ok(Math.abs(miter4 - 15.0) < 0.01);
+  assert.ok(Math.abs(miter12 - (90 / 22)) < 0.01);
+  assert.ok(Math.abs(miter24 - (90 / 46)) < 0.01);
+  assert.ok(miter24 < miter12 && miter12 < miter4);
+  assert.equal(e24.validation.isFeasible, true);
+});

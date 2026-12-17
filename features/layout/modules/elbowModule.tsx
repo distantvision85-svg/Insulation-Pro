@@ -157,7 +157,7 @@ export const ElbowModule: LayoutModule = {
                 onChange={e => setParams({ ...params, numPieces: parseInt(e.target.value, 10) })}
                 className="w-full h-10 bg-slate-800 rounded-xl px-3 text-[10px] font-black text-white border border-white/5 outline-none"
               >
-                {[2, 3, 4, 5, 6, 7, 8].map(v => <option key={v} value={v}>{v} Pieces</option>)}
+                {[2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 24].map(v => <option key={v} value={v}>{v} Pieces</option>)}
               </select>
             </div>
           </div>
