@@ -1100,15 +1100,30 @@ test('cameraMeasureCalc v3.13.1: Rigid ASTM C585 vs Flexible OD, jacket cladding
   assert.equal(snapped.point.y, 20);
 });
 
-test('v3.13.4: UnifiedTeeModule follows FIG. 95-99 (1..16..1 stations, exact equal-tee cutback & FIG. 98/99 geometry)', () => {
-  // Default 16-division textbook numbering: 1, 2, ..., 16, 1
-  const equalTeeParams = makeParams('tee', {
+test('v3.13.5: UnifiedTeeModule & all ordinate modules default to 12 (field) and scale cleanly to 16/64 (CNC)', () => {
+  // Default 12-division field standard: 1..12..1
+  const equalTeeDefault = makeParams('tee', {
     mainDiameter: 4.5,
     branchDiameter: 4.5,
     insulationThickness: 1.5,
     angle: 90,
     lap: 2,
     ordinateCount: undefined,
+  });
+  const out12 = UnifiedTeeModule.calculate(equalTeeDefault);
+  assert.equal(out12.ordinates.length, 13);
+  assert.equal(out12.ordinates[0].label, '1');
+  assert.equal(out12.ordinates[3].label, '4');
+  assert.equal(out12.ordinates[12].label, '1');
+
+  // Explicit 16-division textbook FIG. 96-98 numbering: 1..16..1
+  const equalTeeParams = makeParams('tee', {
+    mainDiameter: 4.5,
+    branchDiameter: 4.5,
+    insulationThickness: 1.5,
+    angle: 90,
+    lap: 2,
+    ordinateCount: 16,
   });
   const out = UnifiedTeeModule.calculate(equalTeeParams);
   assert.equal(out.ordinates.length, 17);
@@ -1117,6 +1132,16 @@ test('v3.13.4: UnifiedTeeModule follows FIG. 95-99 (1..16..1 stations, exact equ
   assert.equal(out.ordinates[8].label, '9');
   assert.equal(out.ordinates[12].label, '13');
   assert.equal(out.ordinates[16].label, '1');
+
+  // High-resolution 64-segment CNC precision across Tee, Elbow, and Square-to-Round
+  const tee64 = UnifiedTeeModule.calculate(makeParams('tee', { ordinateCount: 64 }));
+  assert.equal(tee64.ordinates.length, 65);
+  const elbow64 = ElbowModule.calculate(makeParams('gored-elbow', { ordinateCount: 64 }));
+  assert.equal(elbow64.ordinates.length, 65);
+  const s2r64 = SquareToRoundModule.calculate(makeParams('square-to-round', { ordinateCount: 64 }));
+  assert.equal(s2r64.ordinates.length, 65);
+  const s2rDxf = buildDxfContent(makeParams('square-to-round', { ordinateCount: 64 }), s2r64.results, s2r64.ordinates);
+  assert.ok(s2rDxf.includes('OUTLINE') && s2rDxf.includes('FOLD_LINE'));
 
   // Crown stations (1, 9, 1) are shortest (0 drop); side stations (5, 13) drop full mainR = 3.75"
   assert.ok(Math.abs(out.ordinates[0].value) < 1e-6);

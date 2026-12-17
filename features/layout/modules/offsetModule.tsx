@@ -40,7 +40,7 @@ export const OffsetModule: LayoutModule = {
     const hyp = Math.sqrt(off * off + h * h);
     const miterAngle = (Math.atan(off / h) * (180 / Math.PI)) / 2;
     const tanMiter = Math.tan((miterAngle * Math.PI) / 180);
-    const ordCount = params.ordinateCount || 24;
+    const ordCount = params.ordinateCount || 12;
     const r = fOD / 2;
 
     // Baseline-shifted so throat ordinate = 0 (no negative measurements on sheet metal)

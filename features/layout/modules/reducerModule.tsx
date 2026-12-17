@@ -36,7 +36,7 @@ export const ReducerModule: LayoutModule = {
     const off = params.offset || 0;
     const r1 = d1 / 2;
     const r2 = d2 / 2;
-    const ordCount = params.ordinateCount || 24;
+    const ordCount = params.ordinateCount || 12;
 
     const divStep = (Math.PI * d1) / ordCount;
     const baseOrdinates = [];
@@ -257,7 +257,7 @@ export const ReducerModule: LayoutModule = {
 
     if (view === DraftView.PATTERN) {
       const lap = params.lap ?? 1.5;
-      const ordCount = params.ordinateCount || 24;
+      const ordCount = params.ordinateCount || 12;
       const tri = unfoldReducerPattern(d1, d2, h, off, ordCount, lap);
       const fitScale = Math.min(240 / Math.max(tri.width, 1), 145 / Math.max(tri.height, 1));
       const ox = -((tri.width * fitScale) / 2);

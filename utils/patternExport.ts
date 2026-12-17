@@ -43,7 +43,7 @@ function getTriangulatedPattern(params: LayoutParams): TriangulatedPattern | nul
     const d2 = rawD2 + insul * 2;
     const h = Math.max(0.5, params.height || 12);
     const off = params.offset || 0;
-    const ordCount = params.ordinateCount || 24;
+    const ordCount = params.ordinateCount || 12;
     return unfoldReducerPattern(d1, d2, h, off, ordCount, lap);
   }
   if (params.type === 'square-to-round') {
@@ -52,7 +52,8 @@ function getTriangulatedPattern(params: LayoutParams): TriangulatedPattern | nul
     const baseL = (params.sideWidth || 10) + 2 * insul;
     const topD = (params.branchDiameter || 6) + 2 * insul;
     const h = Math.max(0.5, params.height || 12);
-    return unfoldSquareToRoundPattern(baseW, baseL, topD, h, params.offset || 0, lap);
+    const ordCount = Math.max(8, Math.round((params.ordinateCount || 12) / 4) * 4);
+    return unfoldSquareToRoundPattern(baseW, baseL, topD, h, params.offset || 0, lap, ordCount);
   }
   return null;
 }

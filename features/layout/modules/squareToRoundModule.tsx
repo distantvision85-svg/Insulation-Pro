@@ -39,7 +39,7 @@ export const SquareToRoundModule: LayoutModule = {
     const h = Math.max(0.5, params.height || 12);
     const offX = params.offset || 0;
     const r = topD / 2;
-    const ordCount = 12;
+    const ordCount = Math.max(8, Math.round((params.ordinateCount || 12) / 4) * 4);
     const divStep = (Math.PI * topD) / ordCount;
     const ordinates = [];
 

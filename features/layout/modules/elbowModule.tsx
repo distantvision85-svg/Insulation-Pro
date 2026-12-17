@@ -56,7 +56,7 @@ export const ElbowModule: LayoutModule = {
     const tanMiter = Math.tan(miterAngleRad);
 
     const circumference = finishedOD * Math.PI;
-    const ordCount = params.ordinateCount || 24;
+    const ordCount = params.ordinateCount || 12;
 
     const centerlineWidth = 2 * clr * tanMiter;
     const divStep = circumference / ordCount;

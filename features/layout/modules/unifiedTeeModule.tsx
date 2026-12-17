@@ -67,7 +67,7 @@ export const UnifiedTeeModule: LayoutModule = {
     const insul = Math.max(0, params.insulationThickness ?? 1.5);
     const lap = Math.max(0, params.lap ?? 1.5);
     const angleDeg = Math.min(90, Math.max(30, params.angle ?? 90));
-    const ordCount = params.ordinateCount || 16;
+    const ordCount = params.ordinateCount || 12;
 
     const fBranchOD = branchOD + (2 * insul);
     const fHeaderOD = mainOD + (2 * insul);
@@ -179,7 +179,7 @@ export const UnifiedTeeModule: LayoutModule = {
             </div>
           </div>
 
-          <div className="p-4 bg-white/5 rounded-2xl border border-white/5 grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="p-4 bg-white/5 rounded-2xl border border-white/5 grid grid-cols-3 gap-3">
             <div className="space-y-1">
               <label className="text-[7px] font-black text-slate-400 uppercase">Branch Angle</label>
               <div className="relative">
@@ -227,22 +227,6 @@ export const UnifiedTeeModule: LayoutModule = {
                 <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-400 pointer-events-none" />
               </div>
             </div>
-            <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-400 uppercase">Ordinates</label>
-              <div className="relative">
-                <select
-                  value={params.ordinateCount || 16}
-                  onChange={e => setParams({ ...params, ordinateCount: parseInt(e.target.value, 10) })}
-                  className="w-full bg-slate-800 rounded-lg px-2 py-1.5 pr-6 text-[10px] font-black text-white border border-white/10 outline-none appearance-none"
-                >
-                  <option value={12}>12 Pt</option>
-                  <option value={16}>16 Pt</option>
-                  <option value={24}>24 Pt</option>
-                  <option value={32}>32 Pt</option>
-                </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-400 pointer-events-none" />
-              </div>
-            </div>
           </div>
         </div>
       </div>
@@ -261,7 +245,7 @@ export const UnifiedTeeModule: LayoutModule = {
     const branchR = fBranchOD / 2;
     const safeBranchR = Math.min(branchR, mainR);
 
-    const ordCount = Math.max(4, ordinates.length - 1 || params.ordinateCount || 16);
+    const ordCount = Math.max(4, ordinates.length - 1 || params.ordinateCount || 12);
     const quarter = Math.max(1, Math.round(ordCount / 4));
     const miterLetters = getApparentMiterLetters(quarter);
 
@@ -281,7 +265,7 @@ export const UnifiedTeeModule: LayoutModule = {
       const miterEndY = cyMain - Math.sqrt(Math.max(0, rM * rM - rB * rB));
 
       // Station projections on the circular profile (FIG. 96 orientation: 1 bottom, 5 right, 9 top, 13 left)
-      const labelStep = ordCount > 16 ? 2 : 1;
+      const labelStep = ordCount <= 16 ? 1 : ordCount <= 32 ? 2 : ordCount <= 64 ? 4 : 8;
 
       return (
         <g transform="translate(0, 6)">
@@ -465,7 +449,7 @@ export const UnifiedTeeModule: LayoutModule = {
         return `${s === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
       }).join(' ');
 
-      const labelStep = ordCount > 16 ? 2 : 1;
+      const labelStep = ordCount <= 16 ? 1 : ordCount <= 32 ? 2 : ordCount <= 64 ? 4 : 8;
 
       return (
         <g transform="translate(0, 6)">
@@ -544,7 +528,7 @@ export const UnifiedTeeModule: LayoutModule = {
             const py = cyProfile + rB * Math.sin(phi);
             const zDepth = Math.abs(rB * Math.sin(phi));
             const yMiter = cyMain - Math.sqrt(Math.max(0, rM * rM - zDepth * zDepth));
-            const showLbl = i % labelStep === 0 && (ordCount <= 16 || i % 2 === 0);
+            const showLbl = i % labelStep === 0;
             const lblX = cxFront - rB * Math.cos(phi) * 1.28;
             const lblY = cyProfile + rB * Math.sin(phi) * 1.28;
 
@@ -641,7 +625,7 @@ export const UnifiedTeeModule: LayoutModule = {
         if (!levelYs.some(prev => Math.abs(prev - ly) < 1.2)) levelYs.push(ly);
       }
 
-      const labelStep = ordCount > 16 ? 2 : 1;
+      const labelStep = ordCount <= 16 ? 1 : ordCount <= 32 ? 2 : ordCount <= 64 ? 4 : 8;
 
       return (
         <g transform="translate(0, 0)">

@@ -38,7 +38,7 @@ export const BullheadTeeModule: LayoutModule = {
     const branchOD = getPipeOD(bNom) + (insul * 2);
 
     const branchR = branchOD / 2;
-    const ordCount = params.ordinateCount || 24;
+    const ordCount = params.ordinateCount || 12;
     const lap = params.lap ?? 2;
 
     const divStep = (Math.PI * branchOD) / ordCount;

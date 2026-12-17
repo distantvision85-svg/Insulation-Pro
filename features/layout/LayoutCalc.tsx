@@ -64,16 +64,26 @@ interface LayoutCalcProps {
 
 const STORAGE_KEY_PREFIX = 'insul_pro_layout_v4_';
 
+const ORDINATE_MODULE_TYPES = new Set(['tee', 'bullhead-tee', 'gored-elbow', 'reducer', 'offset', 'square-to-round']);
+const ORDINATE_PRESETS: { count: number; badge?: string }[] = [
+  { count: 12, badge: 'Field' },
+  { count: 16 },
+  { count: 24, badge: 'Shop' },
+  { count: 36 },
+  { count: 48, badge: 'CNC' },
+  { count: 64, badge: 'High' },
+];
+
 const FACTORY_DEFAULTS: Record<string, any> = {
-  'tee': { lap: 2, angle: 90, startNumber: 1, ordinateCount: 16, branchDiameter: 0, mainDiameter: 0 },
-  'bullhead-tee': { lap: 2, angle: 90, startNumber: 1, ordinateCount: 24, mainNominal: '6', branchNominal: '8', insulationThickness: 1.5 },
-  'gored-elbow': { radiusType: 'LR', numPieces: 4, angle: 90, lap: 2, startNumber: 7, ordinateCount: 24 },
+  'tee': { lap: 2, angle: 90, startNumber: 1, ordinateCount: 12, branchDiameter: 0, mainDiameter: 0 },
+  'bullhead-tee': { lap: 2, angle: 90, startNumber: 1, ordinateCount: 12, mainNominal: '6', branchNominal: '8', insulationThickness: 1.5 },
+  'gored-elbow': { radiusType: 'LR', numPieces: 4, angle: 90, lap: 2, startNumber: 7, ordinateCount: 12 },
   'cone': { beadCrimpAllowance: 0.5, lap: 2, height: 3, insulationThickness: 1.5 },
   'endcap-1pc': { mainDiameter: 6.625, insulationThickness: 1.5, beadCrimpAllowance: 0.75 },
   'endcap-2pc': { mainDiameter: 6.625, insulationThickness: 1.5, beadCrimpAllowance: 0.75, lap: 1.0 },
   'valve-box': { nominal: '6', mainDiameter: 6.625, pressureClass: 150, componentType: 'gate', insulationThickness: 1.5, boltPullClearance: 2.5, lap: 1.5 },
-  'reducer': { height: 12, offset: 0, ordinateCount: 24, mainDiameter: 8.625, branchDiameter: 4.5, insulationThickness: 1.5 },
-  'offset': { offset: 6, height: 12, ordinateCount: 24, insulationThickness: 1.5 },
+  'reducer': { height: 12, offset: 0, ordinateCount: 12, mainDiameter: 8.625, branchDiameter: 4.5, insulationThickness: 1.5 },
+  'offset': { offset: 6, height: 12, ordinateCount: 12, insulationThickness: 1.5 },
   'square-to-round': { sideLength: 10, sideWidth: 10, height: 12, offset: 0, branchDiameter: 6, ordinateCount: 12 },
 };
 
@@ -446,6 +456,68 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
 
             {activeModule && <activeModule.Inputs params={params} setParams={setParams} pipeSpecs={pipeSpecs} onPipeSpecsChange={onPipeSpecsChange} settings={settings} />}
 
+            {ORDINATE_MODULE_TYPES.has(params.type) && (() => {
+              const currentOrd = params.ordinateCount || 12;
+              const setOrd = (next: number) => {
+                const clamped = Math.max(8, Math.min(128, Math.round(next / 4) * 4));
+                setParams({ ...params, ordinateCount: clamped });
+                setMarkedOrdinates(new Set());
+              };
+              return (
+                <div className="bg-slate-900/80 backdrop-blur-md rounded-[28px] p-4 border border-white/5 shadow-xl space-y-3">
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <div className="flex items-center gap-2">
+                      <Hash className="w-3.5 h-3.5 text-cyan-400" />
+                      <span className="text-[10px] font-black text-white uppercase tracking-widest">Ordinates / Segments</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 bg-slate-800/90 border border-white/10 rounded-xl px-1.5 py-1">
+                      <button
+                        type="button"
+                        onClick={() => setOrd(currentOrd - 4)}
+                        disabled={currentOrd <= 8}
+                        className="w-6 h-6 rounded-lg bg-slate-700/80 text-white text-xs font-black disabled:opacity-30 active:scale-95 transition-all"
+                        aria-label="Decrease segments"
+                      >
+                        −
+                      </button>
+                      <span className="min-w-[42px] text-center text-[11px] font-black text-cyan-300 tabular-nums">{currentOrd} pt</span>
+                      <button
+                        type="button"
+                        onClick={() => setOrd(currentOrd + 4)}
+                        disabled={currentOrd >= 128}
+                        className="w-6 h-6 rounded-lg bg-slate-700/80 text-white text-xs font-black disabled:opacity-30 active:scale-95 transition-all"
+                        aria-label="Increase segments"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-6 gap-1.5">
+                    {ORDINATE_PRESETS.map(preset => {
+                      const active = currentOrd === preset.count;
+                      return (
+                        <button
+                          key={preset.count}
+                          type="button"
+                          onClick={() => setOrd(preset.count)}
+                          className={`py-2 px-1 rounded-xl border text-center transition-all active:scale-95 ${
+                            active
+                              ? 'bg-cyan-500/20 border-cyan-400 text-white shadow-sm'
+                              : 'bg-slate-800/70 border-white/5 text-slate-400 hover:text-slate-200'
+                          }`}
+                        >
+                          <span className="block text-[11px] font-black tabular-nums leading-none">{preset.count}</span>
+                          <span className={`block text-[7px] font-black uppercase tracking-wider mt-0.5 ${active ? 'text-cyan-300' : 'text-slate-500'}`}>
+                            {preset.badge || 'pts'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+
             <div className="grid grid-cols-2 gap-3 pt-1">
               <button
                 type="button"
@@ -597,12 +669,29 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
             </div>
 
             <div className="bg-slate-900 rounded-[40px] border border-white/5 overflow-hidden shadow-2xl">
-              <div className="bg-white/5 px-8 py-5 border-b border-white/5 flex justify-between items-center">
+              <div className="bg-white/5 px-6 py-4 border-b border-white/5 flex flex-wrap justify-between items-center gap-2">
                 <div className="flex items-center gap-2">
                   <Hash className="w-4 h-4 text-indigo-400" />
                   <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Marking Checklist</span>
                 </div>
-                <span className="text-[9px] font-black text-slate-500 uppercase tabular-nums">{markedOrdinates.size} / {ordinates.length} Marked</span>
+                <div className="flex items-center gap-2">
+                  {ORDINATE_MODULE_TYPES.has(params.type) && (
+                    <select
+                      aria-label="Ordinates count"
+                      value={params.ordinateCount || 12}
+                      onChange={e => {
+                        setParams({ ...params, ordinateCount: parseInt(e.target.value, 10) });
+                        setMarkedOrdinates(new Set());
+                      }}
+                      className="bg-slate-800 border border-white/10 rounded-lg px-2 py-1 text-[9px] font-black text-cyan-300 uppercase outline-none"
+                    >
+                      {[8, 12, 16, 24, 32, 36, 48, 64, 96, 128].map(n => (
+                        <option key={n} value={n}>{n} pt{n === 12 ? ' (Field)' : n === 48 ? ' (CNC)' : ''}</option>
+                      ))}
+                    </select>
+                  )}
+                  <span className="text-[9px] font-black text-slate-500 uppercase tabular-nums">{markedOrdinates.size} / {ordinates.length} Marked</span>
+                </div>
               </div>
               <div className="divide-y divide-white/5">
                 {ordinates.length === 0 ? (

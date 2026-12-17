@@ -167,20 +167,23 @@ export function unfoldSquareToRoundPattern(
   topD: number,
   height: number,
   offX = 0,
-  lap = 1.5
+  lap = 1.5,
+  divisions = 12
 ): TriangulatedPattern {
   const hw = baseW / 2;
   const hl = baseL / 2;
   const r = topD / 2;
   const h = Math.max(0.5, height);
+  const N = Math.max(8, Math.round(divisions / 4) * 4);
+  const q = N / 4;
 
-  // 12 points around top circle starting at -90 deg (bottom/back center) going CCW
+  // N points around top circle starting at -90 deg (bottom/back center) going CCW
   const T3: [number, number, number][] = [];
-  for (let i = 0; i <= 12; i++) {
-    const ang = -Math.PI / 2 + (i * 2 * Math.PI) / 12;
+  for (let i = 0; i <= N; i++) {
+    const ang = -Math.PI / 2 + (i * 2 * Math.PI) / N;
     T3.push([r * Math.cos(ang) + offX, r * Math.sin(ang), h]);
   }
-  const topChord = 2 * r * Math.sin(Math.PI / 12);
+  const topChord = 2 * r * Math.sin(Math.PI / N);
 
   // Base points in CCW order starting & ending at back-side midpoint M0
   const M0: [number, number, number] = [0, -hl, 0];
@@ -227,13 +230,13 @@ export function unfoldSquareToRoundPattern(
   // Unfold full 360° sequence:
   // Half back side -> C1 -> Q1 fan (0..3) -> C2 -> Q2 fan (3..6) -> C3 -> Q3 fan (6..9) -> C4 -> Q4 fan (9..12) -> M0
   advanceBaseTo(C1);
-  advanceTopFan(3);
+  advanceTopFan(q);
   advanceBaseTo(C2);
-  advanceTopFan(3);
+  advanceTopFan(q);
   advanceBaseTo(C3);
-  advanceTopFan(3);
+  advanceTopFan(q);
   advanceBaseTo(C4);
-  advanceTopFan(3);
+  advanceTopFan(q);
   advanceBaseTo(M0);
 
   const outline: Pt2D[] = [...bPts, ...[...tPts].reverse()];
