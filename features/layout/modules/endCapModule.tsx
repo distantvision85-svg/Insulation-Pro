@@ -57,7 +57,7 @@ const END_CAP_1PC_PROCEDURE = {
 const END_CAP_2PC_PROCEDURE = {
   method: 'Radial Line' as const,
   authority: 'ASTM C1729 / MICA Standard',
-  standardReference: '2-Piece Split Penetration End Cap',
+  standardReference: '2-Piece Split Penetration End Cap (Outer Flush + Inner Tab)',
   steps: [
     {
       phase: 'Descriptive' as const,
@@ -66,13 +66,13 @@ const END_CAP_2PC_PROCEDURE = {
     },
     {
       phase: 'Development' as const,
-      title: 'Lay Out Split Half with Seam Lap',
-      description: 'Strike Pipe R, Jacket R, and Cut R from the centerline, then extend both straight split edges past center by the Seam Lap allowance.',
+      title: 'Lay Out Outer (Flush) & Inner (Tabbed) Halves',
+      description: 'Strike Pipe R, Jacket R, and Cut R from the centerline. Cut the Outer half flush on the centerline (no tab); extend the Inner half past the centerline by the full Seam Lap tab.',
     },
     {
       phase: 'Fabrication' as const,
-      title: 'Cut 2 Identical Halves & Clamp',
-      description: 'Cut two matching halves, notch and fold the outer flange 90°, install around the continuing pipe on each side, and rivet/screw the overlapping split seams.',
+      title: 'Fold Flanges & Lap Outer Over Inner',
+      description: 'Notch and fold both outer flanges 90°, fit the tabbed Inner half behind the pipe first, lap the flush Outer half cleanly over the Inner tab, and rivet/screw through the overlap.',
     },
   ],
 };
@@ -343,7 +343,8 @@ export const EndCap2PcModule: LayoutModule = {
 
   calculate: (params) => {
     const { pipeOD, pipeR, jacketOD, jacketR, flange, lap, cutR } = resolveEndCapDims(params);
-    const halfBlankW = cutR + lap;
+    const outerBlankW = cutR;
+    const innerBlankW = cutR + lap;
     const halfBlankH = cutR * 2;
 
     return {
@@ -352,8 +353,9 @@ export const EndCap2PcModule: LayoutModule = {
         { label: 'Pipe Hole OD (Cutout)', value: pipeOD.toFixed(3), unit: 'in' },
         { label: 'Outer Cut Radius (R)', value: cutR.toFixed(3), unit: 'in' },
         { label: 'Inner Pipe Radius (r)', value: pipeR.toFixed(3), unit: 'in' },
-        { label: 'Split Seam Lap (Each)', value: lap.toFixed(3), unit: 'in' },
-        { label: 'Half Blank (W × H)', value: `${halfBlankW.toFixed(2)} × ${halfBlankH.toFixed(2)}`, unit: 'in' },
+        { label: 'Inner Lap Tab', value: lap.toFixed(3), unit: 'in' },
+        { label: 'Outer Blank Flush (W × H)', value: `${outerBlankW.toFixed(2)} × ${halfBlankH.toFixed(2)}`, unit: 'in' },
+        { label: 'Inner Blank w/ Tab (W × H)', value: `${innerBlankW.toFixed(2)} × ${halfBlankH.toFixed(2)}`, unit: 'in' },
       ],
       ordinates: [],
       validation: {
@@ -405,87 +407,139 @@ export const EndCap2PcModule: LayoutModule = {
     }
 
     if (view === DraftView.PROFILE) {
+      const tabW = Math.min(sLap, Math.sqrt(Math.max(0, sJacR * sJacR - sPipeR * sPipeR)) * 0.9);
+      const tabTopY = -Math.sqrt(Math.max(0, sJacR * sJacR - tabW * tabW));
+      const tabBotY = Math.sqrt(Math.max(0, sJacR * sJacR - tabW * tabW));
       return (
         <g transform="translate(0, 0)">
-          {/* Right half */}
+          {/* Inner half (left, cyan) with lap tab extending right (+x) under Outer half */}
           <path
-            d={`M 0 ${-sJacR} A ${sJacR} ${sJacR} 0 0 1 0 ${sJacR} L 0 ${sPipeR} A ${sPipeR} ${sPipeR} 0 0 0 0 ${-sPipeR} Z`}
-            fill="rgba(249,115,22,0.14)"
-            stroke={COLORS.BRANCH_ARC}
-            strokeWidth="2.2"
-          />
-          {/* Left half */}
-          <path
-            d={`M 0 ${-sJacR} A ${sJacR} ${sJacR} 0 0 0 0 ${sJacR} L 0 ${sPipeR} A ${sPipeR} ${sPipeR} 0 0 1 0 ${-sPipeR} Z`}
+            d={`M ${tabW} ${tabTopY} A ${sJacR} ${sJacR} 0 1 0 ${tabW} ${tabBotY} L ${tabW} ${sPipeR} L 0 ${sPipeR} A ${sPipeR} ${sPipeR} 0 0 1 0 ${-sPipeR} L ${tabW} ${-sPipeR} Z`}
             fill="rgba(6,182,212,0.14)"
             stroke={COLORS.PROJECTION}
-            strokeWidth="2.2"
+            strokeWidth="2.0"
           />
-          {/* Split overlap zone */}
-          <rect x={-sLap / 2} y={-sJacR} width={sLap} height={sJacR - sPipeR} fill="rgba(244,63,94,0.22)" stroke={COLORS.INTERSECT} strokeWidth="1" strokeDasharray="3 2" />
-          <rect x={-sLap / 2} y={sPipeR} width={sLap} height={sJacR - sPipeR} fill="rgba(244,63,94,0.22)" stroke={COLORS.INTERSECT} strokeWidth="1" strokeDasharray="3 2" />
+          {/* Overlap zone (Inner tab tucked under Outer half from x=0 to +tabW) */}
+          {tabW > 0 && (
+            <>
+              <rect x={0} y={tabTopY} width={tabW} height={-sPipeR - tabTopY} fill="rgba(244,63,94,0.22)" stroke={COLORS.INTERSECT} strokeWidth="1" strokeDasharray="3 2" />
+              <rect x={0} y={sPipeR} width={tabW} height={tabBotY - sPipeR} fill="rgba(244,63,94,0.22)" stroke={COLORS.INTERSECT} strokeWidth="1" strokeDasharray="3 2" />
+            </>
+          )}
+          {/* Outer half (right, orange) cut flush at vertical centerline (x = 0) */}
+          <path
+            d={`M 0 ${-sJacR} A ${sJacR} ${sJacR} 0 0 1 0 ${sJacR} L 0 ${sPipeR} A ${sPipeR} ${sPipeR} 0 0 0 0 ${-sPipeR} Z`}
+            fill="rgba(249,115,22,0.15)"
+            stroke={COLORS.BRANCH_ARC}
+            strokeWidth="2.3"
+          />
+          {/* Centerline */}
+          <line x1={0} y1={-sJacR - 8} x2={0} y2={sJacR + 8} stroke={COLORS.AXIS} strokeWidth="0.9" strokeDasharray="4 2" />
           {/* Continuing bare pipe center */}
           <circle cx={0} cy={0} r={sPipeR} fill="#0f172a" stroke={COLORS.DIM} strokeWidth="1.5" />
           <DraftLabel id="endCap-lbl-7" x={0} y={3} text="PIPE" fontSize={6.5} color={COLORS.TEXT_CYAN} textAnchor="middle" />
-          <DraftLabel id="endCap-lbl-8" x={-sJacR * 0.65} y={3} text="PC 1" fontSize={7} color={COLORS.TEXT_CYAN} textAnchor="middle" />
-          <DraftLabel id="endCap-lbl-9" x={sJacR * 0.65} y={3} text="PC 2" fontSize={7} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
+          <DraftLabel id="endCap-lbl-8" x={-sJacR * 0.65} y={3} text="INNER" fontSize={6.5} color={COLORS.TEXT_CYAN} textAnchor="middle" />
+          <DraftLabel id="endCap-lbl-9" x={sJacR * 0.65} y={3} text="OUTER" fontSize={6.5} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
           <DraftLabel id="endCap-lbl-10" x={0} y={sJacR + 22} text="Assembled 2-PC Split Profile" fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
-          <DraftLabel id="endCap-lbl-11" x={0} y={sJacR + 33} text={`Jacket Ø ${jacketOD.toFixed(2)}" • Pipe Hole Ø ${pipeOD.toFixed(2)}" • Lap ${lap.toFixed(2)}"`} fontSize={7} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
+          <DraftLabel id="endCap-lbl-11" x={0} y={sJacR + 33} text={`Outer Flush @ CL • Inner Tab ${Number(lap.toFixed(3))}" • Jacket Ø ${jacketOD.toFixed(2)}"`} fontSize={6.8} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
         </g>
       );
     }
 
     if (view === DraftView.PATTERN) {
-      // Single Half Pattern (Cut 2 Identical): center at x = -sCutR/3 so full half + split lap fits cleanly
-      const cx = -18;
-      const halfPath = [
-        `M ${cx - sLap} ${-sCutR}`,
-        `L ${cx} ${-sCutR}`,
-        `A ${sCutR} ${sCutR} 0 0 1 ${cx} ${sCutR}`,
-        `L ${cx - sLap} ${sCutR}`,
-        `L ${cx - sLap} ${sPipeR}`,
-        `L ${cx} ${sPipeR}`,
-        `A ${sPipeR} ${sPipeR} 0 0 0 ${cx} ${-sPipeR}`,
-        `L ${cx - sLap} ${-sPipeR}`,
+      // Show BOTH flat patterns side-by-side: INNER (with lap tab) on left, OUTER (flush at centerline) on right
+      const pScale = 64 / Math.max(cutR, 4);
+      const pCutR = cutR * pScale;
+      const pJacR = jacketR * pScale;
+      const pPipeR = pipeR * pScale;
+      const pLap = Math.min(pCutR * 0.45, Math.max(5, lap * pScale));
+
+      const innerCx = -24; // left piece curves left (-x), tab extends right (+pLap past innerCx)
+      const outerCx = 24;  // right piece curves right (+x), cut flush at outerCx
+
+      const innerPath = [
+        `M ${innerCx + pLap} ${-pCutR}`,
+        `L ${innerCx} ${-pCutR}`,
+        `A ${pCutR} ${pCutR} 0 0 0 ${innerCx} ${pCutR}`,
+        `L ${innerCx + pLap} ${pCutR}`,
+        `L ${innerCx + pLap} ${pPipeR}`,
+        `L ${innerCx} ${pPipeR}`,
+        `A ${pPipeR} ${pPipeR} 0 0 1 ${innerCx} ${-pPipeR}`,
+        `L ${innerCx + pLap} ${-pPipeR}`,
         'Z',
       ].join(' ');
 
-      const notches = 9;
+      const outerPath = [
+        `M ${outerCx} ${-pCutR}`,
+        `A ${pCutR} ${pCutR} 0 0 1 ${outerCx} ${pCutR}`,
+        `L ${outerCx} ${pPipeR}`,
+        `A ${pPipeR} ${pPipeR} 0 0 0 ${outerCx} ${-pPipeR}`,
+        'Z',
+      ].join(' ');
+
+      const notches = 7;
       return (
-        <g transform="translate(0, -6)">
-          <MetalSheet d={halfPath} fill="rgba(6,182,212,0.08)" stroke={COLORS.INTERSECT} />
-          <path d={halfPath} fill="none" stroke={COLORS.INTERSECT} strokeWidth="2.4" filter="url(#glow)" />
-          {/* Bend line arc at Jacket R */}
+        <g transform="translate(0, -4)">
+          {/* INNER HALF (WITH TAB) */}
+          <MetalSheet d={innerPath} fill="rgba(6,182,212,0.10)" stroke={COLORS.PROJECTION} />
+          <path d={innerPath} fill="none" stroke={COLORS.PROJECTION} strokeWidth="2.1" />
           <path
-            d={`M ${cx} ${-sJacR} A ${sJacR} ${sJacR} 0 0 1 ${cx} ${sJacR}`}
+            d={`M ${innerCx} ${-pJacR} A ${pJacR} ${pJacR} 0 0 0 ${innerCx} ${pJacR}`}
             fill="none"
             stroke={COLORS.BEND}
-            strokeWidth="1.5"
+            strokeWidth="1.3"
             strokeDasharray="4 2"
           />
-          {/* Split centerline */}
-          <line x1={cx} y1={-sCutR - 10} x2={cx} y2={sCutR + 10} stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="5 3" />
-          {/* Radial flange crimp notches */}
+          <line x1={innerCx} y1={-pCutR - 8} x2={innerCx} y2={pCutR + 8} stroke={COLORS.INTERSECT} strokeWidth="1.1" strokeDasharray="4 2" />
+          {Array.from({ length: notches }).map((_, i) => {
+            const a = Math.PI / 2 + (i / (notches - 1)) * Math.PI;
+            return (
+              <line
+                key={`in-${i}`}
+                x1={innerCx + pJacR * Math.cos(a)}
+                y1={pJacR * Math.sin(a)}
+                x2={innerCx + pCutR * Math.cos(a)}
+                y2={pCutR * Math.sin(a)}
+                stroke={COLORS.PROJECTION}
+                strokeWidth="0.7"
+                opacity="0.65"
+              />
+            );
+          })}
+          <DimensionLine x1={innerCx} y1={-pCutR - 11} x2={innerCx + pLap} y2={-pCutR - 11} label={`Tab ${Number(lap.toFixed(3))}"`} color={COLORS.TEXT_CYAN} />
+          <DraftLabel id="endCap-lbl-12" x={innerCx - pCutR * 0.45} y={pCutR + 13} text="INNER (W/ TAB)" fontSize={6.8} color={COLORS.TEXT_CYAN} textAnchor="middle" />
+
+          {/* OUTER HALF (FLUSH AT CENTERLINE) */}
+          <MetalSheet d={outerPath} fill="rgba(249,115,22,0.10)" stroke={COLORS.BRANCH_ARC} />
+          <path d={outerPath} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2.1" />
+          <path
+            d={`M ${outerCx} ${-pJacR} A ${pJacR} ${pJacR} 0 0 1 ${outerCx} ${pJacR}`}
+            fill="none"
+            stroke={COLORS.BEND}
+            strokeWidth="1.3"
+            strokeDasharray="4 2"
+          />
+          <line x1={outerCx} y1={-pCutR - 8} x2={outerCx} y2={pCutR + 8} stroke={COLORS.BRANCH_ARC} strokeWidth="1.1" strokeDasharray="4 2" />
           {Array.from({ length: notches }).map((_, i) => {
             const a = -Math.PI / 2 + (i / (notches - 1)) * Math.PI;
             return (
               <line
-                key={i}
-                x1={cx + sJacR * Math.cos(a)}
-                y1={sJacR * Math.sin(a)}
-                x2={cx + sCutR * Math.cos(a)}
-                y2={sCutR * Math.sin(a)}
-                stroke={COLORS.PROJECTION}
-                strokeWidth="0.8"
-                opacity="0.7"
+                key={`out-${i}`}
+                x1={outerCx + pJacR * Math.cos(a)}
+                y1={pJacR * Math.sin(a)}
+                x2={outerCx + pCutR * Math.cos(a)}
+                y2={pCutR * Math.sin(a)}
+                stroke={COLORS.BRANCH_ARC}
+                strokeWidth="0.7"
+                opacity="0.65"
               />
             );
           })}
-          <DimensionLine x1={cx - sLap} y1={-sCutR - 12} x2={cx} y2={-sCutR - 12} label={`Lap ${lap.toFixed(2)}"`} color={COLORS.TEXT_ORANGE} />
-          <DimensionLine x1={cx} y1={0} x2={cx + sCutR} y2={0} label={`R: ${cutR.toFixed(2)}"`} color={COLORS.INTERSECT} />
-          <DraftLabel id="endCap-lbl-12" x={cx - sLap - 4} y={3} text={`Pipe r=${pipeR.toFixed(2)}"`} fontSize={6.8} color={COLORS.TEXT_CYAN} textAnchor="end" />
-          <DraftLabel id="endCap-lbl-13" x={0} y={sCutR + 22} text="2-PC Half Pattern (Cut 2 Identical)" fontSize={9} color={COLORS.TEXT_ORANGE} textAnchor="middle" className="uppercase tracking-[0.18em]" />
-          <DraftLabel id="endCap-lbl-14" x={0} y={sCutR + 34} text={`R=${cutR.toFixed(2)}" • Bend r=${jacketR.toFixed(2)}" • Hole Ø=${pipeOD.toFixed(2)}" • Lap=${lap.toFixed(2)}"`} fontSize={7.2} color={COLORS.DIM} textAnchor="middle" />
+          <DimensionLine x1={outerCx} y1={0} x2={outerCx + pCutR} y2={0} label={`R ${cutR.toFixed(2)}"`} color={COLORS.TEXT_ORANGE} />
+          <DraftLabel id="endCap-lbl-15" x={outerCx + pCutR * 0.45} y={pCutR + 13} text="OUTER (FLUSH)" fontSize={6.8} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
+
+          <DraftLabel id="endCap-lbl-13" x={0} y={pCutR + 27} text="2-PC Flat Patterns (Inner Tab + Outer Flush)" fontSize={8.5} color={COLORS.TEXT_ORANGE} textAnchor="middle" className="uppercase tracking-[0.16em]" />
+          <DraftLabel id="endCap-lbl-14" x={0} y={pCutR + 38} text={`R=${cutR.toFixed(2)}" • Bend r=${jacketR.toFixed(2)}" • Hole Ø=${pipeOD.toFixed(2)}" • Inner Tab=${Number(lap.toFixed(3))}"`} fontSize={6.8} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
     }
@@ -494,27 +548,19 @@ export const EndCap2PcModule: LayoutModule = {
       const fl = Math.max(flange, 0.5);
       const pipeLen = Math.max(jacketOD * 0.9, 5);
       const segs = 20;
-      // Each half extends lap/2 past centerline (z = 0) along the jacket cylinder so total overlap = lap
-      const maxLapHalf = Math.max(0, Math.sqrt(Math.max(0, jacketR * jacketR - pipeR * pipeR)) * 0.85);
-      const lapHalf = lap > 0 ? Math.min(lap / 2, maxLapHalf, jacketR * 0.48) : 0;
-      const lapAngle = lapHalf > 0 ? Math.asin(Math.min(0.85, lapHalf / Math.max(jacketR, 0.1))) : 0;
-      const sheetOffset = Math.max(0.12, jacketR * 0.035); // Half 1 sits slightly proud over Half 2 to show lap clearly
+      // Outer half (Orange, +Z) is cut FLUSH at centerline (z = 0).
+      // Inner half (Cyan, -Z) tucks behind Outer and carries the full Lap tab extending past z = 0 into +Z.
+      const maxTab = Math.max(0, Math.sqrt(Math.max(0, jacketR * jacketR - pipeR * pipeR)) * 0.9);
+      const innerTab = lap > 0 ? Math.min(lap, maxTab, jacketR * 0.72) : 0;
+      const innerTabAngle = innerTab > 0 ? Math.asin(Math.min(0.92, innerTab / Math.max(jacketR, 0.1))) : 0;
+      const sheetOffset = Math.max(0.14, jacketR * 0.04); // Outer sits slightly proud over Inner tab
 
-      const buildOverlappedOuterArc = (xPos: number, r: number, signZ: 1 | -1): Vec3[] => {
+      const buildHalfArc = (xPos: number, r: number, signZ: 1 | -1, extraAngle = 0): Vec3[] => {
         const pts: Vec3[] = [];
-        const aStart = -Math.PI / 2 - lapAngle;
-        const aEnd = Math.PI / 2 + lapAngle;
+        const aStart = -Math.PI / 2 - extraAngle;
+        const aEnd = Math.PI / 2 + extraAngle;
         for (let i = 0; i <= segs; i++) {
           const a = aStart + (i / segs) * (aEnd - aStart);
-          pts.push([xPos, r * Math.sin(a), signZ * r * Math.cos(a)]);
-        }
-        return pts;
-      };
-
-      const buildInnerHalfArc = (xPos: number, r: number, signZ: 1 | -1): Vec3[] => {
-        const pts: Vec3[] = [];
-        for (let i = 0; i <= segs; i++) {
-          const a = -Math.PI / 2 + (i / segs) * Math.PI;
           pts.push([xPos, r * Math.sin(a), signZ * r * Math.cos(a)]);
         }
         return pts;
@@ -535,67 +581,73 @@ export const EndCap2PcModule: LayoutModule = {
         rawLines.push({ pts3: [[-pipeLen, y, z], [pipeLen, y, z]], stroke: COLORS.HEADER, strokeWidth: 0.9, opacity: 0.55 });
       }
 
-      // Two split end cap halves overlapping across centerline (Half 1 = orange front, Half 2 = cyan tucked behind)
-      const halves: [1 | -1, string, number][] = [
-        [1, COLORS.BRANCH_ARC, sheetOffset],
-        [-1, COLORS.PROJECTION, 0],
-      ];
-      for (const [signZ, color, xOff] of halves) {
-        const outerFace = buildOverlappedOuterArc(xOff, jacketR, signZ);
-        const outerSkirt = buildOverlappedOuterArc(-fl + xOff, jacketR, signZ);
-        const innerCut = buildInnerHalfArc(xOff, pipeR, signZ);
-        const lapZ = -signZ * lapHalf;
-        const topLapY = -Math.sqrt(Math.max(0, jacketR * jacketR - lapHalf * lapHalf));
-        const botLapY = Math.sqrt(Math.max(0, jacketR * jacketR - lapHalf * lapHalf));
+      // 1. INNER HALF (Cyan, -Z, x = 0) — carries the full Lap tab extending past centerline into +Z
+      const inOuterFace = buildHalfArc(0, jacketR, -1, innerTabAngle);
+      const inOuterSkirt = buildHalfArc(-fl, jacketR, -1, innerTabAngle);
+      const inInnerCut = buildHalfArc(0, pipeR, -1, 0);
+      const tabTopY = -Math.sqrt(Math.max(0, jacketR * jacketR - innerTab * innerTab));
+      const tabBotY = Math.sqrt(Math.max(0, jacketR * jacketR - innerTab * innerTab));
 
-        rawLines.push({ pts3: outerFace, stroke: color, strokeWidth: 2.1 });
-        rawLines.push({ pts3: outerSkirt, stroke: color, strokeWidth: 1.6 });
-        rawLines.push({ pts3: innerCut, stroke: COLORS.INTERSECT, strokeWidth: 1.6 });
-
-        // Top & bottom overlapping lap tab edges (from pipe cutout -> lap edge -> outer rim -> skirt)
-        rawLines.push({
-          pts3: [
-            innerCut[0],
-            [xOff, -pipeR, lapZ],
-            [xOff, topLapY, lapZ],
-            [-fl + xOff, topLapY, lapZ],
-          ],
-          stroke: color,
-          strokeWidth: 1.7,
-        });
-        rawLines.push({
-          pts3: [
-            innerCut[segs],
-            [xOff, pipeR, lapZ],
-            [xOff, botLapY, lapZ],
-            [-fl + xOff, botLapY, lapZ],
-          ],
-          stroke: color,
-          strokeWidth: 1.7,
-        });
-
-        // Flange skirt ribs
-        for (let k = 0; k <= 6; k++) {
-          const idx = Math.round((k / 6) * segs);
-          rawLines.push({ pts3: [outerFace[idx], outerSkirt[idx]], stroke: color, strokeWidth: 0.9, opacity: 0.7 });
-        }
+      rawLines.push({ pts3: inOuterFace, stroke: COLORS.PROJECTION, strokeWidth: 2.0 });
+      rawLines.push({ pts3: inOuterSkirt, stroke: COLORS.PROJECTION, strokeWidth: 1.6 });
+      rawLines.push({ pts3: inInnerCut, stroke: COLORS.INTERSECT, strokeWidth: 1.6 });
+      // Inner tab straight edges (from pipe cutout at z=0 -> +innerTab -> outer rim -> skirt)
+      rawLines.push({
+        pts3: [
+          inInnerCut[0],
+          [0, -pipeR, innerTab],
+          [0, tabTopY, innerTab],
+          [-fl, tabTopY, innerTab],
+        ],
+        stroke: COLORS.PROJECTION,
+        strokeWidth: 1.8,
+      });
+      rawLines.push({
+        pts3: [
+          inInnerCut[segs],
+          [0, pipeR, innerTab],
+          [0, tabBotY, innerTab],
+          [-fl, tabBotY, innerTab],
+        ],
+        stroke: COLORS.PROJECTION,
+        strokeWidth: 1.8,
+      });
+      for (let k = 0; k <= 6; k++) {
+        const idx = Math.round((k / 6) * segs);
+        rawLines.push({ pts3: [inOuterFace[idx], inOuterSkirt[idx]], stroke: COLORS.PROJECTION, strokeWidth: 0.9, opacity: 0.7 });
       }
 
-      // Highlight the split lap overlap zone with dashed seam lines at centerline
-      if (lapHalf > 0) {
+      // 2. OUTER HALF (Orange, +Z, x = +sheetOffset) — cut FLUSH at centerline (z = 0), lapping over Inner tab
+      const outOuterFace = buildHalfArc(sheetOffset, jacketR, 1, 0);
+      const outOuterSkirt = buildHalfArc(-fl + sheetOffset, jacketR, 1, 0);
+      const outInnerCut = buildHalfArc(sheetOffset, pipeR, 1, 0);
+
+      rawLines.push({ pts3: outOuterFace, stroke: COLORS.BRANCH_ARC, strokeWidth: 2.2 });
+      rawLines.push({ pts3: outOuterSkirt, stroke: COLORS.BRANCH_ARC, strokeWidth: 1.7 });
+      rawLines.push({ pts3: outInnerCut, stroke: COLORS.INTERSECT, strokeWidth: 1.6 });
+      // Flush centerline edges on Outer half (z = 0)
+      rawLines.push({ pts3: [outInnerCut[0], outOuterFace[0], outOuterSkirt[0]], stroke: COLORS.BRANCH_ARC, strokeWidth: 2.0 });
+      rawLines.push({ pts3: [outInnerCut[segs], outOuterFace[segs], outOuterSkirt[segs]], stroke: COLORS.BRANCH_ARC, strokeWidth: 2.0 });
+      for (let k = 0; k <= 6; k++) {
+        const idx = Math.round((k / 6) * segs);
+        rawLines.push({ pts3: [outOuterFace[idx], outOuterSkirt[idx]], stroke: COLORS.BRANCH_ARC, strokeWidth: 0.9, opacity: 0.75 });
+      }
+
+      // Dashed overlap indicator on the Inner tab tucked behind Outer
+      if (innerTab > 0) {
         rawLines.push({
-          pts3: [[sheetOffset + 0.05, -jacketR, 0], [sheetOffset + 0.05, -pipeR, 0]],
+          pts3: [[0, -pipeR, innerTab], [0, tabTopY, innerTab]],
           stroke: COLORS.INTERSECT,
           strokeWidth: 1.2,
           dash: '3 2',
-          opacity: 0.9,
+          opacity: 0.95,
         });
         rawLines.push({
-          pts3: [[sheetOffset + 0.05, pipeR, 0], [sheetOffset + 0.05, jacketR, 0]],
+          pts3: [[0, pipeR, innerTab], [0, tabBotY, innerTab]],
           stroke: COLORS.INTERSECT,
           strokeWidth: 1.2,
           dash: '3 2',
-          opacity: 0.9,
+          opacity: 0.95,
         });
       }
 
@@ -603,7 +655,7 @@ export const EndCap2PcModule: LayoutModule = {
         <Wireframe3D
           rawLines={rawLines}
           title="3D 2-PC Split End Cap"
-          subtitle={`Jacket Ø ${jacketOD.toFixed(2)}" • Pipe Ø ${pipeOD.toFixed(2)}" • Flange ${Number(flange.toFixed(3))}" • Lap ${Number(lap.toFixed(3))}"`}
+          subtitle={`Outer Flush @ CL • Inner Tab ${Number(lap.toFixed(3))}" • Flange ${Number(flange.toFixed(3))}"`}
         />
       );
     }

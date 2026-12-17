@@ -80,7 +80,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
               </h2>
               <div className="flex items-center gap-2">
                 <HardHat className="w-3 h-3 text-slate-500" />
-                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Heat &amp; Frost v3.13.11</p>
+                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Heat &amp; Frost v3.13.12</p>
               </div>
             </div>
             <button onClick={() => setIsMenuOpen(false)} className="p-2 bg-white/5 rounded-xl text-slate-400">

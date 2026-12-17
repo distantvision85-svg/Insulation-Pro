@@ -251,7 +251,8 @@ test('EndCap1PcModule and EndCap2PcModule compute exact radii and export clean D
   const o2 = EndCap2PcModule.calculate(p2);
   assert.equal(o2.results.find(r => r.label === 'Pipe Hole OD (Cutout)')?.value, '6.625');
   assert.equal(o2.results.find(r => r.label === 'Outer Cut Radius (R)')?.value, '5.563');
-  assert.equal(o2.results.find(r => r.label === 'Half Blank (W × H)')?.value, '6.56 × 11.13');
+  assert.equal(o2.results.find(r => r.label === 'Outer Blank Flush (W × H)')?.value, '5.56 × 11.13');
+  assert.equal(o2.results.find(r => r.label === 'Inner Blank w/ Tab (W × H)')?.value, '6.56 × 11.13');
   const dxf2 = buildDxfContent(p2, o2.results, o2.ordinates);
   assert.ok(dxf2.includes('\nARC\n'), '2-PC End Cap DXF should emit ARC entities');
   assert.ok(dxf2.includes('SEAM_ALLOWANCE'));
