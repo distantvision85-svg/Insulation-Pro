@@ -85,6 +85,16 @@ const FACTORY_DEFAULTS: Record<string, any> = {
   'reducer': { height: 12, offset: 0, ordinateCount: 12, mainDiameter: 8.625, branchDiameter: 4.5, insulationThickness: 1.5 },
   'offset': { offset: 6, height: 12, ordinateCount: 12, insulationThickness: 1.5 },
   'square-to-round': { sideLength: 10, sideWidth: 10, height: 12, offset: 0, branchDiameter: 6, ordinateCount: 12 },
+  'offset-tee': { mainDiameter: 10.75, branchDiameter: 6.625, offset: 2, angle: 90, lap: 1.5, ordinateCount: 12, insulationThickness: 1.5 },
+  'true-wye': { mainDiameter: 8.625, branchDiameter: 6.625, angle: 45, lap: 1.5, ordinateCount: 12, insulationThickness: 1.5 },
+  'pipe-on-cone': { mainDiameter: 16, branchDiameter: 6.625, height: 12, lap: 1.5, ordinateCount: 12, insulationThickness: 1.5 },
+  'oblique-cone': { mainDiameter: 14, branchDiameter: 8, height: 12, offset: 3, lap: 1.5, ordinateCount: 12, insulationThickness: 1.5 },
+  'oval-to-round': { sideLength: 16, sideWidth: 10, branchDiameter: 8, height: 12, lap: 1.5, ordinateCount: 12, insulationThickness: 1.5 },
+  'conical-cap': { mainDiameter: 10.75, height: 6, lap: 1.5, beadCrimpAllowance: 0.5, insulationThickness: 1.5 },
+  'pipe-sphere': { mainDiameter: 24, branchDiameter: 6.625, lap: 1.5, ordinateCount: 12, insulationThickness: 1.5 },
+  'roof-flashing': { mainDiameter: 8.625, height: 8, angle: 30, lap: 1.5, ordinateCount: 12, insulationThickness: 1.5 },
+  'expansion-joint': { mainDiameter: 10.75, height: 10, lap: 1.5, beadCrimpAllowance: 0.625, insulationThickness: 2.0 },
+  'duct-elbow': { sideLength: 16, sideWidth: 12, height: 8, angle: 90, lap: 1.5, insulationThickness: 1.5 },
 };
 
 const LABEL_OFFSETS_KEY = 'insul_pro_label_offsets_v1';

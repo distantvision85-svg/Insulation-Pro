@@ -26,6 +26,9 @@ import { UnifiedTeeModule } from '../features/layout/modules/unifiedTeeModule';
 import { EndCap1PcModule, EndCap2PcModule } from '../features/layout/modules/endCapModule';
 import { ValveBoxModule } from '../features/layout/modules/valveBoxModule';
 import { VesselHeadModule } from '../features/layout/modules/vesselHeadModule';
+import { OffsetTeeModule, TrueWyeModule, PipeOnConeModule } from '../features/layout/modules/specialtyTeeModule';
+import { ObliqueConeModule, OvalToRoundModule, ConicalCapModule, PipeSphereModule } from '../features/layout/modules/specialtyConeTransitionModule';
+import { RoofFlashingModule, ExpansionJointModule, DuctElbowModule } from '../features/layout/modules/envelopeModule';
 import { calculateTankHeadSpec, calculateRectDuctSpec } from '../utils/vesselCalc';
 import { buildShopCutPacketHtml } from '../utils/shopPacketPrint';
 import {
@@ -1238,4 +1241,29 @@ test('v3.13.14: ElbowModule supports high gore counts beyond 8 pieces (12, 24)',
   assert.ok(Math.abs(miter24 - (90 / 46)) < 0.01);
   assert.ok(miter24 < miter12 && miter12 < miter4);
   assert.equal(e24.validation.isFeasible, true);
+});
+
+test('v3.14.0: all 10 new specialty layout modules compute finite results and ordinates', () => {
+  const cases = [
+    ['offset-tee', OffsetTeeModule, { mainDiameter: 10.75, branchDiameter: 6.625, offset: 2, angle: 90, lap: 1.5, ordinateCount: 12 }],
+    ['true-wye', TrueWyeModule, { mainDiameter: 8.625, branchDiameter: 6.625, angle: 45, lap: 1.5, ordinateCount: 12 }],
+    ['pipe-on-cone', PipeOnConeModule, { mainDiameter: 16, branchDiameter: 6.625, height: 12, lap: 1.5, ordinateCount: 12 }],
+    ['oblique-cone', ObliqueConeModule, { mainDiameter: 14, branchDiameter: 8, height: 12, offset: 3, lap: 1.5, ordinateCount: 12 }],
+    ['oval-to-round', OvalToRoundModule, { sideLength: 16, sideWidth: 10, branchDiameter: 8, height: 12, lap: 1.5, ordinateCount: 12 }],
+    ['conical-cap', ConicalCapModule, { mainDiameter: 10.75, height: 6, lap: 1.5, beadCrimpAllowance: 0.5 }],
+    ['pipe-sphere', PipeSphereModule, { mainDiameter: 24, branchDiameter: 6.625, lap: 1.5, ordinateCount: 12 }],
+    ['roof-flashing', RoofFlashingModule, { mainDiameter: 8.625, height: 8, angle: 30, lap: 1.5, ordinateCount: 12 }],
+    ['expansion-joint', ExpansionJointModule, { mainDiameter: 10.75, height: 10, lap: 1.5, beadCrimpAllowance: 0.625 }],
+    ['duct-elbow', DuctElbowModule, { sideLength: 16, sideWidth: 12, height: 8, angle: 90, lap: 1.5 }],
+  ] as const;
+
+  for (const [type, mod, overrides] of cases) {
+    const out = mod.calculate(makeParams(type, overrides));
+    assert.ok(out.results.length > 0, `${type} must return results`);
+    if (!['conical-cap', 'expansion-joint', 'duct-elbow'].includes(type)) assert.ok(out.ordinates.length > 0, `${type} must return ordinates`);
+    assert.equal(out.validation.isFeasible, true, `${type} default must be feasible`);
+    for (const o of out.ordinates) {
+      assert.ok(Number.isFinite(o.value), `${type} ordinate ${o.label} must be finite, got ${o.value}`);
+    }
+  }
 });
