@@ -1,3 +1,4 @@
+import { computeImpliedInsulationThickness, computeScaleFromCaliper, matchNearestPipeByOD, measurePixelDistance, resolveReferencePipeOD } from '../utils/cameraMeasureCalc';
 import { DEFAULT_DRAFTING_VISUALS, resolveDraftingVisuals } from '../features/layout/DraftingPrimitives';
 import { TRADE_NOTEBOOKS } from '../utils/tradeNotebooks';
 import { parseMaterialLabelText, reconcileManifestAgainstBom, mergeIntoMaterialsGuide, buildManifestCsv, DEFAULT_MATERIALS_GUIDE } from '../utils/materialManifest';
@@ -1039,4 +1040,23 @@ test('v3.12.0: single-layout interlocking gore nesting, field tape math, wrap-ar
   assert.ok(orderText.includes('Boiler Header #2'));
   assert.ok(orderText.includes('STRAIGHT PIPE JACKETING'));
   assert.ok(orderText.includes('PREFAB FITTING COVERS'));
+});
+
+test('cameraMeasureCalc: resolves known pipe OD, computes scale, matches adjacent NPS & implied insulation', () => {
+  const refBare = resolveReferencePipeOD('4', 0, 'IPS');
+  assert.equal(refBare.outerOD, 4.5);
+
+  const scale = computeScaleFromCaliper(refBare.outerOD, { x: 100, y: 200 }, { x: 250, y: 200 });
+  assert.ok(scale && Math.abs(scale.inchesPerPx - 0.03) < 1e-6);
+
+  // 220.833 px at 0.03 in/px = 6.625" (6" NPS bare pipe)
+  const meas = measurePixelDistance({ x: 300, y: 100 }, { x: 300, y: 320.8333 }, scale!.inchesPerPx);
+  assert.ok(meas && Math.abs(meas.inches - 6.625) < 0.01);
+
+  const matches = matchNearestPipeByOD(meas!.inches, 0, 'IPS');
+  assert.equal(matches[0].nominal, '6');
+
+  // Implied insulation over 4" bare (4.5" OD) when insulated OD measures 8.5" => 2" radial thickness
+  const insul = computeImpliedInsulationThickness(8.5, 4.5);
+  assert.ok(insul && Math.abs(insul.inches - 2.0) < 1e-6);
 });

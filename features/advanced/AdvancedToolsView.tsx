@@ -3,6 +3,7 @@ import { GlobalPipeSpecs, AppSettings, Project, SavedItem, LayoutParams, Materia
 import { loadMaterialsGuide } from '../../utils/materialManifest';
 import MaterialReceivingPanel from './MaterialReceivingPanel';
 import FieldTapePanel from './FieldTapePanel';
+import CameraMeasurePanel from './CameraMeasurePanel';
 import TradeNotebookDiagram from './TradeNotebookDiagram';
 import { TRADE_NOTEBOOKS } from '../../utils/tradeNotebooks';
 import { PIPE_SIZES, INSULATION_TYPES } from '../../constants';
@@ -90,7 +91,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
 }) => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'thermal' | 'tape' | 'vision' | 'receiving' | 'labor' | 'library'>('thermal');
+  const [activeTab, setActiveTab] = useState<'thermal' | 'tape' | 'cam' | 'vision' | 'receiving' | 'labor' | 'library'>('thermal');
   const [materialsGuide, setMaterialsGuide] = useState<MaterialGuideEntry[]>(() => loadMaterialsGuide());
   const [guideSearch, setGuideSearch] = useState('');
   const [openNotebookId, setOpenNotebookId] = useState<string | null>(TRADE_NOTEBOOKS[0]?.id || null);
@@ -434,6 +435,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
         {[
           { id: 'thermal', label: 'Thermal', icon: <Zap className="w-3.5 h-3.5" /> },
           { id: 'tape', label: 'Tape', icon: <Ruler className="w-3.5 h-3.5" /> },
+          { id: 'cam', label: 'Cam Measure', icon: <Camera className="w-3.5 h-3.5" /> },
           { id: 'vision', label: 'Plates', icon: <ScanLine className="w-3.5 h-3.5" /> },
           { id: 'receiving', label: 'Receiving', icon: <PackageCheck className="w-3.5 h-3.5" /> },
           { id: 'labor', label: 'Labor', icon: <Clock className="w-3.5 h-3.5" /> },
@@ -656,6 +658,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
         )}
 
         {activeTab === 'tape' && <FieldTapePanel settings={settings} />}
+        {activeTab === 'cam' && <CameraMeasurePanel pipeSpecs={pipeSpecs} settings={settings} />}
 
         {activeTab === 'vision' && (
           <div className="space-y-5 animate-in fade-in duration-300">
