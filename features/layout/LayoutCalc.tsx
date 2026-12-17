@@ -77,7 +77,7 @@ const ORDINATE_PRESETS: { count: number; badge?: string }[] = [
 const FACTORY_DEFAULTS: Record<string, any> = {
   'tee': { lap: 2, angle: 90, startNumber: 1, ordinateCount: 12, branchDiameter: 0, mainDiameter: 0 },
   'bullhead-tee': { lap: 2, angle: 90, startNumber: 1, ordinateCount: 12, mainNominal: '6', branchNominal: '8', insulationThickness: 1.5 },
-  'gored-elbow': { radiusType: 'LR', numPieces: 4, angle: 90, lap: 2, startNumber: 7, ordinateCount: 12 },
+  'gored-elbow': { radiusType: 'LR', numPieces: 4, angle: 90, lap: 2, startNumber: 7, ordinateCount: 12, lapOrdinate: 4 },
   'cone': { beadCrimpAllowance: 0.5, lap: 2, height: 3, insulationThickness: 1.5 },
   'endcap-1pc': { mainDiameter: 6.625, insulationThickness: 1.5, beadCrimpAllowance: 0.75 },
   'endcap-2pc': { mainDiameter: 6.625, insulationThickness: 1.5, beadCrimpAllowance: 0.75, lap: 1.0 },

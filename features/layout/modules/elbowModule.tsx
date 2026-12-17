@@ -33,14 +33,33 @@ function computeClr(params: any): number {
   return npsInches * 1.5;
 }
 
+function getSymmetricalStationNumber(origIdx: number, ordCount: number): number {
+  const wrapped = ((origIdx % ordCount) + ordCount) % ordCount;
+  const half = Math.round(ordCount / 2);
+  return wrapped <= half ? wrapped + 1 : (ordCount - wrapped) + 1;
+}
+
+function getDefaultGoreSeamOrd(ordCount: number): number {
+  // Default longitudinal lap seam sits on CLR (#4 for 12 divisions)
+  return Math.round(ordCount / 4) + 1;
+}
+
+function resolveGoreSeamOrd(lapOrdinate: number | undefined, ordCount: number): number {
+  if (lapOrdinate == null || !Number.isFinite(lapOrdinate) || lapOrdinate < 1) {
+    return getDefaultGoreSeamOrd(ordCount);
+  }
+  const clamped = Math.max(1, Math.min(ordCount, Math.round(lapOrdinate)));
+  return getSymmetricalStationNumber(clamped - 1, ordCount);
+}
+
 function formatGoreStationName(ord1Based: number, ordCount: number): string {
+  const sym = getSymmetricalStationNumber(ord1Based - 1, ordCount);
   const half = Math.round(ordCount / 2);
   const q1 = Math.round(ordCount / 4);
-  const q3 = Math.round((ordCount * 3) / 4);
-  if (ord1Based === 1) return `#${ord1Based} (Throat)`;
-  if (ord1Based === half + 1) return `#${ord1Based} (Heel)`;
-  if (ord1Based === q1 + 1 || ord1Based === q3 + 1) return `#${ord1Based} (CLR)`;
-  return `#${ord1Based}`;
+  if (sym === 1) return `#${sym} (Throat)`;
+  if (sym === half + 1) return `#${sym} (Heel)`;
+  if (sym === q1 + 1) return `#${sym} (CLR)`;
+  return `#${sym}`;
 }
 
 export const ElbowModule: LayoutModule = {
@@ -67,7 +86,7 @@ export const ElbowModule: LayoutModule = {
 
     const circumference = finishedOD * Math.PI;
     const ordCount = params.ordinateCount || 12;
-    const seamOrd = Math.max(1, Math.min(ordCount, Math.round(params.lapOrdinate || 1)));
+    const seamOrd = resolveGoreSeamOrd(params.lapOrdinate, ordCount);
     const lapDir: 'right' | 'left' = params.lapDirection === 'left' ? 'left' : 'right';
 
     const centerlineWidth = 2 * clr * tanMiter;
@@ -82,9 +101,10 @@ export const ElbowModule: LayoutModule = {
       const deviation = -2 * pipeRadius * Math.cos(phiRad) * tanMiter;
       const fullWidth = Math.max(0, centerlineWidth + deviation);
 
+      const symStation = getSymmetricalStationNumber(origIdx, ordCount);
       ordinates.push({
         index: i,
-        label: `${origIdx + 1}`,
+        label: `${symStation}`,
         value: fullWidth + bead,
         phi: phiRad,
         chordValue: divStep
@@ -229,7 +249,8 @@ export const ElbowModule: LayoutModule = {
           {/* Gore Longitudinal Lap Line & Direction */}
           {(() => {
             const ordCount = params.ordinateCount || 12;
-            const seamOrd = Math.max(1, Math.min(ordCount, Math.round(params.lapOrdinate || 1)));
+            const halfStationCount = Math.round(ordCount / 2) + 1;
+            const seamOrd = resolveGoreSeamOrd(params.lapOrdinate, ordCount);
             const lapDir = params.lapDirection === 'left' ? 'left' : 'right';
             return (
               <div className="pt-2 border-t border-white/5 space-y-2.5">
@@ -241,7 +262,7 @@ export const ElbowModule: LayoutModule = {
                       onChange={e => setParams({ ...params, lapOrdinate: parseInt(e.target.value, 10) })}
                       className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[10px] font-black text-white border border-white/5 outline-none"
                     >
-                      {Array.from({ length: ordCount }, (_, idx) => idx + 1).map(n => (
+                      {Array.from({ length: halfStationCount }, (_, idx) => idx + 1).map(n => (
                         <option key={n} value={n}>
                           {formatGoreStationName(n, ordCount)}
                         </option>
@@ -394,7 +415,7 @@ export const ElbowModule: LayoutModule = {
     if (view === DraftView.PROFILE) {
       const sR = 78;
       const ordLen = Math.max(ordinates.length - 1, 1);
-      const seamOrd = Math.max(1, Math.min(ordLen, Math.round(params.lapOrdinate || 1)));
+      const seamOrd = resolveGoreSeamOrd(params.lapOrdinate, ordLen);
       const lapDir = params.lapDirection === 'left' ? 'left' : 'right';
       const seamPhi = ((seamOrd - 1) / ordLen) * Math.PI * 2;
       const sx = -sR * Math.cos(seamPhi);
@@ -414,12 +435,13 @@ export const ElbowModule: LayoutModule = {
             const px = -sR * Math.cos(phi);
             const py = sR * Math.sin(phi);
             const isSeam = k === seamOrd - 1;
+            const symNum = getSymmetricalStationNumber(k, ordLen);
             const tag = k === 0 ? ' (T)' : k === halfIdx ? ' (H)' : (k === q1Idx || k === q3Idx) ? ' (CLR)' : '';
             return (
               <g key={k}>
                 <line x1={0} y1={0} x2={px} y2={py} stroke={isSeam ? COLORS.BRANCH_ARC : COLORS.PROJECTION} strokeWidth={isSeam ? "1.4" : "0.5"} />
                 <ZoomText x={px * 1.18} y={py * 1.18} fontSize={isSeam ? "8.5" : "7.5"} fontWeight="bold" fill={isSeam ? COLORS.TEXT_ORANGE : COLORS.TEXT_CYAN} textAnchor="middle" alignmentBaseline="middle">
-                  #{k + 1}{tag}
+                  #{symNum}{tag}
                 </ZoomText>
               </g>
             );
@@ -447,7 +469,7 @@ export const ElbowModule: LayoutModule = {
       const maxHalfW = (maxVal * pxPerIn) / 2;
 
       const ordLen = Math.max(ordinates.length - 1, 1);
-      const seamOrd = Math.max(1, Math.min(ordLen, Math.round(params.lapOrdinate || 1)));
+      const seamOrd = resolveGoreSeamOrd(params.lapOrdinate, ordLen);
       const lapDir: 'right' | 'left' = params.lapDirection === 'left' ? 'left' : 'right';
 
       // 90° CW mapping: horizontal start (left) -> top, horizontal end (right) -> bottom
@@ -516,9 +538,11 @@ export const ElbowModule: LayoutModule = {
         'Z'
       ].join(' ');
 
-      // Locate Throat (#1, origIdx=0), CLR (#4, origIdx=ordLen/4), and Heel (#7, origIdx=ordLen/2)
+      // Locate Throat (#1, origIdx=0), CLR (#4, origIdx=ordLen/4 & 3*ordLen/4), and Heel (#7, origIdx=ordLen/2)
       const throatIdx = (ordLen - (seamOrd - 1)) % ordLen;
-      const clrIdx = ((Math.round(ordLen / 4) - (seamOrd - 1)) % ordLen + ordLen) % ordLen;
+      const clr1Idx = ((Math.round(ordLen / 4) - (seamOrd - 1)) % ordLen + ordLen) % ordLen;
+      const clr2Idx = ((Math.round((ordLen * 3) / 4) - (seamOrd - 1)) % ordLen + ordLen) % ordLen;
+      const clrIdx = clr1Idx === 0 ? clr2Idx : clr1Idx;
       const heelIdx = ((Math.round(ordLen / 2) - (seamOrd - 1)) % ordLen + ordLen) % ordLen;
       const throatY = bodyStartY + (throatIdx / ordLen) * circHeight;
       const clrY = bodyStartY + (clrIdx / ordLen) * circHeight;
@@ -572,7 +596,8 @@ export const ElbowModule: LayoutModule = {
             const y = bodyStartY + (i / ordLen) * circHeight;
             const halfW = (o.value * pxPerIn) / 2;
             const showLbl = i === 0 || i === ordLen || i % labelStep === 0;
-            const origStation = (((seamOrd - 1) + i) % ordLen) + 1;
+            const origIdx = ((seamOrd - 1) + i) % ordLen;
+            const symStation = getSymmetricalStationNumber(origIdx, ordLen);
             const isSeamEnd = i === 0 || i === ordLen;
             return (
               <g key={`elb-ord-${i}`}>
@@ -596,7 +621,7 @@ export const ElbowModule: LayoutModule = {
                     fontWeight="bold"
                     textAnchor="start"
                   >
-                    {origStation}
+                    {symStation}
                   </ZoomText>
                 )}
               </g>
@@ -678,12 +703,12 @@ export const ElbowModule: LayoutModule = {
       }
       // Highlight selected longitudinal lap seam rib in orange on 3D elbow
       const ordLen3 = Math.max(ordinates.length - 1, 1);
-      const seamOrd3 = Math.max(1, Math.min(ordLen3, Math.round(params.lapOrdinate || 1)));
+      const seamOrd3 = resolveGoreSeamOrd(params.lapOrdinate, ordLen3);
       const seamPhi3 = ((seamOrd3 - 1) / ordLen3) * Math.PI * 2;
       rawLines.push({
         pts3: boundaries.map((angDeg) => {
           const theta = (angDeg * Math.PI) / 180;
-          const radLocal = clr + pipeR * Math.cos(seamPhi3);
+          const radLocal = clr - pipeR * Math.cos(seamPhi3);
           return [radLocal * Math.cos(theta), radLocal * Math.sin(theta), pipeR * Math.sin(seamPhi3)] as Vec3;
         }),
         stroke: COLORS.BRANCH_ARC,

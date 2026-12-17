@@ -108,13 +108,15 @@ test('UnifiedTeeModule supports 0-inch bare pipe/butt seam and 45-degree lateral
   assert.ok(max45 > max90, '45-degree lateral cutback must exceed 90-degree saddle depth');
 });
 
-test('ElbowModule outputs numbered stations (#1 Throat, #4 CLR, #7 Heel), Division Step, and End Gore Heel (1/2)', () => {
+test('ElbowModule defaults to #4 CLR symmetrical stations (4-5-6-7-6-5-4-3-2-1-2-3-4), Division Step, and End Gore Heel (1/2)', () => {
   const out = ElbowModule.calculate(makeParams('gored-elbow', { ordinateCount: 12 }));
-  assert.equal(out.ordinates[0].label, '1');
-  assert.equal(out.ordinates[3].label, '4');
-  assert.equal(out.ordinates[6].label, '7');
-  assert.ok(out.ordinates[0].value < out.ordinates[3].value, 'Throat (#1) must be shorter than CLR (#4)');
-  assert.ok(out.ordinates[3].value < out.ordinates[6].value, 'CLR (#4) must be shorter than Heel (#7)');
+  assert.deepEqual(
+    out.ordinates.map(o => o.label),
+    ['4', '5', '6', '7', '6', '5', '4', '3', '2', '1', '2', '3', '4']
+  );
+  assert.ok(out.ordinates[9].value < out.ordinates[0].value, 'Throat (#1) must be shorter than CLR (#4)');
+  assert.ok(out.ordinates[0].value < out.ordinates[3].value, 'CLR (#4) must be shorter than Heel (#7)');
+  assert.ok(Math.abs(out.ordinates[0].value - out.ordinates[6].value) < 1e-4, 'Both CLR (#4) stations must match');
   assert.ok(out.ordinates[0].chordValue && out.ordinates[0].chordValue > 0);
   assert.ok(out.results.some(r => r.label.includes('End Gore Heel')));
   assert.ok(out.results.some(r => r.label === 'Division Step'));
@@ -1460,4 +1462,31 @@ test('v3.16.0: sheetNesting covers all 21 layout modules in single-layout and pr
   const projNest = computeProjectCutNesting({ id: 'p1', name: 'Full 21-Module QA', createdAt: Date.now(), updatedAt: Date.now(), items: projectItems } as any, 48, 96);
   assert.ok(projNest.pieces.length >= 21, `Expected >= 21 cut piece entries across 21 modules, got ${projNest.pieces.length}`);
   assert.ok(projNest.totalSheetCount >= 1 && projNest.totalUsedSqFt > 0, 'Project nesting must pack all 21 modules cleanly');
+});
+
+test('v3.16.1: ElbowModule mirrors symmetrical stations across custom lapOrdinates and higher division counts', () => {
+  const throatStart = ElbowModule.calculate(makeParams('gored-elbow', { ordinateCount: 12, lapOrdinate: 1 }));
+  assert.deepEqual(
+    throatStart.ordinates.map(o => o.label),
+    ['1', '2', '3', '4', '5', '6', '7', '6', '5', '4', '3', '2', '1']
+  );
+
+  const heelStart = ElbowModule.calculate(makeParams('gored-elbow', { ordinateCount: 12, lapOrdinate: 7 }));
+  assert.deepEqual(
+    heelStart.ordinates.map(o => o.label),
+    ['7', '6', '5', '4', '3', '2', '1', '2', '3', '4', '5', '6', '7']
+  );
+
+  // Legacy saved lapOrdinate=10 (opposite CLR cheek) folds cleanly to symmetrical #4 (CLR)
+  const legacyClr = ElbowModule.calculate(makeParams('gored-elbow', { ordinateCount: 12, lapOrdinate: 10 }));
+  assert.equal(legacyClr.ordinates[0].label, '4');
+  assert.ok(legacyClr.results.some(r => r.label === 'Lap Seam Line' && String(r.value).includes('#4 (CLR)')));
+
+  // Higher division count (24) defaults to #7 (CLR) and mirrors 1..13..1
+  const fine24 = ElbowModule.calculate(makeParams('gored-elbow', { ordinateCount: 24 }));
+  assert.equal(fine24.ordinates[0].label, '7');
+  assert.equal(fine24.ordinates[6].label, '13');
+  assert.equal(fine24.ordinates[12].label, '7');
+  assert.equal(fine24.ordinates[18].label, '1');
+  assert.equal(fine24.ordinates[24].label, '7');
 });
