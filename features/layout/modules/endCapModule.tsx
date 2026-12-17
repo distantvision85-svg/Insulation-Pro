@@ -3,7 +3,7 @@ import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
 import { DimensionLine, DraftLabel, MetalSheet, Wireframe3D } from '../DraftingPrimitives';
 import { PIPE_SIZES } from '../../../constants';
-import { formatLapOption, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
+import { formatLapOption, getFlangeWidthOptions, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
 import { Vec3, circleYZ } from '../../../utils/wireframe3d';
 import { ChevronDown, CircleDot, Scissors, SplitSquareHorizontal } from 'lucide-react';
 
@@ -146,9 +146,9 @@ const SharedInputs: React.FC<{
               onChange={(e) => setParams({ ...params, beadCrimpAllowance: parseFloat(e.target.value) })}
               className="w-full bg-slate-800 p-3.5 pr-7 rounded-2xl font-black text-white border border-white/5 text-xs appearance-none outline-none"
             >
-              {[0.5, 0.75, 1.0, 1.25, 1.5].map((v) => (
+              {getFlangeWidthOptions(params.beadCrimpAllowance ?? 0.75).map((v) => (
                 <option key={v} value={v}>
-                  {v.toFixed(2)}"
+                  {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
                 </option>
               ))}
             </select>
@@ -242,7 +242,7 @@ export const EndCap1PcModule: LayoutModule = {
             strokeWidth="2.8"
           />
           <line x1={-runLen - 10} y1={0} x2={22} y2={0} stroke={COLORS.AXIS} strokeWidth="0.9" strokeDasharray="6 3" />
-          <DimensionLine x1={-sFlange} y1={-sJacR - 18} x2={2} y2={-sJacR - 18} label={`Flange: ${flange.toFixed(2)}"`} color={COLORS.TEXT_ORANGE} />
+          <DimensionLine x1={-sFlange} y1={-sJacR - 18} x2={2} y2={-sJacR - 18} label={`Flange: ${Number(flange.toFixed(3))}"`} color={COLORS.TEXT_ORANGE} />
           <DimensionLine x1={18} y1={-sJacR} x2={18} y2={sJacR} label={`OD: ${jacketOD.toFixed(2)}"`} color={COLORS.TEXT_CYAN} />
           <DraftLabel id="endCap-lbl-1" x={-35} y={sJacR + 26} text="1-PC Blind Cap Elevation" fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
         </g>
@@ -290,7 +290,7 @@ export const EndCap1PcModule: LayoutModule = {
           <circle cx={0} cy={0} r={2} fill={COLORS.TEXT_ORANGE} />
           <DimensionLine x1={0} y1={0} x2={sCutR} y2={0} label={`R: ${cutR.toFixed(2)}"`} color={COLORS.INTERSECT} />
           <DraftLabel id="endCap-lbl-4" x={0} y={sCutR + 20} text="1-PC Flat Circular Blank" fontSize={9} color={COLORS.TEXT_ORANGE} textAnchor="middle" className="uppercase tracking-[0.18em]" />
-          <DraftLabel id="endCap-lbl-5" x={0} y={sCutR + 32} text={`Cut Ø ${(cutR * 2).toFixed(2)}" • Bend Ø ${jacketOD.toFixed(2)}" • Flange ${flange.toFixed(2)}"`} fontSize={7.2} color={COLORS.DIM} textAnchor="middle" />
+          <DraftLabel id="endCap-lbl-5" x={0} y={sCutR + 32} text={`Cut Ø ${(cutR * 2).toFixed(2)}" • Bend Ø ${jacketOD.toFixed(2)}" • Flange ${Number(flange.toFixed(3))}"`} fontSize={7.2} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
     }
@@ -328,7 +328,7 @@ export const EndCap1PcModule: LayoutModule = {
         <Wireframe3D
           rawLines={rawLines}
           title="3D 1-PC Blind Cap"
-          subtitle={`Jacket Ø ${jacketOD.toFixed(2)}" • Flange ${flange.toFixed(2)}" • Cut Ø ${(cutR * 2).toFixed(2)}"`}
+          subtitle={`Jacket Ø ${jacketOD.toFixed(2)}" • Flange ${Number(flange.toFixed(3))}" • Cut Ø ${(cutR * 2).toFixed(2)}"`}
         />
       );
     }

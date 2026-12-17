@@ -1,4 +1,4 @@
-import { formatLapOption, getLapOptions } from '../../../utils/units';
+import { formatLapOption, getFlangeWidthOptions, getLapOptions } from '../../../utils/units';
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
@@ -126,13 +126,17 @@ export const ConeModule: LayoutModule = {
               />
             </div>
             <div className="space-y-2">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Bead Allowance</label>
+              <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Bead / Flange</label>
               <select
                 value={params.beadCrimpAllowance ?? 0.5}
                 onChange={e => setParams({ ...params, beadCrimpAllowance: parseFloat(e.target.value) })}
                 className="w-full bg-slate-800 p-4 rounded-2xl font-black text-white border border-white/5 outline-none"
               >
-                {[0, 0.25, 0.5, 0.75, 1.0].map(v => <option key={v} value={v}>{v.toFixed(2)}" Bead</option>)}
+                {getFlangeWidthOptions(params.beadCrimpAllowance ?? 0.5, true).map(v => (
+                  <option key={v} value={v}>
+                    {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
+                  </option>
+                ))}
               </select>
             </div>
           </div>

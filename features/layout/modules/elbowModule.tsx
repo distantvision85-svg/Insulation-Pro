@@ -5,7 +5,7 @@ import { DraftLabel, DimensionLine, MetalSheet, CenterPunch, Wireframe3D } from 
 import { Vec3 } from '../../../utils/wireframe3d';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
-import { parseNominalInches } from '../../../utils/units';
+import { formatLapOption, getFlangeWidthOptions, parseNominalInches } from '../../../utils/units';
 import NumericInput from '../../../components/NumericInput';
 import { Ruler, ChevronDown } from 'lucide-react';
 
@@ -101,7 +101,7 @@ export const ElbowModule: LayoutModule = {
     };
   },
 
-  Inputs: ({ params, setParams, pipeSpecs, onPipeSpecsChange }) => {
+  Inputs: ({ params, setParams, pipeSpecs, onPipeSpecsChange, settings }) => {
     const radiusType = params.radiusType || 'LR';
     const npsInches = parseNominalInches(pipeSpecs.nominal);
 
@@ -147,7 +147,7 @@ export const ElbowModule: LayoutModule = {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div className="space-y-1">
               <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Total Angle</label>
               <select value={params.angle || 90} onChange={e => setParams({ ...params, angle: parseInt(e.target.value, 10) })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[10px] font-black text-white border border-white/5 outline-none">
@@ -177,6 +177,20 @@ export const ElbowModule: LayoutModule = {
                 <option value="LR">Long (1.5×NPS)</option>
                 <option value="SR">Short (1.0×NPS)</option>
                 <option value="Custom">Custom</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Flange / Bead</label>
+              <select
+                value={params.beadCrimpAllowance ?? 0.5}
+                onChange={e => setParams({ ...params, beadCrimpAllowance: parseFloat(e.target.value) })}
+                className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[10px] font-black text-white border border-white/5 outline-none"
+              >
+                {getFlangeWidthOptions(params.beadCrimpAllowance ?? 0.5, true).map(v => (
+                  <option key={v} value={v}>
+                    {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
+                  </option>
+                ))}
               </select>
             </div>
           </div>

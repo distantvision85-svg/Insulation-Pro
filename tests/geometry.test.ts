@@ -5,7 +5,7 @@ import { DRAFTING_DATABASE } from '../features/layout/DraftingDatabase';
 import { parseMaterialLabelText, reconcileManifestAgainstBom, mergeIntoMaterialsGuide, buildManifestCsv, DEFAULT_MATERIALS_GUIDE } from '../utils/materialManifest';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cToF, formatInchesFraction, formatLength, formatNominalDisplay, formatResultValue, formatSvgInchesLabel, formatThicknessDisplay, getUnitReadoutMode, parseNominalInches, unitSettingsForMode, formatLapOption, getInsulationThicknessOptions, getLapOptions } from '../utils/units';
+import { cToF, formatInchesFraction, formatLength, formatNominalDisplay, formatResultValue, formatSvgInchesLabel, formatThicknessDisplay, getUnitReadoutMode, parseNominalInches, unitSettingsForMode, formatLapOption, getFlangeWidthOptions, getInsulationThicknessOptions, getLapOptions, STANDARD_FLANGE_WIDTHS } from '../utils/units';
 import { PIPE_SIZES } from '../constants';
 import { buildCutListSummaryText, buildDxfContent, buildTakeOffCutListText, buildTiledPrintHtml, computeTeeHeaderOpening } from '../utils/patternExport';
 import { parseVoiceTakeOff } from '../utils/voiceParser';
@@ -1177,4 +1177,34 @@ test('v3.13.7: DRAFTING_DATABASE covers all 7 core geometric layouts and TRADE_N
   const allSources = TRADE_NOTEBOOKS.flatMap(nb => nb.sources);
   assert.ok(allSources.some(src => src.title.includes('Sheet-Metal Pattern Drafting and Shop Problems')));
   assert.ok(allSources.some(src => src.title.includes('Pattern Development: Sheet Metal Level 1')));
+});
+
+test('v3.13.8: 5/8" (0.625") standard flange width is included and formatted cleanly across geometry modules', () => {
+  assert.ok(STANDARD_FLANGE_WIDTHS.includes(0.625), 'STANDARD_FLANGE_WIDTHS must include 5/8" (0.625)');
+  assert.ok(getFlangeWidthOptions().includes(0.625));
+  assert.ok(getFlangeWidthOptions(0.5, true).includes(0.625));
+  assert.equal(formatLapOption(0.625, 'imperial', 'fraction16'), '5/8"');
+  assert.equal(formatLapOption(0.625, 'imperial', 'decimal'), '0.625"');
+  assert.equal(formatLapOption(0.625, 'metric', 'fraction16'), '16 mm');
+
+  // Verify End Cap 1-Pc blank diameter honors 5/8" (0.625") flange cleanly:
+  // 6" IPS (6.625") + 2*1.5" insul = 9.625" OD; + 2*0.625" flange = 10.875" blank diameter
+  const cap = EndCap1PcModule.calculate(makeParams(EndCap1PcModule.type as LayoutType, {
+    mainDiameter: 6.625,
+    insulationThickness: 1.5,
+    beadCrimpAllowance: 0.625,
+  }));
+  const blankDia = cap.results.find(r => r.label.toLowerCase().includes('blank') || r.label.toLowerCase().includes('cut'));
+  assert.ok(blankDia, 'EndCap1PcModule must return blank/cut diameter');
+  assert.ok(Math.abs(parseFloat(String(blankDia!.value)) - 10.875) < 1e-3, `Expected 10.875", got ${blankDia!.value}`);
+
+  // Verify Valve Box honors 5/8" (0.625") flange skirt
+  const vb = ValveBoxModule.calculate(makeParams('valve-box', {
+    nominal: '6',
+    pressureClass: 150,
+    componentType: 'gate',
+    insulationThickness: 1.5,
+    beadCrimpAllowance: 0.625,
+  }));
+  assert.ok(vb.results.length > 0);
 });

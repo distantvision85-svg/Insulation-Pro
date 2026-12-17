@@ -272,10 +272,25 @@ export function formatLapOption(
   if (imperialDisplay === 'fraction16' || imperialDisplay === 'fraction32') {
     return `${formatInchesFraction(inches, imperialDisplay === 'fraction32' ? 32 : 16)}"`;
   }
-  return `${Number.isInteger(inches) ? inches.toFixed(0) : Number(inches.toFixed(2))}"`;
+  return `${Number.isInteger(inches) ? inches.toFixed(0) : Number(inches.toFixed(3))}"`;
 }
 
 export const STANDARD_INSULATION_THICKNESSES = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6];
+export const STANDARD_FLANGE_WIDTHS = [0.5, 0.625, 0.75, 1.0, 1.25, 1.5];
+
+export function getFlangeWidthOptions(currentValue?: number, includeZeroAndQuarter = false): number[] {
+  const base = includeZeroAndQuarter
+    ? [0, 0.25, ...STANDARD_FLANGE_WIDTHS]
+    : [...STANDARD_FLANGE_WIDTHS];
+  const opts = [...base];
+  if (typeof currentValue === 'number' && Number.isFinite(currentValue) && currentValue >= 0) {
+    if (!opts.some((v) => Math.abs(v - currentValue) < 1e-4)) {
+      opts.push(currentValue);
+      opts.sort((a, b) => a - b);
+    }
+  }
+  return opts;
+}
 
 export function getInsulationThicknessOptions(includeValue?: number): number[] {
   const opts = [...STANDARD_INSULATION_THICKNESSES];

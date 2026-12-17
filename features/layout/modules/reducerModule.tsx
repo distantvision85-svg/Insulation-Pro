@@ -7,7 +7,7 @@ import { PIPE_SIZES } from '../../../constants';
 import { unfoldReducerPattern } from '../../../utils/triangulation';
 import { Vec3, circleXZ } from '../../../utils/wireframe3d';
 import NumericInput from '../../../components/NumericInput';
-import { formatLapOption, getInsulationThicknessOptions } from '../../../utils/units';
+import { formatLapOption, getFlangeWidthOptions, getInsulationThicknessOptions } from '../../../utils/units';
 import { ArrowLeftRight, ChevronDown, Thermometer, Box } from 'lucide-react';
 
 const COLORS = {
@@ -133,7 +133,7 @@ export const ReducerModule: LayoutModule = {
             <Thermometer className="w-3 h-3 text-cyan-400" />
             <span className="text-[9px] font-black text-white uppercase tracking-widest">Dimension Settings</span>
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="space-y-1">
               <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Height (in)</label>
               <NumericInput min={0.5} value={params.height ?? 12} onChange={v => setParams({ ...params, height: v })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
@@ -151,6 +151,23 @@ export const ReducerModule: LayoutModule = {
                   className="w-full h-11 bg-slate-800 rounded-xl pl-3 pr-7 text-[11px] font-black text-white border border-white/5 appearance-none outline-none"
                 >
                   {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).map((v) => (
+                    <option key={v} value={v}>
+                      {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Flange / Bead</label>
+              <div className="relative">
+                <select
+                  value={params.beadCrimpAllowance ?? 0.5}
+                  onChange={e => setParams({ ...params, beadCrimpAllowance: parseFloat(e.target.value) })}
+                  className="w-full h-11 bg-slate-800 rounded-xl pl-3 pr-7 text-[11px] font-black text-white border border-white/5 appearance-none outline-none"
+                >
+                  {getFlangeWidthOptions(params.beadCrimpAllowance ?? 0.5, true).map((v) => (
                     <option key={v} value={v}>
                       {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
                     </option>

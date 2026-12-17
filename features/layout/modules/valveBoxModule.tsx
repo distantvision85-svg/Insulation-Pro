@@ -1,5 +1,5 @@
 import NumericInput from '../../../components/NumericInput';
-import { formatLapOption, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
+import { formatLapOption, getFlangeWidthOptions, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
@@ -193,7 +193,7 @@ export const ValveBoxModule: LayoutModule = {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="space-y-1">
               <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insulation</label>
               <div className="relative">
@@ -229,6 +229,23 @@ export const ValveBoxModule: LayoutModule = {
                   className="w-full bg-slate-800 p-3.5 pr-7 rounded-2xl font-black text-white border border-white/5 text-xs appearance-none outline-none"
                 >
                   {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 1.5).map((v) => (
+                    <option key={v} value={v}>
+                      {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Flange</label>
+              <div className="relative">
+                <select
+                  value={params.beadCrimpAllowance ?? 0.75}
+                  onChange={(e) => setParams({ ...params, beadCrimpAllowance: parseFloat(e.target.value) })}
+                  className="w-full bg-slate-800 p-3.5 pr-7 rounded-2xl font-black text-white border border-white/5 text-xs appearance-none outline-none"
+                >
+                  {getFlangeWidthOptions(params.beadCrimpAllowance ?? 0.75).map((v) => (
                     <option key={v} value={v}>
                       {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
                     </option>

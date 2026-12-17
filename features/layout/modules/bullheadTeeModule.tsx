@@ -1,7 +1,7 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { PIPE_SIZES } from '../../../constants';
-import { formatLapOption, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
+import { formatLapOption, getFlangeWidthOptions, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
 import { DraftView } from '../../../types';
 import { DimensionLine, DraftLabel, ProjectionLine, Wireframe3D } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
@@ -143,7 +143,7 @@ export const BullheadTeeModule: LayoutModule = {
           <Scissors className="w-4 h-4 text-emerald-400" />
           <h4 className="text-[10px] font-black text-white uppercase tracking-widest">Seam & Insulation</h4>
         </div>
-        <div className="grid grid-cols-2 gap-3 pt-2">
+        <div className="grid grid-cols-3 gap-2 pt-2">
           <div className="space-y-1">
             <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Lap Allowance</label>
             <div className="relative">
@@ -168,6 +168,23 @@ export const BullheadTeeModule: LayoutModule = {
                 ))}
               </select>
               <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Flange / Bead</label>
+            <div className="relative">
+              <select
+                value={params.beadCrimpAllowance ?? 0.5}
+                onChange={e => setParams({ ...params, beadCrimpAllowance: parseFloat(e.target.value) })}
+                className="w-full bg-slate-800 p-3 pr-7 rounded-2xl font-black text-white border border-white/5 text-[10px] appearance-none outline-none"
+              >
+                {getFlangeWidthOptions(params.beadCrimpAllowance ?? 0.5, true).map((v) => (
+                  <option key={v} value={v}>
+                    {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
             </div>
           </div>
         </div>
