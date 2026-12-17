@@ -108,10 +108,13 @@ test('UnifiedTeeModule supports 0-inch bare pipe/butt seam and 45-degree lateral
   assert.ok(max45 > max90, '45-degree lateral cutback must exceed 90-degree saddle depth');
 });
 
-test('ElbowModule outputs numbered stations, Division Step, and End Gore Heel (1/2)', () => {
-  const out = ElbowModule.calculate(makeParams('gored-elbow'));
-  assert.equal(out.ordinates[0].label, '0');
-  assert.equal(out.ordinates[1].label, '1');
+test('ElbowModule outputs numbered stations (#1 Throat, #4 CLR, #7 Heel), Division Step, and End Gore Heel (1/2)', () => {
+  const out = ElbowModule.calculate(makeParams('gored-elbow', { ordinateCount: 12 }));
+  assert.equal(out.ordinates[0].label, '1');
+  assert.equal(out.ordinates[3].label, '4');
+  assert.equal(out.ordinates[6].label, '7');
+  assert.ok(out.ordinates[0].value < out.ordinates[3].value, 'Throat (#1) must be shorter than CLR (#4)');
+  assert.ok(out.ordinates[3].value < out.ordinates[6].value, 'CLR (#4) must be shorter than Heel (#7)');
   assert.ok(out.ordinates[0].chordValue && out.ordinates[0].chordValue > 0);
   assert.ok(out.results.some(r => r.label.includes('End Gore Heel')));
   assert.ok(out.results.some(r => r.label === 'Division Step'));
@@ -1213,18 +1216,22 @@ test('v3.13.8: 5/8" (0.625") standard flange width is included and formatted cle
   assert.ok(vb.results.length > 0);
 });
 
-test('v3.13.13: ElbowModule shifts gore pattern to selected lapOrdinate and honors left/right lapDirection', () => {
-  // Default lapOrdinate=1 starts on Heel (max width)
-  const heelStart = ElbowModule.calculate(makeParams('gored-elbow', { ordinateCount: 12, lapOrdinate: 1, lapDirection: 'right' }));
-  // Throat lapOrdinate=7 starts on Throat (min width)
-  const throatStart = ElbowModule.calculate(makeParams('gored-elbow', { ordinateCount: 12, lapOrdinate: 7, lapDirection: 'left' }));
+test('v3.13.13: ElbowModule shifts gore pattern to selected lapOrdinate (#1 Throat, #4 CLR, #7 Heel) and honors left/right lapDirection', () => {
+  // Default lapOrdinate=1 starts on Throat (min width)
+  const throatStart = ElbowModule.calculate(makeParams('gored-elbow', { ordinateCount: 12, lapOrdinate: 1, lapDirection: 'right' }));
+  // Heel lapOrdinate=7 starts on Heel (max width)
+  const heelStart = ElbowModule.calculate(makeParams('gored-elbow', { ordinateCount: 12, lapOrdinate: 7, lapDirection: 'left' }));
+  // CLR lapOrdinate=4 starts on Centerline Radius
+  const clrStart = ElbowModule.calculate(makeParams('gored-elbow', { ordinateCount: 12, lapOrdinate: 4, lapDirection: 'right' }));
 
-  assert.ok(heelStart.ordinates[0].value > throatStart.ordinates[0].value, 'Heel start ordinate must exceed Throat start ordinate');
-  assert.ok(Math.abs(throatStart.ordinates[0].value - heelStart.ordinates[6].value) < 1e-4, 'Throat start ordinate must equal Heel-based station 6 (throat)');
-  assert.ok(Math.abs(throatStart.ordinates[6].value - heelStart.ordinates[0].value) < 1e-4, 'Midpoint of throat-seamed gore must equal full Heel width');
-  assert.equal(throatStart.ordinates[0].label, '7');
-  assert.equal(throatStart.ordinates[6].label, '1');
-  assert.ok(throatStart.results.some(r => r.label === 'Lap Seam Line' && String(r.value).includes('#7 (Throat)') && String(r.value).includes('Left')));
+  assert.ok(heelStart.ordinates[0].value > throatStart.ordinates[0].value, 'Heel (#7) ordinate must exceed Throat (#1) ordinate');
+  assert.ok(Math.abs(heelStart.ordinates[0].value - throatStart.ordinates[6].value) < 1e-4, 'Heel (#7) start must equal Throat-based station 7 (heel)');
+  assert.ok(Math.abs(heelStart.ordinates[6].value - throatStart.ordinates[0].value) < 1e-4, 'Midpoint of heel-seamed gore must equal Throat (#1) width');
+  assert.equal(heelStart.ordinates[0].label, '7');
+  assert.equal(heelStart.ordinates[6].label, '1');
+  assert.ok(throatStart.results.some(r => r.label === 'Lap Seam Line' && String(r.value).includes('#1 (Throat)')));
+  assert.ok(clrStart.results.some(r => r.label === 'Lap Seam Line' && String(r.value).includes('#4 (CLR)')));
+  assert.ok(heelStart.results.some(r => r.label === 'Lap Seam Line' && String(r.value).includes('#7 (Heel)') && String(r.value).includes('Left')));
 });
 
 test('v3.13.14: ElbowModule supports high gore counts beyond 8 pieces (12, 24)', () => {

@@ -37,10 +37,9 @@ function formatGoreStationName(ord1Based: number, ordCount: number): string {
   const half = Math.round(ordCount / 2);
   const q1 = Math.round(ordCount / 4);
   const q3 = Math.round((ordCount * 3) / 4);
-  if (ord1Based === 1) return `#${ord1Based} (Heel)`;
-  if (ord1Based === half + 1) return `#${ord1Based} (Throat)`;
-  if (ord1Based === q1 + 1) return `#${ord1Based} (Cheek 90°)`;
-  if (ord1Based === q3 + 1) return `#${ord1Based} (Cheek 270°)`;
+  if (ord1Based === 1) return `#${ord1Based} (Throat)`;
+  if (ord1Based === half + 1) return `#${ord1Based} (Heel)`;
+  if (ord1Based === q1 + 1 || ord1Based === q3 + 1) return `#${ord1Based} (CLR)`;
   return `#${ord1Based}`;
 }
 
@@ -79,12 +78,13 @@ export const ElbowModule: LayoutModule = {
       const origIdx = ((seamOrd - 1) + i) % ordCount;
       const phiDeg = (origIdx * 360) / ordCount;
       const phiRad = (phiDeg * Math.PI) / 180;
-      const deviation = 2 * pipeRadius * Math.cos(phiRad) * tanMiter;
+      // Standard trade station numbering: #1 = Throat (-R), #4/#10 = CLR (0), #7 = Heel (+R)
+      const deviation = -2 * pipeRadius * Math.cos(phiRad) * tanMiter;
       const fullWidth = Math.max(0, centerlineWidth + deviation);
 
       ordinates.push({
         index: i,
-        label: seamOrd === 1 ? `${i}` : `${origIdx + 1}`,
+        label: `${origIdx + 1}`,
         value: fullWidth + bead,
         phi: phiRad,
         chordValue: divStep
@@ -397,9 +397,12 @@ export const ElbowModule: LayoutModule = {
       const seamOrd = Math.max(1, Math.min(ordLen, Math.round(params.lapOrdinate || 1)));
       const lapDir = params.lapDirection === 'left' ? 'left' : 'right';
       const seamPhi = ((seamOrd - 1) / ordLen) * Math.PI * 2;
-      const sx = sR * Math.cos(seamPhi);
+      const sx = -sR * Math.cos(seamPhi);
       const sy = sR * Math.sin(seamPhi);
       const step = Math.max(1, Math.round(ordLen / 4));
+      const halfIdx = Math.round(ordLen / 2);
+      const q1Idx = Math.round(ordLen / 4);
+      const q3Idx = Math.round((ordLen * 3) / 4);
       return (
         <g transform="translate(0, 0)">
           <circle cx={0} cy={0} r={sR} fill="none" stroke={COLORS.HEADER} strokeWidth="2" />
@@ -408,14 +411,15 @@ export const ElbowModule: LayoutModule = {
           {Array.from({ length: ordLen }, (_, k) => k).map((k) => {
             if (k % step !== 0 && k !== seamOrd - 1) return null;
             const phi = (k / ordLen) * Math.PI * 2;
-            const px = sR * Math.cos(phi);
+            const px = -sR * Math.cos(phi);
             const py = sR * Math.sin(phi);
             const isSeam = k === seamOrd - 1;
+            const tag = k === 0 ? ' (T)' : k === halfIdx ? ' (H)' : (k === q1Idx || k === q3Idx) ? ' (CLR)' : '';
             return (
               <g key={k}>
                 <line x1={0} y1={0} x2={px} y2={py} stroke={isSeam ? COLORS.BRANCH_ARC : COLORS.PROJECTION} strokeWidth={isSeam ? "1.4" : "0.5"} />
-                <ZoomText x={px * 1.15} y={py * 1.15} fontSize={isSeam ? "9" : "8"} fontWeight="bold" fill={isSeam ? COLORS.TEXT_ORANGE : COLORS.TEXT_CYAN} textAnchor="middle" alignmentBaseline="middle">
-                  #{k + 1}
+                <ZoomText x={px * 1.18} y={py * 1.18} fontSize={isSeam ? "8.5" : "7.5"} fontWeight="bold" fill={isSeam ? COLORS.TEXT_ORANGE : COLORS.TEXT_CYAN} textAnchor="middle" alignmentBaseline="middle">
+                  #{k + 1}{tag}
                 </ZoomText>
               </g>
             );
@@ -463,7 +467,7 @@ export const ElbowModule: LayoutModule = {
       const smoothPts = Array.from({ length: sampleCount + 1 }).map((_, s) => {
         const frac = s / sampleCount;
         const phi = phiOffset + frac * Math.PI * 2;
-        const netW = Math.max(0, clW + 2 * pipeR * Math.cos(phi) * tanMiter);
+        const netW = Math.max(0, clW - 2 * pipeR * Math.cos(phi) * tanMiter);
         const fullW = netW + beadAmt;
         return {
           y: bodyStartY + frac * circHeight,
@@ -512,11 +516,13 @@ export const ElbowModule: LayoutModule = {
         'Z'
       ].join(' ');
 
-      // Locate Heel (origIdx=0) and Throat (origIdx=ordLen/2) along the vertical stretchout
-      const heelIdx = (ordLen - (seamOrd - 1)) % ordLen;
-      const throatIdx = ((Math.round(ordLen / 2) - (seamOrd - 1)) % ordLen + ordLen) % ordLen;
-      const heelY = bodyStartY + (heelIdx / ordLen) * circHeight;
+      // Locate Throat (#1, origIdx=0), CLR (#4, origIdx=ordLen/4), and Heel (#7, origIdx=ordLen/2)
+      const throatIdx = (ordLen - (seamOrd - 1)) % ordLen;
+      const clrIdx = ((Math.round(ordLen / 4) - (seamOrd - 1)) % ordLen + ordLen) % ordLen;
+      const heelIdx = ((Math.round(ordLen / 2) - (seamOrd - 1)) % ordLen + ordLen) % ordLen;
       const throatY = bodyStartY + (throatIdx / ordLen) * circHeight;
+      const clrY = bodyStartY + (clrIdx / ordLen) * circHeight;
+      const heelY = bodyStartY + (heelIdx / ordLen) * circHeight;
 
       return (
         <g transform="translate(0, -2)">
@@ -612,9 +618,10 @@ export const ElbowModule: LayoutModule = {
           {/* Vertical stretchout dimension on the left side */}
           <DimensionLine id="elbow-dim-stretch" x1={-maxHalfW - 14} y1={bodyStartY} x2={-maxHalfW - 14} y2={bodyEndY} label={`π·D: ${circ.toFixed(2)}"`} color={COLORS.TEXT_CYAN} />
 
-          {/* Heel, Throat & Seam markers along right side */}
-          <DraftLabel id="elbow-lbl-4" x={maxHalfW + 22} y={heelY + 2} text="HEEL (1)" fontSize={6.2} color={COLORS.DIM} textAnchor="middle" />
-          <DraftLabel id="elbow-lbl-5" x={maxHalfW + 24} y={throatY + 2} text={`THROAT (${Math.round(ordLen / 2) + 1})`} fontSize={6.2} color={COLORS.DIM} textAnchor="middle" />
+          {/* Throat (#1), CLR (#4), Heel (#7) & Seam markers along right side */}
+          <DraftLabel id="elbow-lbl-5" x={maxHalfW + 24} y={throatY + 2} text="THROAT (1)" fontSize={6.2} color={COLORS.DIM} textAnchor="middle" />
+          <DraftLabel id="elbow-lbl-clr" x={maxHalfW + 20} y={clrY + 2} text={`CLR (${Math.round(ordLen / 4) + 1})`} fontSize={6.0} color={COLORS.TEXT_CYAN} textAnchor="middle" />
+          <DraftLabel id="elbow-lbl-4" x={maxHalfW + 22} y={heelY + 2} text={`HEEL (${Math.round(ordLen / 2) + 1})`} fontSize={6.2} color={COLORS.DIM} textAnchor="middle" />
           <DraftLabel id="elbow-lbl-6" x={-maxHalfW - 16} y={seamLineY + 2} text={`SEAM #${seamOrd}`} fontSize={6.0} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
 
           {/* Bottom info summary */}
