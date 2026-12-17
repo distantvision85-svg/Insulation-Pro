@@ -321,7 +321,7 @@ export function buildDxfContent(
   const bodyWidth = Math.max(1, stretchout - lap);
   const maxOrdRaw = ordinates.length > 0 ? Math.max(...ordinates.map((o) => o.value), 1) : 6;
   // FIG. 98 Whole Pattern of Tee includes a straight sleeve collar above the saddle crown so station 1 never pinches to 0"
-  const teeCollar = params.type === 'tee' ? Math.max(2, Math.round(maxOrdRaw * 0.5 * 4) / 4) : 0;
+  const teeCollar = (params.type === 'tee' || params.type === 'bullhead-tee') ? Math.max(2, Math.round(maxOrdRaw * 0.5 * 4) / 4) : 0;
   const maxOrd = maxOrdRaw + teeCollar;
 
   addLine(0, 0, stretchout, 0, 'OUTLINE');
@@ -568,7 +568,7 @@ export function buildTiledPrintHtml(
     const stretchout = extractStretchoutInches(params, results, ordinates);
     const bodyWidth = Math.max(1, stretchout - lap);
     const maxOrdRaw = ordinates.length > 0 ? Math.max(...ordinates.map((o) => o.value), 1) : 4;
-    const isTee = params.type === 'tee';
+    const isTee = params.type === 'tee' || params.type === 'bullhead-tee';
     const teeCollar = isTee ? Math.max(2, Math.round(maxOrdRaw * 0.5 * 4) / 4) : 0;
     const maxOrd = maxOrdRaw + teeCollar;
     patternW = stretchout;

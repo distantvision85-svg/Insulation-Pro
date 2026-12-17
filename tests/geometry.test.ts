@@ -164,6 +164,10 @@ test('BullheadTeeModule computes symmetric 45-degree V-crotch ordinates', () => 
   assert.ok(Math.abs(out.ordinates[0].value - out.ordinates[12].value) < 1e-6, '0 deg and 180 deg valleys must match');
   assert.ok(out.ordinates[6].value > out.ordinates[0].value, '90 deg peak must exceed 0 deg valley');
   assert.ok(out.results.some(r => r.label === 'Run 45° Miter Cutback'));
+  assert.equal(out.ordinates[0].label, '1');
+  assert.equal(out.ordinates[24].label, '1');
+  const bhHtml = buildTiledPrintHtml(makeParams('bullhead-tee', { mainNominal: '6', branchNominal: '8', insulationThickness: 1.5, ordinateCount: 12 }), out.results, out.ordinates, DEFAULT_SETTINGS);
+  assert.ok(bhHtml.includes('M 0,0 L '));
 });
 
 test('ConeModule outer and inner arc lengths match exact insulation and pipe perimeters (π·D1 and π·D2)', () => {
