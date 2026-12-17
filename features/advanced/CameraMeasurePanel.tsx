@@ -6,6 +6,7 @@ import {
   Copy,
   Crosshair,
   Lock,
+  Magnet,
   Pause,
   Play,
   Plus,
@@ -19,10 +20,13 @@ import { AppSettings, GlobalPipeSpecs } from '../../types';
 import {
   computeImpliedInsulationThickness,
   computeScaleFromCaliper,
+  JACKET_CLADDING_THICKNESS,
+  JacketCladdingOption,
   matchNearestPipeByOD,
   measurePixelDistance,
   Point2D,
   resolveReferencePipeOD,
+  snapPointToStrongestEdge,
 } from '../../utils/cameraMeasureCalc';
 import { formatNominalDisplay, formatThicknessDisplay } from '../../utils/units';
 
@@ -44,6 +48,7 @@ interface PinnedMeasurement {
 type HandleId = 'r1' | 'r2' | 'm1' | 'm2';
 
 const INSUL_OPTIONS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6];
+const JACKET_OPTIONS = Object.keys(JACKET_CLADDING_THICKNESS) as JacketCladdingOption[];
 
 const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, settings }) => {
   const isMetric = settings.unitSystem === 'metric';
@@ -52,10 +57,17 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
   const [refNominal, setRefNominal] = useState<string>(pipeSpecs.nominal || '4');
   const [refInsul, setRefInsul] = useState<number>(0);
   const [refMaterial, setRefMaterial] = useState<'IPS' | 'Copper'>('IPS');
+  const [refIsRigid, setRefIsRigid] = useState<boolean>(true);
+  const [refJacket, setRefJacket] = useState<JacketCladdingOption>('None');
+
+  // Target matching configuration (for insulated/jacketed pipes in frame)
+  const [targetInsul, setTargetInsul] = useState<number>(0);
+  const [targetJacket, setTargetJacket] = useState<JacketCladdingOption>('Aluminum 0.016');
 
   // Camera / frozen photo state
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const rawFrameCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const loadedImageRef = useRef<HTMLImageElement | null>(null);
@@ -63,6 +75,7 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
   const [cameraActive, setCameraActive] = useState(false);
   const [frozenDataUrl, setFrozenDataUrl] = useState<string | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [snapMessage, setSnapMessage] = useState<string | null>(null);
   const [canvasSize, setCanvasSize] = useState<{ w: number; h: number }>({ w: 640, h: 480 });
 
   // Interactive caliper handles (in canvas pixel coordinates)
@@ -77,8 +90,8 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
   const [copied, setCopied] = useState(false);
 
   const refPipe = useMemo(
-    () => resolveReferencePipeOD(refNominal, refInsul, refMaterial),
-    [refNominal, refInsul, refMaterial]
+    () => resolveReferencePipeOD(refNominal, refInsul, refMaterial, refIsRigid, refJacket),
+    [refNominal, refInsul, refMaterial, refIsRigid, refJacket]
   );
 
   const scaleInfo = useMemo(
@@ -91,14 +104,27 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
     [m1, m2, scaleInfo]
   );
 
-  const bareMatches = useMemo(
-    () => (activeMeasure ? matchNearestPipeByOD(activeMeasure.inches, 0, refMaterial) : []),
-    [activeMeasure, refMaterial]
+  const targetMatches = useMemo(
+    () =>
+      activeMeasure
+        ? matchNearestPipeByOD(
+            activeMeasure.inches,
+            targetInsul,
+            refMaterial,
+            refIsRigid,
+            targetInsul > 0 ? targetJacket : 'None',
+            2.0
+          )
+        : [],
+    [activeMeasure, targetInsul, refMaterial, refIsRigid, targetJacket]
   );
 
   const impliedInsul = useMemo(
-    () => (activeMeasure ? computeImpliedInsulationThickness(activeMeasure.inches, refPipe.bareOD) : null),
-    [activeMeasure, refPipe.bareOD]
+    () =>
+      activeMeasure
+        ? computeImpliedInsulationThickness(activeMeasure.inches, refPipe.bareOD, targetJacket)
+        : null,
+    [activeMeasure, refPipe.bareOD, targetJacket]
   );
 
   // Clean up camera stream on unmount
@@ -133,7 +159,7 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
     img.src = frozenDataUrl;
   }, [frozenDataUrl]);
 
-  // Continuous render loop for live camera or frozen frame + HUD overlay
+  // Continuous render loop for live camera or frozen frame + HUD overlay + Touch Magnifier Loupe
   useEffect(() => {
     let rafId = 0;
 
@@ -170,7 +196,6 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      // Perpendicular end ticks (caliper jaws)
       const dx = p2.x - p1.x;
       const dy = p2.y - p1.y;
       const len = Math.hypot(dx, dy) || 1;
@@ -184,7 +209,6 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
       ctx.lineTo(p2.x + nx, p2.y + ny);
       ctx.stroke();
 
-      // Midpoint pill label
       const mx = (p1.x + p2.x) / 2;
       const my = (p1.y + p2.y) / 2 - 16;
       ctx.font = 'bold 12px monospace';
@@ -201,17 +225,87 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
       ctx.restore();
     };
 
+    const drawMagnifierLoupe = (
+      ctx: CanvasRenderingContext2D,
+      rawCanvas: HTMLCanvasElement,
+      targetPt: Point2D,
+      accentColor: string
+    ) => {
+      const radius = 52;
+      const zoom = 3.0;
+      const loupeX = Math.max(radius + 8, Math.min(ctx.canvas.width - radius - 8, targetPt.x));
+      const preferAbove = targetPt.y - radius - 34 > 8;
+      const loupeY = preferAbove ? targetPt.y - radius - 34 : targetPt.y + radius + 34;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(loupeX, loupeY, radius, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+
+      const srcSpan = (radius * 2) / zoom;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(loupeX - radius, loupeY - radius, radius * 2, radius * 2);
+      ctx.drawImage(
+        rawCanvas,
+        targetPt.x - srcSpan / 2,
+        targetPt.y - srcSpan / 2,
+        srcSpan,
+        srcSpan,
+        loupeX - radius,
+        loupeY - radius,
+        radius * 2,
+        radius * 2
+      );
+
+      // Precision crosshair inside loupe
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(loupeX - radius, loupeY);
+      ctx.lineTo(loupeX + radius, loupeY);
+      ctx.moveTo(loupeX, loupeY - radius);
+      ctx.lineTo(loupeX, loupeY + radius);
+      ctx.stroke();
+      ctx.restore();
+
+      // Loupe bezel ring
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(loupeX, loupeY, radius, 0, Math.PI * 2);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = accentColor;
+      ctx.stroke();
+      ctx.restore();
+    };
+
     const render = () => {
       const canvas = canvasRef.current;
       if (canvas) {
         const ctx = canvas.getContext('2d');
         if (ctx) {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          if (!rawFrameCanvasRef.current) {
+            rawFrameCanvasRef.current = document.createElement('canvas');
+          }
+          const rawCanvas = rawFrameCanvasRef.current;
+          if (rawCanvas.width !== canvas.width || rawCanvas.height !== canvas.height) {
+            rawCanvas.width = canvas.width;
+            rawCanvas.height = canvas.height;
+          }
+          const rawCtx = rawCanvas.getContext('2d');
 
+          let hasSourceFrame = false;
           if (loadedImageRef.current && frozenDataUrl) {
-            ctx.drawImage(loadedImageRef.current, 0, 0, canvas.width, canvas.height);
+            rawCtx?.drawImage(loadedImageRef.current, 0, 0, canvas.width, canvas.height);
+            hasSourceFrame = true;
           } else if (cameraActive && videoRef.current && videoRef.current.readyState >= 2) {
-            ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+            rawCtx?.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+            hasSourceFrame = true;
+          }
+
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          if (hasSourceFrame) {
+            ctx.drawImage(rawCanvas, 0, 0);
           } else {
             ctx.fillStyle = '#0f172a';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -226,13 +320,13 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
             );
           }
 
-          // Draw pinned measurements
+          // Pinned measurements
           pinned.forEach((pm) => {
             const tag = isMetric ? `${pm.label}: ${pm.mm.toFixed(1)} mm` : `${pm.label}: ${pm.formatted16}`;
             drawLineWithTag(ctx, pm.p1, pm.p2, '#10b981', tag, true);
           });
 
-          // Draw reference caliper (amber)
+          // Reference caliper (amber)
           const refTag = isMetric
             ? `REF ${refPipe.outerODMm.toFixed(1)} mm`
             : `REF ${refPipe.outerOD.toFixed(3)}"`;
@@ -242,7 +336,7 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
             drawHandle(ctx, r2, 'R2', '#f59e0b');
           }
 
-          // Draw active measurement caliper (cyan)
+          // Active measurement caliper (cyan)
           if (activeMeasure) {
             const mTag = isMetric
               ? `${activeMeasure.mm.toFixed(1)} mm`
@@ -250,6 +344,18 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
             drawLineWithTag(ctx, m1, m2, '#38bdf8', mTag);
             drawHandle(ctx, m1, 'M1', '#38bdf8');
             drawHandle(ctx, m2, 'M2', '#38bdf8');
+          }
+
+          // 3x Touch Magnifier Loupe while dragging any handle
+          if (hasSourceFrame && activeHandle) {
+            const handleMap: Record<HandleId, { pt: Point2D; color: string }> = {
+              r1: { pt: r1, color: '#f59e0b' },
+              r2: { pt: r2, color: '#f59e0b' },
+              m1: { pt: m1, color: '#38bdf8' },
+              m2: { pt: m2, color: '#38bdf8' },
+            };
+            const cur = handleMap[activeHandle];
+            drawMagnifierLoupe(ctx, rawCanvas, cur.pt, cur.color);
           }
         }
       }
@@ -262,10 +368,25 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [cameraActive, frozenDataUrl, canvasSize, r1, r2, m1, m2, scaleLocked, pinned, refPipe, activeMeasure, isMetric]);
+  }, [
+    cameraActive,
+    frozenDataUrl,
+    canvasSize,
+    r1,
+    r2,
+    m1,
+    m2,
+    scaleLocked,
+    activeHandle,
+    pinned,
+    refPipe,
+    activeMeasure,
+    isMetric,
+  ]);
 
   const startCamera = async () => {
     setCameraError(null);
+    setSnapMessage(null);
     setFrozenDataUrl(null);
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
@@ -320,9 +441,31 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
       if (typeof reader.result === 'string') {
         setFrozenDataUrl(reader.result);
         setCameraError(null);
+        setSnapMessage(null);
       }
     };
     reader.readAsDataURL(file);
+  };
+
+  const snapReferenceToEdges = () => {
+    const rawCanvas = rawFrameCanvasRef.current;
+    if (!rawCanvas || (!cameraActive && !frozenDataUrl)) {
+      setSnapMessage('Start camera or upload a photo first.');
+      return;
+    }
+    const ctx = rawCanvas.getContext('2d');
+    if (!ctx) return;
+    const imgData = ctx.getImageData(0, 0, rawCanvas.width, rawCanvas.height);
+    const axis = { x: r2.x - r1.x, y: r2.y - r1.y };
+    const s1 = snapPointToStrongestEdge(imgData.data, rawCanvas.width, rawCanvas.height, r1, axis, 20);
+    const s2 = snapPointToStrongestEdge(imgData.data, rawCanvas.width, rawCanvas.height, r2, axis, 20);
+    setR1(s1.point);
+    setR2(s2.point);
+    setSnapMessage(
+      s1.strength >= 8 || s2.strength >= 8
+        ? 'Snapped R1–R2 to strongest nearby pipe edges.'
+        : 'Low edge contrast near R1–R2 — drag closer to the pipe edges and retry.'
+    );
   };
 
   const getCanvasPoint = (clientX: number, clientY: number): Point2D | null => {
@@ -344,7 +487,7 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
       ...(!scaleLocked ? [{ id: 'r1' as HandleId, pos: r1 }, { id: 'r2' as HandleId, pos: r2 }] : []),
     ];
     let nearest: HandleId | null = null;
-    let bestDist = 34;
+    let bestDist = 36;
     for (const c of candidates) {
       const d = Math.hypot(c.pos.x - pt.x, c.pos.y - pt.y);
       if (d < bestDist) {
@@ -392,13 +535,20 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
   };
 
   const copySummary = async () => {
+    const refDesc =
+      `${formatNominalDisplay(refPipe.nominal, settings.unitSystem)} ${refPipe.material}` +
+      (refPipe.insulationThickness > 0
+        ? ` + ${formatThicknessDisplay(refPipe.insulationThickness, settings.unitSystem)} ${refPipe.isRigid ? 'Rigid' : 'Flex'}`
+        : ' Bare') +
+      (refPipe.jacketMaterial !== 'None' ? ` + ${refPipe.jacketMaterial}` : '');
     const lines = [
-      `Pipe-Reference Camera Measure (Ref: ${formatNominalDisplay(refPipe.nominal, settings.unitSystem)} ${refPipe.material}${refPipe.insulationThickness > 0 ? ` + ${formatThicknessDisplay(refPipe.insulationThickness, settings.unitSystem)} Insul` : ' Bare'} = ${isMetric ? `${refPipe.outerODMm.toFixed(1)} mm` : `${refPipe.outerOD.toFixed(3)}"`} OD)`,
+      `Pipe-Reference Camera Measure (Ref: ${refDesc} = ${isMetric ? `${refPipe.outerODMm.toFixed(1)} mm` : `${refPipe.outerOD.toFixed(3)}"`} OD)`,
     ];
     if (activeMeasure) {
+      const top = targetMatches[0];
       lines.push(
         `Active: ${activeMeasure.formatted16} (${activeMeasure.inches.toFixed(2)}" / ${activeMeasure.mm.toFixed(1)} mm)` +
-        (bareMatches[0] ? ` | Nearest Bare Pipe: ${bareMatches[0].nominal}" NPS` : '')
+        (top ? ` | Match: ${top.nominal}" NPS (${top.jacketSize}, Stretchout ${top.stretchoutFormatted16})` : '')
       );
     }
     pinned.forEach((pm) => {
@@ -415,7 +565,6 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
 
   return (
     <div className="space-y-4">
-      {/* Hidden live video element + photo upload input */}
       <video ref={videoRef} playsInline muted className="hidden" />
       <input
         ref={fileInputRef}
@@ -435,26 +584,48 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
               Known Pipe Scale Reference
             </h3>
             <p className="text-xs text-slate-400">
-              Align amber <span className="text-amber-300 font-bold">R1–R2</span> across a known pipe, lock scale, then drag cyan <span className="text-sky-300 font-bold">M1–M2</span> to measure anything in the same plane.
+              Drag amber <span className="text-amber-300 font-bold">R1–R2</span> (3× loupe pops above thumb) or tap <strong className="text-amber-200">Snap Ref Edges</strong>, lock scale, then drag cyan <span className="text-sky-300 font-bold">M1–M2</span>.
             </p>
           </div>
-          <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-lg p-1">
-            {(['IPS', 'Copper'] as const).map((mat) => (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-1">
+              {(['IPS', 'Copper'] as const).map((mat) => (
+                <button
+                  key={mat}
+                  type="button"
+                  onClick={() => setRefMaterial(mat)}
+                  className={`px-2 py-1 rounded text-[11px] font-bold transition ${
+                    refMaterial === mat ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {mat}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-1">
               <button
-                key={mat}
                 type="button"
-                onClick={() => setRefMaterial(mat)}
-                className={`px-2.5 py-1 rounded text-[11px] font-bold transition ${
-                  refMaterial === mat ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                onClick={() => setRefIsRigid(true)}
+                className={`px-2 py-1 rounded text-[11px] font-bold transition ${
+                  refIsRigid ? 'bg-sky-500 text-slate-950' : 'text-slate-400 hover:text-white'
                 }`}
               >
-                {mat}
+                Rigid C585
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={() => setRefIsRigid(false)}
+                className={`px-2 py-1 rounded text-[11px] font-bold transition ${
+                  !refIsRigid ? 'bg-sky-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                Flexible
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
               Reference Pipe Size
@@ -489,9 +660,26 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
             </select>
           </div>
 
-          <div className="col-span-2 sm:col-span-1 bg-slate-950 border border-amber-500/30 rounded-lg px-3 py-2 flex flex-col justify-center">
+          <div>
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+              Ref Jacket Cladding
+            </label>
+            <select
+              value={refJacket}
+              onChange={(e) => setRefJacket(e.target.value as JacketCladdingOption)}
+              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold text-white"
+            >
+              {JACKET_OPTIONS.map((j) => (
+                <option key={j} value={j}>
+                  {j}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="bg-slate-950 border border-amber-500/30 rounded-lg px-3 py-2 flex flex-col justify-center">
             <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
-              Locked Reference OD
+              Locked Ref OD {refPipe.isAstmStepped ? '(C585)' : ''}
             </span>
             <span className="text-sm font-black text-white font-mono">
               {isMetric
@@ -544,6 +732,16 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
 
           <button
             type="button"
+            onClick={snapReferenceToEdges}
+            disabled={scaleLocked}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-amber-300 border border-amber-500/30 text-xs font-bold transition"
+          >
+            <Magnet className="w-3.5 h-3.5" />
+            Snap Ref Edges
+          </button>
+
+          <button
+            type="button"
             onClick={() => setScaleLocked((v) => !v)}
             className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-black transition ${
               scaleLocked
@@ -582,6 +780,11 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
             {cameraError}
           </div>
         )}
+        {snapMessage && (
+          <div className="text-xs text-amber-200 bg-amber-950/40 border border-amber-500/30 rounded-lg px-3 py-1.5">
+            {snapMessage}
+          </div>
+        )}
       </div>
 
       {/* Interactive Caliper Canvas */}
@@ -613,7 +816,7 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
         </div>
       </div>
 
-      {/* Live Readout & Auto-NPS Match */}
+      {/* Live Readout & Target Pipe / Jacket Size # Match */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-2">
           <div className="flex items-center justify-between">
@@ -632,9 +835,7 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
           {activeMeasure ? (
             <div className="space-y-1">
               <div className="text-2xl font-black font-mono text-white">
-                {isMetric
-                  ? `${activeMeasure.mm.toFixed(1)} mm`
-                  : activeMeasure.formatted16}
+                {isMetric ? `${activeMeasure.mm.toFixed(1)} mm` : activeMeasure.formatted16}
                 <span className="text-xs font-bold text-slate-400 ml-2">
                   {isMetric
                     ? `(${activeMeasure.formatted16})`
@@ -660,23 +861,57 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
           )}
         </div>
 
-        <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-2">
-          <span className="text-[11px] font-black uppercase tracking-wider text-amber-400 block">
-            Nearest Bare {refMaterial} Pipe Match
-          </span>
-          {bareMatches.length > 0 ? (
+        <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-black uppercase tracking-wider text-amber-400">
+              Target Pipe &amp; Jacket Match
+            </span>
+            <div className="flex items-center gap-1.5">
+              <select
+                value={targetInsul}
+                onChange={(e) => setTargetInsul(parseFloat(e.target.value))}
+                className="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] font-bold text-white"
+                title="Target pipe insulation thickness"
+              >
+                {INSUL_OPTIONS.map((t) => (
+                  <option key={t} value={t}>
+                    {t === 0 ? 'Target: Bare' : `Target: ${formatThicknessDisplay(t, settings.unitSystem)}`}
+                  </option>
+                ))}
+              </select>
+              {targetInsul > 0 && (
+                <select
+                  value={targetJacket}
+                  onChange={(e) => setTargetJacket(e.target.value as JacketCladdingOption)}
+                  className="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] font-bold text-white"
+                  title="Target jacket material"
+                >
+                  {JACKET_OPTIONS.map((j) => (
+                    <option key={j} value={j}>
+                      {j}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          </div>
+
+          {targetMatches.length > 0 ? (
             <div className="space-y-1.5">
-              {bareMatches.map((m, idx) => (
+              {targetMatches.map((m, idx) => (
                 <div
                   key={m.nominal}
-                  className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-mono ${
+                  className={`flex flex-wrap items-center justify-between gap-1 px-2.5 py-1.5 rounded-lg text-xs font-mono ${
                     idx === 0
                       ? 'bg-amber-500/15 border border-amber-500/40 text-white font-bold'
                       : 'bg-slate-950/70 text-slate-300'
                   }`}
                 >
                   <span>
-                    {formatNominalDisplay(m.nominal, settings.unitSystem)} ({m.expectedOD.toFixed(3)}" OD)
+                    {formatNominalDisplay(m.nominal, settings.unitSystem)} · {m.jacketSize}
+                    <span className="text-slate-400 font-normal ml-1.5">
+                      (Cut {m.stretchoutFormatted16})
+                    </span>
                   </span>
                   <span className={Math.abs(m.deltaIn) <= 0.15 ? 'text-emerald-400' : 'text-slate-400'}>
                     {m.deltaIn >= 0 ? '+' : ''}

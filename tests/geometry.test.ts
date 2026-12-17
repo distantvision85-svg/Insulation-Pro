@@ -1,4 +1,4 @@
-import { computeImpliedInsulationThickness, computeScaleFromCaliper, matchNearestPipeByOD, measurePixelDistance, resolveReferencePipeOD } from '../utils/cameraMeasureCalc';
+import { computeImpliedInsulationThickness, computeScaleFromCaliper, matchNearestPipeByOD, measurePixelDistance, resolveReferencePipeOD, snapPointToStrongestEdge } from '../utils/cameraMeasureCalc';
 import { DEFAULT_DRAFTING_VISUALS, resolveDraftingVisuals } from '../features/layout/DraftingPrimitives';
 import { TRADE_NOTEBOOKS } from '../utils/tradeNotebooks';
 import { parseMaterialLabelText, reconcileManifestAgainstBom, mergeIntoMaterialsGuide, buildManifestCsv, DEFAULT_MATERIALS_GUIDE } from '../utils/materialManifest';
@@ -1059,4 +1059,43 @@ test('cameraMeasureCalc: resolves known pipe OD, computes scale, matches adjacen
   // Implied insulation over 4" bare (4.5" OD) when insulated OD measures 8.5" => 2" radial thickness
   const insul = computeImpliedInsulationThickness(8.5, 4.5);
   assert.ok(insul && Math.abs(insul.inches - 2.0) < 1e-6);
+});
+
+test('cameraMeasureCalc v3.13.1: Rigid ASTM C585 vs Flexible OD, jacket cladding, target Jacket Size # & edge snap', () => {
+  // 2" NPS bare = 2.375" OD. With 2" rigid insulation (ASTM C585 stepped to 6.625") + Aluminum 0.016 (+0.032")
+  const rigidRef = resolveReferencePipeOD('2', 2, 'IPS', true, 'Aluminum 0.016');
+  const flexRef = resolveReferencePipeOD('2', 2, 'IPS', false, 'Aluminum 0.016');
+  assert.equal(rigidRef.isAstmStepped, true);
+  assert.equal(flexRef.isAstmStepped, false);
+  assert.ok(Math.abs(rigidRef.outerOD - (6.62 + 0.032)) < 1e-6);
+  assert.ok(Math.abs(flexRef.outerOD - (2.375 + 4.0 + 0.032)) < 1e-6);
+  assert.ok(rigidRef.outerOD > flexRef.outerOD);
+
+  // Target insulated pipe matching: 2"×2" shares 6.62" ASTM C585 stepped OD with 1-1/2"×2", while 6"×2" (10.75") is unique
+  const matches2 = matchNearestPipeByOD(rigidRef.outerOD, 2, 'IPS', true, 'Aluminum 0.016', 2.0);
+  assert.ok(matches2.some((m) => m.nominal === '2' && Math.abs(m.deltaIn) < 1e-6));
+  const ref6 = resolveReferencePipeOD('6', 2, 'IPS', true, 'Aluminum 0.016');
+  const matches6 = matchNearestPipeByOD(ref6.outerOD, 2, 'IPS', true, 'Aluminum 0.016', 2.0);
+  assert.equal(matches6[0].nominal, '6');
+  assert.ok(Math.abs(matches6[0].deltaIn) < 1e-6);
+  assert.ok(matches6[0].jacketSize && !matches6[0].jacketSize.includes('Bare'));
+  assert.ok(Math.abs(matches6[0].stretchoutIn - (Math.PI * ref6.outerOD + 2.0)) < 1e-6);
+
+  // Synthetic 100x40 RGBA frame: dark background (20) for x < 50, bright pipe (220) for x >= 50
+  const w = 100, h = 40;
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = (y * w + x) * 4;
+      const v = x >= 50 ? 220 : 20;
+      rgba[idx] = v;
+      rgba[idx + 1] = v;
+      rgba[idx + 2] = v;
+      rgba[idx + 3] = 255;
+    }
+  }
+  const snapped = snapPointToStrongestEdge(rgba, w, h, { x: 44, y: 20 }, { x: 1, y: 0 }, 15);
+  assert.ok(snapped.strength >= 150);
+  assert.ok(Math.abs(snapped.point.x - 50) <= 1);
+  assert.equal(snapped.point.y, 20);
 });
