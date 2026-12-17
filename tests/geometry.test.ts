@@ -1490,3 +1490,55 @@ test('v3.16.1: ElbowModule mirrors symmetrical stations across custom lapOrdinat
   assert.equal(fine24.ordinates[18].label, '1');
   assert.equal(fine24.ordinates[24].label, '7');
 });
+
+test('v3.17.0: Trade Library covers all 9 categories, 14+ offline notebooks, and 18+ past & current systems', async () => {
+  const {
+    TRADE_NOTEBOOKS,
+    TRADE_NOTEBOOK_CATEGORIES,
+    INSULATION_SYSTEMS_CATALOG,
+  } = await import('../utils/tradeNotebooks');
+
+  assert.equal(TRADE_NOTEBOOK_CATEGORIES.length, 9, 'Expected 9 library categories');
+  assert.ok(TRADE_NOTEBOOKS.length >= 14, `Expected >= 14 offline notebooks, got ${TRADE_NOTEBOOKS.length}`);
+
+  const coveredCategories = new Set(TRADE_NOTEBOOKS.map((nb) => nb.category));
+  for (const cat of TRADE_NOTEBOOK_CATEGORIES) {
+    assert.ok(coveredCategories.has(cat), `Missing offline notebook for category: ${cat}`);
+  }
+
+  const validDiagrams = new Set([
+    'elbow-gore',
+    'triangulation',
+    'jacketing-lap',
+    'valve-blanket',
+    'heat-transfer',
+    'moisture-cui',
+    'temp-regimes',
+    'expansion-joint',
+    'history-timeline',
+  ]);
+  for (const nb of TRADE_NOTEBOOKS) {
+    assert.ok(validDiagrams.has(nb.diagramId), `Unknown diagramId ${nb.diagramId} on ${nb.id}`);
+    assert.ok(nb.sources.length >= 2, `Notebook ${nb.id} must cite >= 2 sources`);
+    for (const s of nb.sources) {
+      assert.ok(s.url.startsWith('https://'), `Source URL must be https:// on ${nb.id}`);
+    }
+  }
+
+  const currentSystems = INSULATION_SYSTEMS_CATALOG.filter((s) => s.era === 'Current');
+  const legacySystems = INSULATION_SYSTEMS_CATALOG.filter((s) => s.era === 'Past / Legacy');
+  assert.ok(currentSystems.length >= 12, `Expected >= 12 Current systems, got ${currentSystems.length}`);
+  assert.ok(legacySystems.length >= 6, `Expected >= 6 Past / Legacy systems, got ${legacySystems.length}`);
+
+  for (const sys of INSULATION_SYSTEMS_CATALOG) {
+    assert.ok(
+      Number.isFinite(sys.tempMinF) && Number.isFinite(sys.tempMaxF) && sys.tempMaxF > sys.tempMinF,
+      `Invalid temp bounds on ${sys.id}`
+    );
+    assert.ok(sys.applications.trim().length > 10, `System ${sys.id} needs applications description`);
+    assert.ok(sys.astmOrSpec.trim().length > 0 && sys.kValue100F.trim().length > 0, `System ${sys.id} needs spec & k-value`);
+  }
+
+  const hazmatSystems = legacySystems.filter((s) => Boolean(s.hazmatWarning));
+  assert.ok(hazmatSystems.length >= 3, `Expected >= 3 legacy systems with hazmat warnings, got ${hazmatSystems.length}`);
+});
