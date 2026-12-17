@@ -1542,3 +1542,68 @@ test('v3.17.0: Trade Library covers all 9 categories, 14+ offline notebooks, and
   const hazmatSystems = legacySystems.filter((s) => Boolean(s.hazmatWarning));
   assert.ok(hazmatSystems.length >= 3, `Expected >= 3 legacy systems with hazmat warnings, got ${hazmatSystems.length}`);
 });
+
+test('v3.18.0: Drafting visualization engine supports shaded 3D, hidden lines, roll/fold preview, daylight ink, staggered labels, and scale bar', async () => {
+  const {
+    buildWireframeScene,
+    buildRollFoldScene,
+    projectAxisTriad,
+    ORBIT_PRESETS,
+    circleXZ,
+  } = await import('../utils/wireframe3d');
+  const {
+    computeStaggeredLabelOffsets,
+    resolveDaylightInk,
+  } = await import('../features/layout/DraftingPrimitives');
+  const { computePatternScaleInfo } = await import('../features/layout/DraftingOverlayHud');
+
+  // Shaded quad faces synthesized between adjacent closed rings + hidden-line tagging
+  const rawPipe = [
+    { pts3: circleXZ(0, -6, 0, 4, 16), closed: true, stroke: '#38bdf8' },
+    { pts3: circleXZ(0, 6, 0, 4, 16), closed: true, stroke: '#38bdf8' },
+    { pts3: [[0, -6, -4], [0, 6, -4]] as [number, number, number][], stroke: '#94a3b8' },
+    { pts3: [[0, -6, 4], [0, 6, 4]] as [number, number, number][], stroke: '#94a3b8' },
+  ];
+  const shadedScene = buildWireframeScene(rawPipe, 210, 175, { yaw: 35, pitch: 28 }, { shaded: true, hiddenLines: true });
+  assert.equal(shadedScene.faces.length, 16, 'Two 16-segment rings should loft 16 shaded quad faces');
+  assert.ok(shadedScene.lines.some((l) => l.isHidden === true), 'Rear vertical seam line should be tagged as hidden dashed line');
+
+  // 2D <-> 3D roll/fold preview transitions cleanly from 0% flat to 100% rolled cylinder
+  const sampleOrds = [
+    { label: '4', value: 4.5 },
+    { label: '5', value: 5.5 },
+    { label: '6', value: 6.5 },
+    { label: '7', value: 7.0 },
+    { label: '6', value: 6.5 },
+    { label: '5', value: 5.5 },
+    { label: '4', value: 4.5 },
+  ];
+  const flatScene = buildRollFoldScene(sampleOrds, 24, 1.5, 0, { yaw: 0, pitch: 0 }, { selectedIndex: 3 });
+  const rolledScene = buildRollFoldScene(sampleOrds, 24, 1.5, 1, { yaw: 35, pitch: 28 }, { selectedIndex: 3 });
+  assert.equal(flatScene.faces.length, sampleOrds.length - 1);
+  assert.equal(rolledScene.faces.length, sampleOrds.length - 1);
+  assert.ok(rolledScene.lines.some((l) => l.stroke === '#f59e0b'), 'Selected station should highlight in amber on Roll/Fold preview');
+
+  // 3D Axis triad & presets
+  assert.equal(ORBIT_PRESETS.length, 4);
+  const triad = projectAxisTriad(ORBIT_PRESETS[0].orbit, 14);
+  assert.equal(triad.length, 3);
+  assert.ok(triad.every((a) => Number.isFinite(a.x) && Number.isFinite(a.y)));
+
+  // Daylight ink adaptation
+  assert.equal(resolveDaylightInk('#ffffff', true, '#0f172a', '#ffffff'), '#0f172a');
+  assert.equal(resolveDaylightInk('#38bdf8', true, '#0369a1', '#38bdf8'), '#0369a1');
+  assert.equal(resolveDaylightInk('#ffffff', false, '#0f172a', '#ffffff'), '#ffffff');
+
+  // Dense label collision avoidance
+  const staggers = computeStaggeredLabelOffsets([0, 6, 12, 50, 56], 14, 9);
+  assert.equal(staggers[0], 0);
+  assert.notEqual(staggers[1], 0, 'Close adjacent label should stagger vertically');
+  assert.equal(staggers[3], 0, 'Well-spaced label should reset stagger to 0');
+
+  // Scale bar computation for imperial & metric
+  const impScale = computePatternScaleInfo(24, 'imperial', 1);
+  assert.ok(impScale.barLabel.endsWith('"') && impScale.barLengthSvg >= 14);
+  const metScale = computePatternScaleInfo(24, 'metric', 2);
+  assert.ok((metScale.barLabel.includes('mm') || metScale.barLabel.includes('m')) && metScale.barLengthSvg >= 14);
+});

@@ -3,7 +3,21 @@ import { SubTab, DraftView, LayoutParams, Project, SavedItem, GlobalPipeSpecs, A
 import SubTabNav from '../../components/SubTabNav';
 import { LAYOUT_LIST, loadLayoutModule } from './modules/registry';
 import { LayoutModule } from './LayoutModuleInterface';
-import { DraftingDefs, DraftingVisualContext, resolveDraftingVisuals, WireframeOrbitContext } from './DraftingPrimitives';
+import {
+  DEFAULT_DRAFTING_LAYERS,
+  DraftingDefs,
+  DraftingLayerVisibility,
+  DraftingVisualContext,
+  resolveDraftingVisuals,
+  WireframeOrbitContext,
+} from './DraftingPrimitives';
+import DraftingOverlayHud, {
+  CaliperPoint,
+  CaliperSvgOverlay,
+  computePatternScaleInfo,
+  RollFold3DSvg,
+  SelectedStationSvgOverlay,
+} from './DraftingOverlayHud';
 import { DEFAULT_ORBIT, OrbitAngles } from '../../utils/wireframe3d';
 import { reviewLayoutGeometry } from '../../services/geminiService';
 import { formatLength, formatResultValue, getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode } from '../../utils/units';
@@ -136,6 +150,18 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
   const [copiedCutList, setCopiedCutList] = useState(false);
   const [stepStage, setStepStage] = useState<0 | 1 | 2 | 3>(0);
   const [nestStock, setNestStock] = useState<SingleNestStockId>('36x120');
+  const [layers, setLayers] = useState<DraftingLayerVisibility>(DEFAULT_DRAFTING_LAYERS);
+  const [shaded3D, setShaded3D] = useState(true);
+  const [hiddenLines3D, setHiddenLines3D] = useState(true);
+  const [rollFoldMode, setRollFoldMode] = useState(false);
+  const [foldProgress, setFoldProgress] = useState(0.65);
+  const [selectedOrdinateIndex, setSelectedOrdinateIndex] = useState<number | null>(null);
+  const [caliperActive, setCaliperActive] = useState(false);
+  const [caliperPoints, setCaliperPoints] = useState<CaliperPoint[]>([]);
+
+  const toggleLayer = (key: keyof DraftingLayerVisibility) => {
+    setLayers((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   const STEP_META: Record<0 | 1 | 2 | 3, { label: string; tip: string }> = {
     0: { label: 'All', tip: '' },
@@ -301,6 +327,37 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
     } finally {
       setIsAuditing(false);
     }
+  };
+
+  const patternStretchoutIn = useMemo(() => {
+    const match = results.find((r) => /stretchout|circumference|blank width/i.test(r.label));
+    const parsed = match ? parseFloat(String(match.value)) : NaN;
+    if (Number.isFinite(parsed) && parsed > 1) return parsed;
+    const od = Number(fullParams.mainDiameter || 6.625) + 2 * Number(fullParams.insulationThickness || 0);
+    return Math.max(6, Math.PI * od);
+  }, [results, fullParams.mainDiameter, fullParams.insulationThickness]);
+
+  const scaleInfo = useMemo(
+    () => computePatternScaleInfo(patternStretchoutIn, settings.unitSystem, zoom),
+    [patternStretchoutIn, settings.unitSystem, zoom]
+  );
+
+  const handleCaliperTap = (clientX: number, clientY: number) => {
+    if (!caliperActive || draftView === DraftView.GHOST) return;
+    const svg = svgRef.current;
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    // Map client coordinates into viewBox (-150..150) accounting for aspect ratio preserveAspectRatio="xMidYMid meet"
+    const scalePx = Math.min(rect.width / 300, rect.height / 300);
+    const offsetX = rect.left + (rect.width - 300 * scalePx) / 2;
+    const offsetY = rect.top + (rect.height - 300 * scalePx) / 2;
+    const vbX = (clientX - offsetX) / scalePx - 150;
+    const vbY = (clientY - offsetY) / scalePx - 150;
+    // Invert the inner <g transform="translate(pan.x/zoom, pan.y/zoom) scale(zoom)">
+    const localX = (vbX - pan.x / zoom) / zoom;
+    const localY = (vbY - pan.y / zoom) / zoom;
+    setCaliperPoints((prev) => (prev.length >= 2 ? [{ x: localX, y: localY }] : [...prev, { x: localX, y: localY }]));
   };
 
   const handleCopyCutList = async () => {
@@ -738,7 +795,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                   return (
                     <button
                       key={i}
-                      onClick={() => toggleMark(i)}
+                      onClick={() => { toggleMark(i); setSelectedOrdinateIndex(i); }}
                       className={`w-full px-8 py-5 flex justify-between items-center transition-all ${markedOrdinates.has(i) ? 'bg-emerald-500/10' : 'hover:bg-white/5 active:bg-indigo-500/10'}`}
                     >
                       <div className="flex items-center gap-4">
@@ -1055,7 +1112,13 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                 const factor = e.deltaY < 0 ? 1.12 : 0.89;
                 setZoom(z => Math.max(0.5, Math.min(5, Number((z * factor).toFixed(2)))));
               }}
-              onMouseDown={e => startDrag(e.clientX, e.clientY)}
+              onMouseDown={e => {
+                if (caliperActive && draftView !== DraftView.GHOST) {
+                  handleCaliperTap(e.clientX, e.clientY);
+                  return;
+                }
+                startDrag(e.clientX, e.clientY);
+              }}
               onMouseMove={e => moveDrag(e.clientX, e.clientY)}
               onMouseUp={endDrag}
               onMouseLeave={endDrag}
@@ -1066,6 +1129,10 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                   pinchRef.current = { dist: Math.hypot(dx, dy), zoom };
                   setIsDragging(false);
                 } else if (e.touches.length === 1) {
+                  if (caliperActive && draftView !== DraftView.GHOST) {
+                    handleCaliperTap(e.touches[0].clientX, e.touches[0].clientY);
+                    return;
+                  }
                   startDrag(e.touches[0].clientX, e.touches[0].clientY);
                 }
               }}
@@ -1154,8 +1221,41 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                 )}
               </div>
 
-              <svg ref={svgRef} viewBox="-150 -150 300 300" className="w-full h-full select-none touch-none">
-                <DraftingDefs />
+              <DraftingOverlayHud
+                draftView={draftView}
+                settings={settings}
+                layers={layers}
+                onToggleLayer={toggleLayer}
+                caliperActive={caliperActive}
+                caliperPoints={caliperPoints}
+                onToggleCaliper={() => {
+                  setCaliperActive((a) => !a);
+                  setCaliperPoints([]);
+                }}
+                onClearCaliper={() => setCaliperPoints([])}
+                scaleInfo={scaleInfo}
+                ordinates={ordinates}
+                selectedOrdinateIndex={selectedOrdinateIndex}
+                onSelectOrdinate={setSelectedOrdinateIndex}
+                orbit={orbit}
+                onSetOrbitPreset={(nextOrbit) => {
+                  setOrbit(nextOrbit);
+                  setAutoSpin(false);
+                  setHasRotated(true);
+                }}
+                shaded3D={shaded3D}
+                onToggleShaded3D={() => setShaded3D((s) => !s)}
+                hiddenLines3D={hiddenLines3D}
+                onToggleHiddenLines3D={() => setHiddenLines3D((h) => !h)}
+                rollFoldMode={rollFoldMode}
+                onToggleRollFoldMode={() => setRollFoldMode((r) => !r)}
+                foldProgress={foldProgress}
+                onChangeFoldProgress={setFoldProgress}
+                isImmersive={isImmersive}
+              />
+
+              <svg ref={svgRef} viewBox="-150 -150 300 300" className={`w-full h-full select-none touch-none ${caliperActive && draftView !== DraftView.GHOST ? 'cursor-crosshair' : ''}`}>
+                <DraftingDefs gridStep={scaleInfo.gridStepSvg} />
                 {settings.showGrid && (
                   <rect x="-150" y="-150" width="300" height="300" fill={settings.daylightMode ? 'url(#gridPatternLight)' : 'url(#gridPattern)'} />
                 )}
@@ -1171,15 +1271,50 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                         unitSystem: settings.unitSystem,
                         imperialDisplay: settings.imperialDisplay,
                         precision: settings.precision,
+                        daylightMode: !!settings.daylightMode,
+                        layers,
+                        stepStage,
+                        shaded3D,
+                        hiddenLines3D,
+                        selectedOrdinateIndex,
                       }}
                     >
                       <WireframeOrbitContext.Provider value={orbit}>
-                        <activeModule.Renderer
-                          view={draftView}
-                          params={fullParams}
-                          results={results}
-                          ordinates={ordinates}
-                        />
+                        {draftView === DraftView.GHOST && rollFoldMode && ordinates.length >= 2 ? (
+                          <RollFold3DSvg
+                            ordinates={ordinates}
+                            stretchoutIn={patternStretchoutIn}
+                            lapIn={Number(fullParams.lap || 1.5)}
+                            foldProgress={foldProgress}
+                            orbit={orbit}
+                            shaded3D={shaded3D}
+                            daylightMode={!!settings.daylightMode}
+                            selectedOrdinateIndex={selectedOrdinateIndex}
+                          />
+                        ) : (
+                          <activeModule.Renderer
+                            view={draftView}
+                            params={fullParams}
+                            results={results}
+                            ordinates={ordinates}
+                          />
+                        )}
+                        {draftView === DraftView.PATTERN && (
+                          <SelectedStationSvgOverlay
+                            ordinates={ordinates}
+                            selectedIndex={selectedOrdinateIndex}
+                            zoom={zoom}
+                            settings={settings}
+                          />
+                        )}
+                        {draftView !== DraftView.GHOST && caliperPoints.length > 0 && (
+                          <CaliperSvgOverlay
+                            points={caliperPoints}
+                            svgUnitsPerInch={scaleInfo.svgUnitsPerInch}
+                            zoom={zoom}
+                            settings={settings}
+                          />
+                        )}
                       </WireframeOrbitContext.Provider>
                     </DraftingVisualContext.Provider>
                   )}
