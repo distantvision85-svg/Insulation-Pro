@@ -1,6 +1,7 @@
 import { computeImpliedInsulationThickness, computeScaleFromCaliper, matchNearestPipeByOD, measurePixelDistance, resolveReferencePipeOD, snapPointToStrongestEdge } from '../utils/cameraMeasureCalc';
 import { DEFAULT_DRAFTING_VISUALS, resolveDraftingVisuals } from '../features/layout/DraftingPrimitives';
 import { TRADE_NOTEBOOKS } from '../utils/tradeNotebooks';
+import { DRAFTING_DATABASE } from '../features/layout/DraftingDatabase';
 import { parseMaterialLabelText, reconcileManifestAgainstBom, mergeIntoMaterialsGuide, buildManifestCsv, DEFAULT_MATERIALS_GUIDE } from '../utils/materialManifest';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -1163,4 +1164,17 @@ test('v3.13.5: UnifiedTeeModule & all ordinate modules default to 12 (field) and
   // FIG. 98 1:1 print has straight top edge M 0,0 and downward saddle cut
   const html = buildTiledPrintHtml(equalTeeParams, out.results, out.ordinates, DEFAULT_SETTINGS);
   assert.ok(html.includes('M 0,0 L '));
+});
+
+test('v3.13.7: DRAFTING_DATABASE covers all 7 core geometric layouts and TRADE_NOTEBOOKS includes Daugherty 1922 & BCcampus CC-BY', () => {
+  const requiredKeys = ['tee', 'bullhead-tee', 'gored-elbow', 'offset', 'cone', 'reducer', 'square-to-round'];
+  for (const key of requiredKeys) {
+    const proc = DRAFTING_DATABASE[key];
+    assert.ok(proc, `DRAFTING_DATABASE missing ${key}`);
+    assert.ok(proc.steps.length >= 3, `${key} should have >= 3 theory steps`);
+    assert.ok(proc.authority && proc.standardReference, `${key} should cite authority & standard reference`);
+  }
+  const allSources = TRADE_NOTEBOOKS.flatMap(nb => nb.sources);
+  assert.ok(allSources.some(src => src.title.includes('Sheet-Metal Pattern Drafting and Shop Problems')));
+  assert.ok(allSources.some(src => src.title.includes('Pattern Development: Sheet Metal Level 1')));
 });

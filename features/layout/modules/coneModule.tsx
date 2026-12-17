@@ -89,7 +89,7 @@ export const ConeModule: LayoutModule = {
   Inputs: ({ params, setParams, settings }) => {
     const { d1, d2, h } = resolveConeDims(params);
     return (
-      <div className="space-y-6 pb-20 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="space-y-6 pb-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
         <div className="bg-slate-900 p-6 rounded-[40px] border border-white/5 shadow-2xl space-y-6">
           <div className="flex items-center gap-2 px-1">
             <Ruler className="w-4 h-4 text-indigo-400" />

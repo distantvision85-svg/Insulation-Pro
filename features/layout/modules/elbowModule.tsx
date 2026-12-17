@@ -106,7 +106,7 @@ export const ElbowModule: LayoutModule = {
     const npsInches = parseNominalInches(pipeSpecs.nominal);
 
     return (
-      <div className="space-y-3 pb-24 animate-in fade-in duration-500">
+      <div className="space-y-3 pb-6 animate-in fade-in duration-500">
         <div className="bg-slate-900/80 backdrop-blur-md rounded-[32px] p-5 border border-white/5 shadow-2xl space-y-4">
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2">
@@ -315,74 +315,93 @@ export const ElbowModule: LayoutModule = {
     }
 
     if (view === DraftView.PATTERN) {
-      const totalWidth = 260;
+      const totalWidth = 256;
       const lapAmt = Math.max(0, params.lap ?? 1.5);
+      const beadAmt = params.beadCrimpAllowance ?? 0.5;
       const circ = Math.PI * finishedOD;
       const totalStretch = circ + lapAmt;
       const circWidth = totalStretch > 0 ? totalWidth * (circ / totalStretch) : totalWidth;
       const lapPx = totalWidth - circWidth;
       const startX = -totalWidth / 2;
-      const sheetHeight = 140;
+      const seamX = startX + circWidth;
+      const rightX = startX + totalWidth;
       const maxVal = Math.max(...ordinates.map(o => o.value), 1);
-      const pScale = (sheetHeight * 0.72) / maxVal;
+      const maxHalfPx = 56;
+      const pScale = (maxHalfPx * 2) / maxVal;
       const ordLen = Math.max(ordinates.length - 1, 1);
-      const quarter = Math.max(1, Math.round(ordLen / 4));
-      const step = Math.max(1, Math.floor(ordLen / 12));
+      const labelStep = ordLen <= 16 ? 1 : ordLen <= 32 ? 2 : ordLen <= 64 ? 4 : 8;
+
+      const tanMiter = Math.tan((miterAngle * Math.PI) / 180);
+      const clW = 2 * clr * tanMiter;
+      const sampleCount = 96;
+      const smoothPts = Array.from({ length: sampleCount + 1 }).map((_, s) => {
+        const frac = s / sampleCount;
+        const phi = frac * Math.PI * 2;
+        const fullW = Math.max(0, clW + 2 * pipeR * Math.cos(phi) * tanMiter) + beadAmt;
+        return { x: startX + frac * circWidth, halfH: (fullW * pScale) / 2 };
+      });
+      const endHalfH = smoothPts[smoothPts.length - 1].halfH;
+
+      const topEdgeD = smoothPts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${(-pt.halfH).toFixed(1)}`).join(' ')
+        + (lapPx > 0.5 ? ` L ${rightX.toFixed(1)} ${(-endHalfH).toFixed(1)}` : '');
+      const botEdgeD = smoothPts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${(pt.halfH).toFixed(1)}`).join(' ')
+        + (lapPx > 0.5 ? ` L ${rightX.toFixed(1)} ${(endHalfH).toFixed(1)}` : '');
+      const goreBodyD = [
+        ...smoothPts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${(-pt.halfH).toFixed(1)}`),
+        `L ${rightX.toFixed(1)} ${(-endHalfH).toFixed(1)}`,
+        `L ${rightX.toFixed(1)} ${(endHalfH).toFixed(1)}`,
+        ...smoothPts.slice().reverse().map(pt => `L ${pt.x.toFixed(1)} ${(pt.halfH).toFixed(1)}`),
+        'Z'
+      ].join(' ');
 
       return (
-        <g transform="translate(0, 14)">
-          <MetalSheet d={`M ${startX} ${-sheetHeight / 2} L ${startX + totalWidth} ${-sheetHeight / 2} L ${startX + totalWidth} ${sheetHeight / 2} L ${startX} ${sheetHeight / 2} Z`} />
+        <g transform="translate(0, 6)">
+          {/* Actual filled full center gore pattern body */}
+          <path d={goreBodyD} fill="rgba(56, 189, 248, 0.08)" stroke="none" />
 
-          {lapPx > 1 && (
+          {/* Lap seam strip */}
+          {lapPx > 0.5 && (
             <>
-              <rect x={startX + circWidth} y={-sheetHeight / 2} width={lapPx} height={sheetHeight} fill="rgba(249,115,22,0.12)" />
-              <line x1={startX + circWidth} y1={-sheetHeight / 2} x2={startX + circWidth} y2={sheetHeight / 2} stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />
-              <DraftLabel id="elbow-lbl-lap" x={startX + circWidth + lapPx / 2} y={0} text="LAP" fontSize={7} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
+              <rect x={seamX} y={-endHalfH} width={lapPx} height={endHalfH * 2} fill="rgba(249,115,22,0.12)" />
+              <line x1={seamX} y1={-endHalfH} x2={seamX} y2={endHalfH} stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />
+              <DraftLabel id="elbow-lbl-lap" x={seamX + lapPx / 2} y={-endHalfH + 12} text="LAP" fontSize={6.5} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
             </>
           )}
 
+          {/* Left & right closing edges */}
+          <line x1={startX} y1={-smoothPts[0].halfH} x2={startX} y2={smoothPts[0].halfH} stroke={COLORS.HEADER} strokeWidth="1.8" />
+          <line x1={rightX} y1={-endHalfH} x2={rightX} y2={endHalfH} stroke={COLORS.HEADER} strokeWidth="1.8" />
+
+          {/* Horizontal Centerline / Line of Stretchout */}
+          <line x1={startX - 8} y1={0} x2={rightX + 8} y2={0} stroke={COLORS.TEXT_CYAN} strokeWidth="0.9" strokeDasharray="6 3" />
+
+          {/* Station element lines clipped cleanly to gore curves */}
           {ordinates.map((o, i) => {
-            if (i % step !== 0 && i !== ordLen) return null;
             const x = startX + (i / ordLen) * circWidth;
-            const h = o.value * pScale;
-            const cycle = i % ordLen;
-            let qNum = 1;
-            if (cycle <= quarter) qNum = cycle + 1;
-            else if (cycle <= quarter * 2) qNum = (quarter * 2 - cycle) + 1;
-            else if (cycle <= quarter * 3) qNum = (cycle - quarter * 2) + 1;
-            else qNum = (ordLen - cycle) + 1;
+            const halfH = (o.value * pScale) / 2;
+            const showLbl = i === 0 || i === ordLen || i % labelStep === 0;
+            const lbl = i === ordLen ? '1' : String(i + 1);
             return (
               <g key={`elb-ord-${i}`}>
-                <line x1={x} y1={-sheetHeight / 2} x2={x} y2={sheetHeight / 2} stroke={COLORS.PROJECTION} strokeWidth="0.6" opacity={0.45} />
-                <line x1={x - 2.5} y1={-h / 2} x2={x + 2.5} y2={-h / 2} stroke={COLORS.TEXT_ORANGE} strokeWidth="1.6" />
-                <line x1={x - 2.5} y1={h / 2} x2={x + 2.5} y2={h / 2} stroke={COLORS.TEXT_ORANGE} strokeWidth="1.6" />
-                <text x={x} y={sheetHeight / 2 + 10} fontSize="7" fill={COLORS.TEXT_CYAN} fontWeight="bold" textAnchor="middle">{qNum}</text>
+                <line x1={x} y1={-halfH} x2={x} y2={halfH} stroke={COLORS.PROJECTION} strokeWidth="0.65" opacity={0.5} />
+                <circle cx={x} cy={-halfH} r="1.6" fill={COLORS.HEADER} stroke={COLORS.INTERSECT} strokeWidth="1" />
+                <circle cx={x} cy={halfH} r="1.6" fill={COLORS.HEADER} stroke={COLORS.INTERSECT} strokeWidth="1" />
+                {showLbl && (
+                  <text x={x} y={-3.5} fontSize={ordLen > 16 ? "5.8" : "6.8"} fill={COLORS.TEXT_CYAN} fontWeight="bold" textAnchor="middle">{lbl}</text>
+                )}
               </g>
             );
           })}
 
-          <path
-            d={ordinates.reduce((acc, o, i) => {
-              const x = startX + (i / ordLen) * circWidth;
-              const h = o.value * pScale;
-              return acc + (i === 0 ? `M ${x} ${-h / 2}` : ` L ${x} ${-h / 2}`);
-            }, "")}
-            fill="none" stroke={COLORS.INTERSECT} strokeWidth="3" filter="url(#glow)"
-          />
-          <path
-            d={ordinates.reduce((acc, o, i) => {
-              const x = startX + (i / ordLen) * circWidth;
-              const h = o.value * pScale;
-              return acc + (i === 0 ? `M ${x} ${h / 2}` : ` L ${x} ${h / 2}`);
-            }, "")}
-            fill="none" stroke={COLORS.INTERSECT} strokeWidth="3" filter="url(#glow)"
-          />
+          {/* Smooth upper & lower sine miter curves */}
+          <path d={topEdgeD} fill="none" stroke={COLORS.INTERSECT} strokeWidth="2.8" filter="url(#glow)" />
+          <path d={botEdgeD} fill="none" stroke={COLORS.INTERSECT} strokeWidth="2.8" filter="url(#glow)" />
 
-          <DimensionLine id="elbow-dim-stretch" x1={startX} y1={sheetHeight / 2 + 22} x2={startX + circWidth} y2={sheetHeight / 2 + 22} label={`π·D: ${circ.toFixed(2)}"`} color={COLORS.TEXT_CYAN} />
-          <DraftLabel id="elbow-lbl-3" x={0} y={sheetHeight / 2 + 37} text={`LINE OF STRETCHOUT • TOTAL ${totalStretch.toFixed(2)}" (W/ LAP)`} fontSize={7.5} color={COLORS.DIM} textAnchor="middle" />
-          <DraftLabel id="elbow-lbl-4" x={startX} y={-sheetHeight / 2 - 10} text="HEEL (0°)" fontSize={7.5} color={COLORS.DIM} textAnchor="middle" />
-          <DraftLabel id="elbow-lbl-5" x={startX + circWidth / 2} y={-sheetHeight / 2 - 10} text="THROAT (180°)" fontSize={7.5} color={COLORS.DIM} textAnchor="middle" />
-          <DraftLabel id="elbow-lbl-6" x={startX + circWidth} y={-sheetHeight / 2 - 10} text="HEEL (360°)" fontSize={7.5} color={COLORS.DIM} textAnchor="middle" />
+          <DimensionLine id="elbow-dim-stretch" x1={startX} y1={maxHalfPx + 18} x2={seamX} y2={maxHalfPx + 18} label={`π·D: ${circ.toFixed(2)}"`} color={COLORS.TEXT_CYAN} />
+          <DraftLabel id="elbow-lbl-3" x={0} y={maxHalfPx + 32} text={`FULL CENTER GORE (${ordLen} DIVS) • STRETCHOUT ${totalStretch.toFixed(2)}" (W/ LAP)`} fontSize={7} color={COLORS.DIM} textAnchor="middle" />
+          <DraftLabel id="elbow-lbl-4" x={startX} y={-maxHalfPx - 10} text="HEEL (1)" fontSize={7} color={COLORS.DIM} textAnchor="middle" />
+          <DraftLabel id="elbow-lbl-5" x={startX + circWidth / 2} y={-maxHalfPx - 10} text="THROAT" fontSize={7} color={COLORS.DIM} textAnchor="middle" />
+          <DraftLabel id="elbow-lbl-6" x={seamX} y={-maxHalfPx - 10} text="HEEL (1)" fontSize={7} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
     }

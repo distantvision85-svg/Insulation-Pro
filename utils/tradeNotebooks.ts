@@ -8,7 +8,7 @@ export interface TradeNotebookSource {
   title: string;
   authorOrOrg: string;
   yearOrEdition: string;
-  license: 'Public Domain' | 'Free Open-Access (Copyrighted)';
+  license: 'Public Domain' | 'CC-BY 4.0 Open Textbook' | 'Free Open-Access (Copyrighted)';
   url: string;
 }
 
@@ -25,6 +25,49 @@ export interface TradeNotebook {
 }
 
 export const TRADE_NOTEBOOKS: TradeNotebook[] = [
+  {
+    id: 'nb-core-theory',
+    title: 'Core Pattern Drafting Theory (3 Methods)',
+    subtitle: '12-part circle division, parallel-line, radial-line & triangulation fundamentals',
+    category: 'Pattern Layout',
+    diagramId: 'elbow-gore',
+    diagramCaption:
+      'Every sheet-metal & jacketing pattern reduces to Parallel-Line (cylinders), Radial-Line (cones/pyramids), or Triangulation (transitions).',
+    rules: [
+      'Geometric Foundation: Divide circular profiles into 12 equal spaces (30° per station) for standard field hand-layout using compass radius chords, 16 spaces for classic textbook plates (FIG. 95–99), or 36–128 segments for CNC plasma/laser cutting.',
+      'Parallel-Line Development (Tees, Bullheads, Elbows, Offsets): Used whenever all surface elements are parallel to the pipe axis; project profile divisions onto the miter/intersection line and transfer true element lengths perpendicular to the Line of Stretchout (π·D).',
+      'Radial-Line Development (Cones, Bevel Endcaps, Tapered Collars): Used when surface elements converge to a single apex; swing outer (R = R₁·s / (R₁ − R₂)) and inner (r = R − s) arcs from the apex and verify with chord length 2·R·sin(θ/2).',
+      'Triangulation (Eccentric Reducers, Square-to-Round): Used when surfaces neither stay parallel nor share one apex; pair every foreshortened plan-view distance with vertical height H in a right triangle (TL = √(plan² + H²)) and unfold sequentially.',
+    ],
+    formulas: [
+      { label: '12-Div Chord Step', value: 'Radius R (60° arc) bisected → 30° = 0.5176·R' },
+      { label: 'True Length (3D)', value: 'TL = √(Δx² + Δy² + H²)' },
+      { label: 'Tee Saddle Drop', value: 'R_hdr − √(R_hdr² − (R_br · sin φ)²)' },
+    ],
+    sources: [
+      {
+        title: 'Sheet-Metal Pattern Drafting and Shop Problems',
+        authorOrOrg: 'James S. Daugherty (Carnegie Inst. of Tech.)',
+        yearOrEdition: '1922 (Public Domain Mark 1.0)',
+        license: 'Public Domain',
+        url: 'https://upload.wikimedia.org/wikipedia/commons/f/f0/Sheet-metal_pattern_drafting_and_shop_problems%2C_%28IA_sheetmetalpatter00daug%29.pdf',
+      },
+      {
+        title: 'Pattern Development: Sheet Metal Level 1 (Line E)',
+        authorOrOrg: 'Brian Coey / BCcampus Open Education',
+        yearOrEdition: '2021 (CC-BY 4.0)',
+        license: 'CC-BY 4.0 Open Textbook',
+        url: 'https://pressbooks.atlanticoer-relatlantique.ca/sheetmetalpatterndev/',
+      },
+      {
+        title: "The New York Trade School's Textbook on Pattern Drafting",
+        authorOrOrg: 'William Neubecker',
+        yearOrEdition: '1905',
+        license: 'Public Domain',
+        url: 'https://archive.org/details/newyorktradescho00neub',
+      },
+    ],
+  },
   {
     id: 'nb-elbow-gore',
     title: 'Pipe & Elbow Pattern Layout',
@@ -79,12 +122,12 @@ export const TRADE_NOTEBOOKS: TradeNotebook[] = [
     rules: [
       'Plan-view lines are foreshortened whenever endpoints sit at different elevations; always swing true length from height H + plan run R.',
       'For square-to-round transitions, divide each 90° circle quadrant into 3–4 equal stations and triangulate from the nearest rectangular corner.',
-      'For concentric cones/reducers, radial arc angle θ = 360° × (R_base ÷ Slant Length); check outer & inner arc chords against π·D₁ and π·D₂.',
+      'For concentric cone frustums/bevels, outer apex radius R = R₁·s ÷ (R₁ − R₂) and radial arc angle θ = 360° × (R₁ ÷ R) = 360° × ((R₁ − R₂) ÷ s); verify outer & inner chords against π·D₁ and π·D₂.',
       'Mark fold lines (break lines) clearly on rectangular-to-round patterns and add 1"–1.5" Pittsburgh or standing-seam allowances.',
     ],
     formulas: [
       { label: 'True Element Length', value: 'L = √(Δx² + Δy² + H²)' },
-      { label: 'Cone Sector Angle', value: 'θ = 360° × (R_outer ÷ L_slant)' },
+      { label: 'Cone Frustum Angle', value: 'θ = 360° × ((R₁ − R₂) ÷ s)' },
       { label: 'Trammel Chord', value: '2 × R_arc × sin(θ ÷ 2)' },
     ],
     sources: [

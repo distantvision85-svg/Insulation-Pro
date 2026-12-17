@@ -28,7 +28,7 @@ const getPipeOD = (nominal: string) => {
 export const BullheadTeeModule: LayoutModule = {
   type: 'bullhead-tee',
   label: 'Expert Bullhead Junction',
-  procedure: DRAFTING_DATABASE['tee'],
+  procedure: DRAFTING_DATABASE['bullhead-tee'],
 
   calculate: (params) => {
     const mNom = params.mainNominal || "6";

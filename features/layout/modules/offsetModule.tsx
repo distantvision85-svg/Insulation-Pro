@@ -66,7 +66,7 @@ export const OffsetModule: LayoutModule = {
   },
 
   Inputs: ({ params, setParams, pipeSpecs, onPipeSpecsChange, settings }) => (
-    <div className="space-y-3 pb-24 animate-in fade-in duration-500">
+    <div className="space-y-3 pb-6 animate-in fade-in duration-500">
       <div className="bg-slate-900/50 backdrop-blur-md rounded-[32px] p-5 border border-white/5 shadow-xl">
         <div className="flex items-center gap-2 mb-4">
           <Target className="w-3 h-3 text-indigo-400" />
@@ -235,7 +235,6 @@ export const OffsetModule: LayoutModule = {
 
     if (view === DraftView.PATTERN) {
       const totalWidth = 256;
-      const sheetHeight = 110;
       const lapAmt = Math.max(0, params.lap ?? 1.5);
       const circ = Math.PI * fOD;
       const totalStretch = circ + lapAmt;
@@ -243,49 +242,72 @@ export const OffsetModule: LayoutModule = {
       const lapPx = totalWidth - bodyPx;
       const startX = -totalWidth / 2;
       const seamX = startX + bodyPx;
+      const rightX = startX + totalWidth;
       const maxVal = Math.max(...ordinates.map(o => o.value), 0.1);
       const ordLen = Math.max(ordinates.length - 1, 1);
-      const step = Math.max(1, Math.floor(ordLen / 12));
-      const quarter = Math.max(1, Math.round(ordLen / 4));
+      const labelStep = ordLen <= 16 ? 1 : ordLen <= 32 ? 2 : ordLen <= 64 ? 4 : 8;
+
+      const baseCollarPx = 26;
+      const wavePx = 74;
+      const rReal = fOD / 2;
+      const tanMiter = Math.tan(Math.atan(off / h) / 2);
+      const sampleCount = 96;
+      const smoothPts = Array.from({ length: sampleCount + 1 }).map((_, s) => {
+        const frac = s / sampleCount;
+        const phi = frac * Math.PI * 2;
+        const val = Math.max(0, rReal * (1 + Math.cos(phi)) * tanMiter);
+        return {
+          x: startX + frac * bodyPx,
+          y: -(baseCollarPx + (val / maxVal) * wavePx)
+        };
+      });
+      const endY = smoothPts[smoothPts.length - 1].y;
+      const cutD = smoothPts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ')
+        + (lapPx > 0.5 ? ` L ${rightX.toFixed(1)} ${endY.toFixed(1)}` : '');
+      const bodyD = [
+        `M ${startX.toFixed(1)} 0`,
+        `L ${rightX.toFixed(1)} 0`,
+        `L ${rightX.toFixed(1)} ${endY.toFixed(1)}`,
+        ...smoothPts.slice().reverse().map(pt => `L ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`),
+        'Z'
+      ].join(' ');
+
       return (
         <g transform="translate(0, 42)">
-          <MetalSheet d={`M ${startX} 0 L ${startX + totalWidth} 0 L ${startX + totalWidth} ${-sheetHeight} L ${startX} ${-sheetHeight} Z`} />
-          {lapPx > 1 && (
+          {/* Filled mitered sleeve body */}
+          <path d={bodyD} fill="rgba(56, 189, 248, 0.08)" stroke="none" />
+          {lapPx > 0.5 && (
             <>
-              <rect x={seamX} y={-sheetHeight} width={lapPx} height={sheetHeight} fill="rgba(249,115,22,0.12)" />
-              <line x1={seamX} y1={0} x2={seamX} y2={-sheetHeight} stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />
-              <DraftLabel id="offset-lbl-lap" x={seamX + lapPx / 2} y={-sheetHeight / 2} text="LAP" fontSize={7} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
+              <rect x={seamX} y={endY} width={lapPx} height={Math.abs(endY)} fill="rgba(249,115,22,0.12)" />
+              <line x1={seamX} y1={0} x2={seamX} y2={endY} stroke={COLORS.BRANCH_ARC} strokeWidth="1.2" strokeDasharray="4 2" />
+              <DraftLabel id="offset-lbl-lap" x={seamX + lapPx / 2} y={endY + 14} text="LAP" fontSize={6.5} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
             </>
           )}
+          {/* Straight baseline & side edges */}
+          <line x1={startX} y1={0} x2={rightX} y2={0} stroke={COLORS.HEADER} strokeWidth="1.8" />
+          <line x1={startX} y1={0} x2={startX} y2={smoothPts[0].y} stroke={COLORS.HEADER} strokeWidth="1.8" />
+          <line x1={rightX} y1={0} x2={rightX} y2={endY} stroke={COLORS.HEADER} strokeWidth="1.8" />
+
           {ordinates.map((o, i) => {
-            if (i % step !== 0 && i !== ordLen) return null;
             const x = startX + (i / ordLen) * bodyPx;
-            const y = -16 - (o.value / maxVal) * (sheetHeight * 0.7);
-            const cycle = i % ordLen;
-            let qNum = 1;
-            if (cycle <= quarter) qNum = cycle + 1;
-            else if (cycle <= quarter * 2) qNum = (quarter * 2 - cycle) + 1;
-            else if (cycle <= quarter * 3) qNum = (cycle - quarter * 2) + 1;
-            else qNum = (ordLen - cycle) + 1;
+            const y = -(baseCollarPx + (o.value / maxVal) * wavePx);
+            const showLbl = i === 0 || i === ordLen || i % labelStep === 0;
+            const lbl = i === ordLen ? '1' : String(i + 1);
             return (
               <g key={`off-ord-${i}`}>
-                <line x1={x} y1={-sheetHeight} x2={x} y2={0} stroke={COLORS.PROJECTION} strokeWidth="0.6" opacity={0.45} />
-                <line x1={x - 2.5} y1={y} x2={x + 2.5} y2={y} stroke={COLORS.TEXT_ORANGE} strokeWidth="1.6" />
-                <text x={x} y={10} textAnchor="middle" fontSize="7" fill={COLORS.TEXT_CYAN} fontWeight="bold">{qNum}</text>
+                <line x1={x} y1={0} x2={x} y2={y} stroke={COLORS.PROJECTION} strokeWidth="0.65" opacity={0.5} />
+                <circle cx={x} cy={y} r="1.6" fill={COLORS.HEADER} stroke={COLORS.INTERSECT} strokeWidth="1" />
+                {showLbl && (
+                  <text x={x} y={10} textAnchor="middle" fontSize={ordLen > 16 ? "5.8" : "6.8"} fill={COLORS.TEXT_CYAN} fontWeight="bold">{lbl}</text>
+                )}
               </g>
             );
           })}
-          <path
-            d={ordinates.reduce((acc, o, i) => {
-              const x = startX + (i / ordLen) * bodyPx;
-              const y = -16 - (o.value / maxVal) * (sheetHeight * 0.7);
-              return acc + (i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
-            }, "")}
-            fill="none" stroke={COLORS.INTERSECT} strokeWidth="3.2" filter="url(#glow)"
-          />
+
+          <path d={cutD} fill="none" stroke={COLORS.INTERSECT} strokeWidth="2.8" filter="url(#glow)" />
           <DimensionLine id="offset-dim-stretch" x1={startX} y1={22} x2={seamX} y2={22} label={`π·D: ${circ.toFixed(2)}"`} color={COLORS.TEXT_CYAN} />
-          <DraftLabel id="offset-lbl-7" x={startX} y={-sheetHeight - 6} text={`Max Cutback: ${maxVal.toFixed(2)}"`} fontSize={7} color={COLORS.TEXT_CYAN} />
-          <DraftLabel id="offset-lbl-10" x={0} y={37} text={`LINE OF STRETCHOUT • TOTAL ${totalStretch.toFixed(2)}" (W/ LAP)`} fontSize={7.5} color={COLORS.DIM} textAnchor="middle" />
+          <DraftLabel id="offset-lbl-7" x={0} y={-(baseCollarPx + wavePx) - 10} text={`OFFSET MITER PATTERN (${ordLen} DIVS) • MAX CUTBACK ${maxVal.toFixed(2)}"`} fontSize={6.8} color={COLORS.HEADER} textAnchor="middle" />
+          <DraftLabel id="offset-lbl-10" x={0} y={37} text={`LINE OF STRETCHOUT • TOTAL ${totalStretch.toFixed(2)}" (W/ LAP)`} fontSize={7} color={COLORS.DIM} textAnchor="middle" />
         </g>
       );
     }
