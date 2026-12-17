@@ -13,7 +13,10 @@ const SubTabNav: React.FC<SubTabNavProps> = ({ activeSubTab, setActiveSubTab, la
   if (labels[SubTab.PROCEDURE] || activeSubTab === SubTab.PROCEDURE) tabs.push(SubTab.PROCEDURE);
 
   return (
-    <div className="flex bg-slate-900/95 backdrop-blur-md border-b border-white/10 sticky top-0 z-30 px-2 gap-1">
+    <div
+      style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
+      className="grid w-full bg-slate-900/95 backdrop-blur-md border-b border-white/10 sticky top-0 z-30 px-1.5 sm:px-2 gap-1"
+    >
       {tabs.map((st) => {
         const isActive = activeSubTab === st;
         return (
@@ -21,13 +24,13 @@ const SubTabNav: React.FC<SubTabNavProps> = ({ activeSubTab, setActiveSubTab, la
             key={st}
             type="button"
             onClick={() => setActiveSubTab(st)}
-            className={`flex-1 min-h-[44px] py-2.5 px-2 text-[11px] font-black uppercase tracking-wider transition-all border-b-2 rounded-t-xl ${
+            className={`min-w-0 min-h-[44px] py-2 px-1 sm:px-2 flex items-center justify-center text-center text-[10px] sm:text-[11px] leading-tight font-black uppercase tracking-normal sm:tracking-wider transition-all border-b-2 rounded-t-xl ${
               isActive
                 ? 'border-orange-500 text-white bg-orange-500/15'
                 : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/5'
             }`}
           >
-            {labels[st] || st}
+            <span className="line-clamp-2 break-words">{labels[st] || st}</span>
           </button>
         );
       })}

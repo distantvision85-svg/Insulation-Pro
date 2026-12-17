@@ -5,7 +5,7 @@ import { DraftLabel, DimensionLine, MetalSheet, CenterPunch, Wireframe3D } from 
 import { Vec3 } from '../../../utils/wireframe3d';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
-import { formatLapOption, getFlangeWidthOptions, parseNominalInches } from '../../../utils/units';
+import { formatLapOption, getFlangeWidthOptions, getInsulationThicknessOptions, parseNominalInches } from '../../../utils/units';
 import NumericInput from '../../../components/NumericInput';
 import { Ruler, ChevronDown } from 'lucide-react';
 
@@ -157,7 +157,11 @@ export const ElbowModule: LayoutModule = {
             <div className="space-y-1">
               <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Insulation</label>
               <select value={params.insulationThickness ?? 1.5} onChange={e => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[10px] font-black text-white border border-white/5 outline-none">
-                {[0.5, 1, 1.5, 2, 2.5, 3, 4].map(v => <option key={v} value={v}>{v.toFixed(1)}"</option>)}
+                {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).map(v => (
+                  <option key={v} value={v}>
+                    {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="space-y-1">

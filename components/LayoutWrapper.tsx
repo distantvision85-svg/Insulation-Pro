@@ -80,7 +80,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
               </h2>
               <div className="flex items-center gap-2">
                 <HardHat className="w-3 h-3 text-slate-500" />
-                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Heat &amp; Frost v3.13.9</p>
+                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Heat &amp; Frost v3.13.10</p>
               </div>
             </div>
             <button onClick={() => setIsMenuOpen(false)} className="p-2 bg-white/5 rounded-xl text-slate-400">
@@ -213,18 +213,18 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
         style={!isHome ? { backgroundColor: themeColor } : undefined}
         className={`shrink-0 z-50 transition-all duration-300 pt-[env(safe-area-inset-top)] ${isHome ? 'bg-slate-950/0 absolute top-0 left-0 right-0' : 'text-white border-b border-white/10 shadow-lg'}`}
       >
-        <div className="w-full max-w-3xl mx-auto flex items-center justify-between gap-2 px-4 sm:px-6 py-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="w-full max-w-3xl mx-auto flex items-center justify-between gap-2 px-3 sm:px-6 py-2.5 sm:py-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               onClick={() => setIsMenuOpen(true)}
-              className={`w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center active:scale-90 transition-all border ${isHome ? 'bg-white/10 border-white/10 text-white backdrop-blur-md' : 'bg-white/10 border-white/10 text-slate-200'}`}
+              className={`w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-2xl flex items-center justify-center active:scale-90 transition-all border ${isHome ? 'bg-white/10 border-white/10 text-white backdrop-blur-md' : 'bg-white/10 border-white/10 text-slate-200'}`}
             >
               <Menu className="w-5 h-5" />
             </button>
             {!isHome && (
               <div className="min-w-0">
-                <h1 className="text-base sm:text-lg font-black tracking-tight uppercase leading-none truncate">{title}</h1>
-                <p className="text-[8px] text-orange-400 font-bold uppercase tracking-[0.2em] mt-1">Heat &amp; Frost Trade Utility</p>
+                <h1 className="text-sm sm:text-lg font-black tracking-tight uppercase leading-none truncate">{title}</h1>
+                <p className="text-[8px] text-orange-400 font-bold uppercase tracking-[0.16em] sm:tracking-[0.2em] mt-1 truncate">Heat &amp; Frost Trade Utility</p>
               </div>
             )}
           </div>
@@ -233,7 +233,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
               type="button"
               onClick={() => setIsProjectPickerOpen(true)}
               title="Switch Active Job"
-              className="max-w-[46%] flex items-center gap-2 px-3 py-2 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 active:scale-95 transition-all"
+              className="max-w-[38%] sm:max-w-[46%] flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 active:scale-95 transition-all shrink-0"
             >
               <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 animate-pulse" />
               <Briefcase className="w-3.5 h-3.5 text-orange-400 shrink-0 hidden sm:block" />
@@ -257,7 +257,10 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
           aria-label="Primary Navigation"
           className="shrink-0 z-[140] bg-slate-900/95 backdrop-blur-xl border-t border-white/10 pb-[env(safe-area-inset-bottom)]"
         >
-          <div className="w-full max-w-3xl mx-auto grid grid-cols-5 px-2 py-1.5 gap-1">
+          <div
+            style={{ gridTemplateColumns: `repeat(${navItems.filter(item => item.id !== Tab.SETTINGS).length}, minmax(0, 1fr))` }}
+            className="w-full max-w-3xl mx-auto grid px-2 py-1.5 gap-1"
+          >
             {navItems
               .filter(item => item.id !== Tab.SETTINGS)
               .map((item) => {
