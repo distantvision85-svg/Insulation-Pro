@@ -32,6 +32,13 @@ export const DraftingVisualContext = createContext<DraftingVisualContextValue>({
   zoom: 1,
 });
 
+export function getZoomLabelScale(zoom: number): number {
+  const z = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+  if (z <= 1) return 1;
+  // Counter-scale when zoomed in so labels stay crisp and never blow up across the drawing
+  return Number(Math.max(0.22, 1 / Math.pow(z, 0.88)).toFixed(3));
+}
+
 export function resolveDraftingVisuals(partial?: Partial<DraftingVisualSettings>): DraftingVisualSettings {
   return {
     ...DEFAULT_DRAFTING_VISUALS,
@@ -158,9 +165,10 @@ export const DimensionLine: React.FC<{
   fontSize?: number;
   showTicks?: boolean;
 }> = ({ id, x1, y1, x2, y2, label, color, fontSize = 6.5, showTicks = true }) => {
-  const { visuals, unitSystem = 'imperial', imperialDisplay = 'decimal', precision = 2 } = useContext(DraftingVisualContext);
+  const { visuals, zoom, unitSystem = 'imperial', imperialDisplay = 'decimal', precision = 2 } = useContext(DraftingVisualContext);
   if (!visuals.showDimensions) return null;
 
+  const invScale = getZoomLabelScale(zoom);
   const displayLabel = formatSvgInchesLabel(label, unitSystem, precision, imperialDisplay);
   const activeColor = color || visuals.dimensionColor || '#38bdf8';
   const scaledFont = Number((fontSize * visuals.labelScale).toFixed(2));
@@ -174,15 +182,15 @@ export const DimensionLine: React.FC<{
 
   return (
     <g className="dimension group">
-      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={activeColor} strokeWidth="0.6" strokeOpacity="0.85" markerStart="url(#arrowhead-rev)" markerEnd="url(#arrowhead)" />
+      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={activeColor} strokeWidth={Number((0.65 * invScale).toFixed(2))} strokeOpacity="0.85" markerStart="url(#arrowhead-rev)" markerEnd="url(#arrowhead)" />
       {showTicks && (
         <g opacity="0.45">
-          <line x1={x1} y1={y1 - 5} x2={x1} y2={y1 + 5} stroke={activeColor} strokeWidth="0.6" transform={`rotate(${angle}, ${x1}, ${y1})`} />
-          <line x1={x2} y1={y2 - 5} x2={x2} y2={y2 + 5} stroke={activeColor} strokeWidth="0.6" transform={`rotate(${angle}, ${x2}, ${y2})`} />
+          <line x1={x1} y1={y1 - 5 * invScale} x2={x1} y2={y1 + 5 * invScale} stroke={activeColor} strokeWidth={Number((0.6 * invScale).toFixed(2))} transform={`rotate(${angle}, ${x1}, ${y1})`} />
+          <line x1={x2} y1={y2 - 5 * invScale} x2={x2} y2={y2 + 5 * invScale} stroke={activeColor} strokeWidth={Number((0.6 * invScale).toFixed(2))} transform={`rotate(${angle}, ${x2}, ${y2})`} />
         </g>
       )}
       <MovableSvgGroup id={labelKey}>
-        <g transform={`translate(${midX}, ${midY})`}>
+        <g transform={`translate(${midX}, ${midY}) scale(${invScale})`}>
           {visuals.labelBackground !== 'none' && (
             <rect
               x={-boxW / 2}
@@ -222,24 +230,25 @@ export const DraftLabel: React.FC<{
   textAnchor?: 'start' | 'middle' | 'end';
   className?: string;
 }> = ({ id, x, y, text, color, fontSize = 7.5, textAnchor = 'middle', className = '' }) => {
-  const { visuals, unitSystem = 'imperial', imperialDisplay = 'decimal', precision = 2 } = useContext(DraftingVisualContext);
+  const { visuals, zoom, unitSystem = 'imperial', imperialDisplay = 'decimal', precision = 2 } = useContext(DraftingVisualContext);
   if (!visuals.showLabels) return null;
 
+  const invScale = getZoomLabelScale(zoom);
   const displayText = formatSvgInchesLabel(text, unitSystem, precision, imperialDisplay);
   const activeColor = color || visuals.labelColor || '#f8fafc';
   const scaledFont = Number((fontSize * visuals.labelScale).toFixed(2));
   const boxW = Math.max(44, displayText.length * scaledFont * 0.56 + 14);
   const boxH = scaledFont + 7;
   const rx = visuals.labelBackground === 'pill' ? boxH / 2 : 2;
-  const rectX = textAnchor === 'middle' ? x - boxW / 2 : textAnchor === 'end' ? x - boxW : x - 4;
+  const rectX = textAnchor === 'middle' ? -boxW / 2 : textAnchor === 'end' ? -boxW : -4;
 
   return (
     <MovableSvgGroup id={id}>
-      <g>
+      <g transform={`translate(${x}, ${y}) scale(${invScale})`}>
         {visuals.labelBackground !== 'none' && (
           <rect
             x={rectX}
-            y={y - scaledFont * 0.85 - 2}
+            y={-scaledFont * 0.85 - 2}
             width={boxW}
             height={boxH}
             fill="rgba(2, 6, 23, 0.9)"
@@ -249,8 +258,8 @@ export const DraftLabel: React.FC<{
           />
         )}
         <text
-          x={x}
-          y={y}
+          x={0}
+          y={0}
           textAnchor={textAnchor}
           fontSize={scaledFont}
           fill={activeColor}
@@ -301,12 +310,13 @@ export const FabLine: React.FC<{
 };
 
 export const CoordinateLabel: React.FC<{ x: number, y: number, label: string, color?: string }> = ({ x, y, label, color = "white" }) => {
-  const { visuals } = useContext(DraftingVisualContext);
+  const { visuals, zoom } = useContext(DraftingVisualContext);
   if (!visuals.showLabels) return null;
+  const invScale = getZoomLabelScale(zoom);
   const scaledFont = Number((5 * visuals.labelScale).toFixed(2));
   return (
     <MovableSvgGroup id={`pt:${label}`}>
-      <g transform={`translate(${x}, ${y})`}>
+      <g transform={`translate(${x}, ${y}) scale(${invScale})`}>
         <text y="-8" textAnchor="middle" fontSize={scaledFont} fontWeight="black" fill={color} className="select-none opacity-85 uppercase tracking-tighter">
           Pt.{label}
         </text>

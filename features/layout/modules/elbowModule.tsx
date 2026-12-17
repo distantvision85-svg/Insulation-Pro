@@ -301,10 +301,14 @@ export const ElbowModule: LayoutModule = {
     const numPieces = Math.max(2, params.numPieces || 4);
     const totalAngle = params.angle || 90;
 
-    const boundingBox = clr + pipeR + 20;
-    const scale = 110 / Math.max(boundingBox, 1);
-
     const miterAngle = totalAngle / (2 * (numPieces - 1));
+    const angRad = (totalAngle * Math.PI) / 180;
+    const minXIn = Math.min(0, (clr + pipeR) * Math.cos(angRad));
+    const maxXIn = clr + pipeR;
+    const spanXIn = Math.max(maxXIn - minXIn, 1);
+    const spanYIn = Math.max((clr + pipeR) + pipeR * 1.15, 1);
+    const scale = Math.min(210 / spanXIn, 200 / spanYIn);
+
     const rIn = Math.max(2, (clr - pipeR) * scale);
     const rOut = (clr + pipeR) * scale;
     const rCenter = clr * scale;
@@ -323,8 +327,10 @@ export const ElbowModule: LayoutModule = {
       const miter1Rad = (boundaries[1] * Math.PI) / 180;
       const profR = (rOut - rIn) / 2;
       const profCx = (rIn + rOut) / 2;
+      const elevTx = -((minXIn * scale + rOut) / 2);
+      const elevTy = (rOut - profR) / 2;
       return (
-        <g transform={`translate(${-rCenter / 2}, ${rCenter / 2 - 12})`}>
+        <g transform={`translate(${elevTx.toFixed(1)}, ${elevTy.toFixed(1)})`}>
           <line x1={0} y1={0} x2={rOut + 20} y2={0} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="10 5" />
           <line x1={0} y1={0} x2={0} y2={-rOut - 20} stroke={COLORS.AXIS} strokeWidth="1" strokeDasharray="10 5" />
           <path
@@ -380,13 +386,13 @@ export const ElbowModule: LayoutModule = {
             );
           })}
 
-          <DraftLabel id="elbow-lbl-elev" x={rCenter * 0.55} y={-rCenter * 0.85} text={`${numPieces}-PC ${totalAngle}° • CLR ${clr.toFixed(1)}"`} fontSize={8} color={COLORS.TEXT_ORANGE} />
+          <DraftLabel id="elbow-lbl-elev" x={(minXIn * scale + rOut) / 2} y={-rOut - 14} text={`${numPieces}-PC ${totalAngle}° • CLR ${clr.toFixed(1)}"`} fontSize={7.2} color={COLORS.TEXT_ORANGE} />
         </g>
       );
     }
 
     if (view === DraftView.PROFILE) {
-      const sR = pipeR * scale * 1.5;
+      const sR = 78;
       const ordLen = Math.max(ordinates.length - 1, 1);
       const seamOrd = Math.max(1, Math.min(ordLen, Math.round(params.lapOrdinate || 1)));
       const lapDir = params.lapDirection === 'left' ? 'left' : 'right';
@@ -408,7 +414,7 @@ export const ElbowModule: LayoutModule = {
             return (
               <g key={k}>
                 <line x1={0} y1={0} x2={px} y2={py} stroke={isSeam ? COLORS.BRANCH_ARC : COLORS.PROJECTION} strokeWidth={isSeam ? "1.4" : "0.5"} />
-                <text x={px * 1.24} y={py * 1.24} fontSize={isSeam ? "8.5" : "7.5"} fontWeight="bold" fill={isSeam ? COLORS.TEXT_ORANGE : COLORS.TEXT_CYAN} textAnchor="middle" alignmentBaseline="middle">
+                <text x={px * 1.15} y={py * 1.15} fontSize={isSeam ? "9" : "8"} fontWeight="bold" fill={isSeam ? COLORS.TEXT_ORANGE : COLORS.TEXT_CYAN} textAnchor="middle" alignmentBaseline="middle">
                   #{k + 1}
                 </text>
               </g>
@@ -416,8 +422,8 @@ export const ElbowModule: LayoutModule = {
           })}
           {/* Selected Lap Seam Marker */}
           <circle cx={sx} cy={sy} r="4.2" fill={COLORS.BRANCH_ARC} stroke="#0f172a" strokeWidth="1.2" />
-          <DraftLabel id="elbow-lbl-1" x={0} y={sR + 26} text="Profile View" fontSize={10} color={COLORS.HEADER} textAnchor="middle" className="uppercase tracking-[0.2em]" />
-          <DraftLabel id="elbow-lbl-2" x={0} y={sR + 38} text={`Lap Line: ${formatGoreStationName(seamOrd, ordLen)} (${lapDir === 'left' ? '← Left' : 'Right →'})`} fontSize={7.5} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
+          <DraftLabel id="elbow-lbl-1" x={0} y={sR + 24} text={`PROFILE VIEW • OD ${finishedOD.toFixed(2)}"`} fontSize={7.5} color={COLORS.HEADER} textAnchor="middle" className="uppercase tracking-[0.12em]" />
+          <DraftLabel id="elbow-lbl-2" x={0} y={sR + 38} text={`Lap Line: ${formatGoreStationName(seamOrd, ordLen)} (${lapDir === 'left' ? '← Left' : 'Right →'})`} fontSize={6.8} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
         </g>
       );
     }

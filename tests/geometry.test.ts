@@ -1,5 +1,5 @@
 import { computeImpliedInsulationThickness, computeScaleFromCaliper, matchNearestPipeByOD, measurePixelDistance, resolveReferencePipeOD, snapPointToStrongestEdge } from '../utils/cameraMeasureCalc';
-import { DEFAULT_DRAFTING_VISUALS, resolveDraftingVisuals } from '../features/layout/DraftingPrimitives';
+import { DEFAULT_DRAFTING_VISUALS, resolveDraftingVisuals, getZoomLabelScale } from '../features/layout/DraftingPrimitives';
 import { TRADE_NOTEBOOKS } from '../utils/tradeNotebooks';
 import { DRAFTING_DATABASE } from '../features/layout/DraftingDatabase';
 import { parseMaterialLabelText, reconcileManifestAgainstBom, mergeIntoMaterialsGuide, buildManifestCsv, DEFAULT_MATERIALS_GUIDE } from '../utils/materialManifest';
@@ -1266,4 +1266,13 @@ test('v3.14.0: all 10 new specialty layout modules compute finite results and or
       assert.ok(Number.isFinite(o.value), `${type} ordinate ${o.label} must be finite, got ${o.value}`);
     }
   }
+});
+
+test('v3.14.2: getZoomLabelScale keeps labels constant/crisp when zoomed in', () => {
+  assert.equal(getZoomLabelScale(0.8), 1);
+  assert.equal(getZoomLabelScale(1.0), 1);
+  const z2 = getZoomLabelScale(2.0);
+  const z4 = getZoomLabelScale(4.0);
+  assert.ok(z2 < 0.65 && z2 > 0.45, `Expected z2 ~0.54, got ${z2}`);
+  assert.ok(z4 < z2 && z4 >= 0.22, `Expected z4 < z2 and >= 0.22, got ${z4}`);
 });
