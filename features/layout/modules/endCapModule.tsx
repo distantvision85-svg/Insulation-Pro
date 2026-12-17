@@ -296,7 +296,7 @@ export const EndCap1PcModule: LayoutModule = {
     }
 
     if (view === DraftView.GHOST) {
-      const fl = Math.max(flange, 0.75);
+      const fl = Math.max(flange, 0.5);
       const stub = Math.max(jacketOD * 0.6, 3);
       const capFace = circleYZ(0, 0, 0, jacketR, 32);
       const skirtEnd = circleYZ(-fl, 0, 0, jacketR, 32);
@@ -491,16 +491,31 @@ export const EndCap2PcModule: LayoutModule = {
     }
 
     if (view === DraftView.GHOST) {
-      const fl = Math.max(flange, 0.75);
+      const fl = Math.max(flange, 0.5);
       const pipeLen = Math.max(jacketOD * 0.9, 5);
-      const gap = Math.max(0.25, jacketR * 0.08); // slight exploded split gap to show 2-pc assembly clearly
-      const segs = 16;
+      const segs = 20;
+      // Each half extends lap/2 past centerline (z = 0) along the jacket cylinder so total overlap = lap
+      const maxLapHalf = Math.max(0, Math.sqrt(Math.max(0, jacketR * jacketR - pipeR * pipeR)) * 0.85);
+      const lapHalf = lap > 0 ? Math.min(lap / 2, maxLapHalf, jacketR * 0.48) : 0;
+      const lapAngle = lapHalf > 0 ? Math.asin(Math.min(0.85, lapHalf / Math.max(jacketR, 0.1))) : 0;
+      const sheetOffset = Math.max(0.12, jacketR * 0.035); // Half 1 sits slightly proud over Half 2 to show lap clearly
 
-      const buildHalfArc = (xPos: number, r: number, signZ: 1 | -1): Vec3[] => {
+      const buildOverlappedOuterArc = (xPos: number, r: number, signZ: 1 | -1): Vec3[] => {
+        const pts: Vec3[] = [];
+        const aStart = -Math.PI / 2 - lapAngle;
+        const aEnd = Math.PI / 2 + lapAngle;
+        for (let i = 0; i <= segs; i++) {
+          const a = aStart + (i / segs) * (aEnd - aStart);
+          pts.push([xPos, r * Math.sin(a), signZ * r * Math.cos(a)]);
+        }
+        return pts;
+      };
+
+      const buildInnerHalfArc = (xPos: number, r: number, signZ: 1 | -1): Vec3[] => {
         const pts: Vec3[] = [];
         for (let i = 0; i <= segs; i++) {
           const a = -Math.PI / 2 + (i / segs) * Math.PI;
-          pts.push([xPos, r * Math.sin(a), signZ * (r * Math.cos(a) + gap)]);
+          pts.push([xPos, r * Math.sin(a), signZ * r * Math.cos(a)]);
         }
         return pts;
       };
@@ -520,21 +535,45 @@ export const EndCap2PcModule: LayoutModule = {
         rawLines.push({ pts3: [[-pipeLen, y, z], [pipeLen, y, z]], stroke: COLORS.HEADER, strokeWidth: 0.9, opacity: 0.55 });
       }
 
-      // Two split end cap halves (Half 1 = orange, Half 2 = cyan)
-      const halves: [1 | -1, string][] = [
-        [1, COLORS.BRANCH_ARC],
-        [-1, COLORS.PROJECTION],
+      // Two split end cap halves overlapping across centerline (Half 1 = orange front, Half 2 = cyan tucked behind)
+      const halves: [1 | -1, string, number][] = [
+        [1, COLORS.BRANCH_ARC, sheetOffset],
+        [-1, COLORS.PROJECTION, 0],
       ];
-      for (const [signZ, color] of halves) {
-        const outerFace = buildHalfArc(0, jacketR, signZ);
-        const outerSkirt = buildHalfArc(-fl, jacketR, signZ);
-        const innerCut = buildHalfArc(0, pipeR, signZ);
-        rawLines.push({ pts3: outerFace, stroke: color, strokeWidth: 2 });
+      for (const [signZ, color, xOff] of halves) {
+        const outerFace = buildOverlappedOuterArc(xOff, jacketR, signZ);
+        const outerSkirt = buildOverlappedOuterArc(-fl + xOff, jacketR, signZ);
+        const innerCut = buildInnerHalfArc(xOff, pipeR, signZ);
+        const lapZ = -signZ * lapHalf;
+        const topLapY = -Math.sqrt(Math.max(0, jacketR * jacketR - lapHalf * lapHalf));
+        const botLapY = Math.sqrt(Math.max(0, jacketR * jacketR - lapHalf * lapHalf));
+
+        rawLines.push({ pts3: outerFace, stroke: color, strokeWidth: 2.1 });
         rawLines.push({ pts3: outerSkirt, stroke: color, strokeWidth: 1.6 });
         rawLines.push({ pts3: innerCut, stroke: COLORS.INTERSECT, strokeWidth: 1.6 });
-        // Split seam straight edges (top & bottom)
-        rawLines.push({ pts3: [innerCut[0], outerFace[0], outerSkirt[0]], stroke: color, strokeWidth: 1.5 });
-        rawLines.push({ pts3: [innerCut[segs], outerFace[segs], outerSkirt[segs]], stroke: color, strokeWidth: 1.5 });
+
+        // Top & bottom overlapping lap tab edges (from pipe cutout -> lap edge -> outer rim -> skirt)
+        rawLines.push({
+          pts3: [
+            innerCut[0],
+            [xOff, -pipeR, lapZ],
+            [xOff, topLapY, lapZ],
+            [-fl + xOff, topLapY, lapZ],
+          ],
+          stroke: color,
+          strokeWidth: 1.7,
+        });
+        rawLines.push({
+          pts3: [
+            innerCut[segs],
+            [xOff, pipeR, lapZ],
+            [xOff, botLapY, lapZ],
+            [-fl + xOff, botLapY, lapZ],
+          ],
+          stroke: color,
+          strokeWidth: 1.7,
+        });
+
         // Flange skirt ribs
         for (let k = 0; k <= 6; k++) {
           const idx = Math.round((k / 6) * segs);
@@ -542,11 +581,29 @@ export const EndCap2PcModule: LayoutModule = {
         }
       }
 
+      // Highlight the split lap overlap zone with dashed seam lines at centerline
+      if (lapHalf > 0) {
+        rawLines.push({
+          pts3: [[sheetOffset + 0.05, -jacketR, 0], [sheetOffset + 0.05, -pipeR, 0]],
+          stroke: COLORS.INTERSECT,
+          strokeWidth: 1.2,
+          dash: '3 2',
+          opacity: 0.9,
+        });
+        rawLines.push({
+          pts3: [[sheetOffset + 0.05, pipeR, 0], [sheetOffset + 0.05, jacketR, 0]],
+          stroke: COLORS.INTERSECT,
+          strokeWidth: 1.2,
+          dash: '3 2',
+          opacity: 0.9,
+        });
+      }
+
       return (
         <Wireframe3D
           rawLines={rawLines}
           title="3D 2-PC Split End Cap"
-          subtitle={`Jacket Ø ${jacketOD.toFixed(2)}" • Pipe Ø ${pipeOD.toFixed(2)}" • Lap ${lap.toFixed(2)}"`}
+          subtitle={`Jacket Ø ${jacketOD.toFixed(2)}" • Pipe Ø ${pipeOD.toFixed(2)}" • Flange ${Number(flange.toFixed(3))}" • Lap ${Number(lap.toFixed(3))}"`}
         />
       );
     }
