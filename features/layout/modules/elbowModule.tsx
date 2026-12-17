@@ -423,13 +423,19 @@ export const ElbowModule: LayoutModule = {
     }
 
     if (view === DraftView.PATTERN) {
-      const totalWidth = 256;
       const lapAmt = Math.max(0, params.lap ?? 1.5);
-      const beadAmt = params.beadCrimpAllowance ?? 0.5;
+      const beadAmt = Math.max(0, params.beadCrimpAllowance ?? 0.5);
       const circ = Math.PI * finishedOD;
       const totalStretch = circ + lapAmt;
-      const circWidth = totalStretch > 0 ? totalWidth * (circ / totalStretch) : totalWidth;
-      const lapPx = totalWidth - circWidth;
+      const maxVal = Math.max(...ordinates.map(o => o.value), 1);
+
+      // Uniform true-to-scale aspect ratio (same px/in for X and Y) so miter slope is never exaggerated
+      const pxPerIn = Math.min(256 / Math.max(totalStretch, 1), 116 / maxVal);
+      const totalWidth = totalStretch * pxPerIn;
+      const circWidth = circ * pxPerIn;
+      const lapPx = lapAmt * pxPerIn;
+      const maxHalfPx = (maxVal * pxPerIn) / 2;
+
       const ordLen = Math.max(ordinates.length - 1, 1);
       const seamOrd = Math.max(1, Math.min(ordLen, Math.round(params.lapOrdinate || 1)));
       const lapDir: 'right' | 'left' = params.lapDirection === 'left' ? 'left' : 'right';
@@ -440,9 +446,6 @@ export const ElbowModule: LayoutModule = {
       const bodyEndX = bodyStartX + circWidth;
       const seamLineX = lapDir === 'left' ? bodyStartX : bodyEndX;
 
-      const maxVal = Math.max(...ordinates.map(o => o.value), 1);
-      const maxHalfPx = 56;
-      const pScale = (maxHalfPx * 2) / maxVal;
       const labelStep = ordLen <= 16 ? 1 : ordLen <= 32 ? 2 : ordLen <= 64 ? 4 : 8;
 
       const tanMiter = Math.tan((miterAngle * Math.PI) / 180);
@@ -452,18 +455,40 @@ export const ElbowModule: LayoutModule = {
       const smoothPts = Array.from({ length: sampleCount + 1 }).map((_, s) => {
         const frac = s / sampleCount;
         const phi = phiOffset + frac * Math.PI * 2;
-        const fullW = Math.max(0, clW + 2 * pipeR * Math.cos(phi) * tanMiter) + beadAmt;
-        return { x: bodyStartX + frac * circWidth, halfH: (fullW * pScale) / 2 };
+        const netW = Math.max(0, clW + 2 * pipeR * Math.cos(phi) * tanMiter);
+        const fullW = netW + beadAmt;
+        return {
+          x: bodyStartX + frac * circWidth,
+          netHalfH: (netW * pxPerIn) / 2,
+          halfH: (fullW * pxPerIn) / 2,
+        };
       });
       const seamHalfH = smoothPts[0].halfH;
+      const seamNetHalfH = smoothPts[0].netHalfH;
 
-      const topEdgeD = (lapDir === 'left' && lapPx > 0.5 ? `M ${startX.toFixed(1)} ${(-seamHalfH).toFixed(1)} ` : '')
-        + smoothPts.map((pt, i) => `${i === 0 && !(lapDir === 'left' && lapPx > 0.5) ? 'M' : 'L'} ${pt.x.toFixed(1)} ${(-pt.halfH).toFixed(1)}`).join(' ')
-        + (lapDir === 'right' && lapPx > 0.5 ? ` L ${rightX.toFixed(1)} ${(-seamHalfH).toFixed(1)}` : '');
+      const buildEdgePath = (sign: 1 | -1, key: 'halfH' | 'netHalfH') =>
+        (lapDir === 'left' && lapPx > 0.5 ? `M ${startX.toFixed(1)} ${(sign * smoothPts[0][key]).toFixed(1)} ` : '')
+        + smoothPts.map((pt, i) => `${i === 0 && !(lapDir === 'left' && lapPx > 0.5) ? 'M' : 'L'} ${pt.x.toFixed(1)} ${(sign * pt[key]).toFixed(1)}`).join(' ')
+        + (lapDir === 'right' && lapPx > 0.5 ? ` L ${rightX.toFixed(1)} ${(sign * smoothPts[0][key]).toFixed(1)}` : '');
 
-      const botEdgeD = (lapDir === 'left' && lapPx > 0.5 ? `M ${startX.toFixed(1)} ${(seamHalfH).toFixed(1)} ` : '')
-        + smoothPts.map((pt, i) => `${i === 0 && !(lapDir === 'left' && lapPx > 0.5) ? 'M' : 'L'} ${pt.x.toFixed(1)} ${(pt.halfH).toFixed(1)}`).join(' ')
-        + (lapDir === 'right' && lapPx > 0.5 ? ` L ${rightX.toFixed(1)} ${(seamHalfH).toFixed(1)}` : '');
+      const topEdgeD = buildEdgePath(-1, 'halfH');
+      const botEdgeD = buildEdgePath(1, 'halfH');
+      const topBeadD = buildEdgePath(-1, 'netHalfH');
+      const botBeadD = buildEdgePath(1, 'netHalfH');
+
+      const buildBandD = (sign: 1 | -1) => [
+        ...(lapDir === 'left' && lapPx > 0.5
+          ? [`M ${startX.toFixed(1)} ${(sign * seamHalfH).toFixed(1)}`, ...smoothPts.map(pt => `L ${pt.x.toFixed(1)} ${(sign * pt.halfH).toFixed(1)}`)]
+          : smoothPts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${(sign * pt.halfH).toFixed(1)}`)),
+        ...(lapDir === 'right' && lapPx > 0.5
+          ? [`L ${rightX.toFixed(1)} ${(sign * seamHalfH).toFixed(1)}`, `L ${rightX.toFixed(1)} ${(sign * seamNetHalfH).toFixed(1)}`]
+          : []),
+        ...smoothPts.slice().reverse().map(pt => `L ${pt.x.toFixed(1)} ${(sign * pt.netHalfH).toFixed(1)}`),
+        ...(lapDir === 'left' && lapPx > 0.5
+          ? [`L ${startX.toFixed(1)} ${(sign * seamNetHalfH).toFixed(1)}`]
+          : []),
+        'Z'
+      ].join(' ');
 
       const goreBodyD = [
         ...(lapDir === 'left' && lapPx > 0.5
@@ -487,8 +512,16 @@ export const ElbowModule: LayoutModule = {
 
       return (
         <g transform="translate(0, 6)">
-          {/* Actual filled full center gore pattern body */}
+          {/* Actual filled full center gore pattern body (true 1:1 aspect ratio) */}
           <path d={goreBodyD} fill="rgba(56, 189, 248, 0.08)" stroke="none" />
+
+          {/* Shaded Crimp / Bead allowance margins along top & bottom edges */}
+          {beadAmt > 0 && (
+            <>
+              <path d={buildBandD(-1)} fill="rgba(16, 185, 129, 0.16)" stroke="none" />
+              <path d={buildBandD(1)} fill="rgba(16, 185, 129, 0.16)" stroke="none" />
+            </>
+          )}
 
           {/* Lap seam strip (Left or Right) */}
           {lapPx > 0.5 && (
@@ -504,9 +537,9 @@ export const ElbowModule: LayoutModule = {
               <DraftLabel
                 id="elbow-lbl-lap"
                 x={lapDir === 'left' ? startX + lapPx / 2 : bodyEndX + lapPx / 2}
-                y={-seamHalfH + 12}
+                y={-seamHalfH + 10}
                 text={lapDir === 'left' ? '← LAP' : 'LAP →'}
-                fontSize={6.2}
+                fontSize={5.8}
                 color={COLORS.TEXT_ORANGE}
                 textAnchor="middle"
               />
@@ -514,8 +547,8 @@ export const ElbowModule: LayoutModule = {
           )}
 
           {/* Left & right closing edges */}
-          <line x1={startX} y1={-seamHalfH} x2={startX} y2={seamHalfH} stroke={COLORS.HEADER} strokeWidth="1.8" />
-          <line x1={rightX} y1={-seamHalfH} x2={rightX} y2={seamHalfH} stroke={COLORS.HEADER} strokeWidth="1.8" />
+          <line x1={startX} y1={-seamHalfH} x2={startX} y2={seamHalfH} stroke={COLORS.HEADER} strokeWidth="1.6" />
+          <line x1={rightX} y1={-seamHalfH} x2={rightX} y2={seamHalfH} stroke={COLORS.HEADER} strokeWidth="1.6" />
 
           {/* Horizontal Centerline / Line of Stretchout */}
           <line x1={startX - 8} y1={0} x2={rightX + 8} y2={0} stroke={COLORS.TEXT_CYAN} strokeWidth="0.9" strokeDasharray="6 3" />
@@ -523,7 +556,7 @@ export const ElbowModule: LayoutModule = {
           {/* Station element lines clipped cleanly to gore curves */}
           {ordinates.map((o, i) => {
             const x = bodyStartX + (i / ordLen) * circWidth;
-            const halfH = (o.value * pScale) / 2;
+            const halfH = (o.value * pxPerIn) / 2;
             const showLbl = i === 0 || i === ordLen || i % labelStep === 0;
             const origStation = (((seamOrd - 1) + i) % ordLen) + 1;
             const isSeamEnd = i === 0 || i === ordLen;
@@ -535,16 +568,16 @@ export const ElbowModule: LayoutModule = {
                   x2={x}
                   y2={halfH}
                   stroke={isSeamEnd ? COLORS.BRANCH_ARC : COLORS.PROJECTION}
-                  strokeWidth={isSeamEnd ? "1.1" : "0.65"}
-                  opacity={isSeamEnd ? 0.85 : 0.5}
+                  strokeWidth={isSeamEnd ? "1.1" : "0.6"}
+                  opacity={isSeamEnd ? 0.85 : 0.48}
                 />
-                <circle cx={x} cy={-halfH} r="1.6" fill={COLORS.HEADER} stroke={COLORS.INTERSECT} strokeWidth="1" />
-                <circle cx={x} cy={halfH} r="1.6" fill={COLORS.HEADER} stroke={COLORS.INTERSECT} strokeWidth="1" />
+                <circle cx={x} cy={-halfH} r="1.4" fill={COLORS.HEADER} stroke={COLORS.INTERSECT} strokeWidth="0.9" />
+                <circle cx={x} cy={halfH} r="1.4" fill={COLORS.HEADER} stroke={COLORS.INTERSECT} strokeWidth="0.9" />
                 {showLbl && (
                   <text
                     x={x}
-                    y={-3.5}
-                    fontSize={ordLen > 16 ? "5.8" : "6.8"}
+                    y={-3.2}
+                    fontSize={ordLen > 16 ? "5.6" : "6.4"}
                     fill={isSeamEnd ? COLORS.TEXT_ORANGE : COLORS.TEXT_CYAN}
                     fontWeight="bold"
                     textAnchor="middle"
@@ -556,15 +589,42 @@ export const ElbowModule: LayoutModule = {
             );
           })}
 
-          {/* Smooth upper & lower sine miter curves */}
-          <path d={topEdgeD} fill="none" stroke={COLORS.INTERSECT} strokeWidth="2.8" filter="url(#glow)" />
-          <path d={botEdgeD} fill="none" stroke={COLORS.INTERSECT} strokeWidth="2.8" filter="url(#glow)" />
+          {/* Dashed Emerald Crimp / Bead Lines (net miter lines inset by bead/2 each edge) */}
+          {beadAmt > 0 && (
+            <>
+              <path d={topBeadD} fill="none" stroke="#10b981" strokeWidth="1.2" strokeDasharray="4 2" />
+              <path d={botBeadD} fill="none" stroke="#10b981" strokeWidth="1.2" strokeDasharray="4 2" />
+            </>
+          )}
 
-          <DimensionLine id="elbow-dim-stretch" x1={bodyStartX} y1={maxHalfPx + 18} x2={bodyEndX} y2={maxHalfPx + 18} label={`π·D: ${circ.toFixed(2)}"`} color={COLORS.TEXT_CYAN} />
-          <DraftLabel id="elbow-lbl-3" x={0} y={maxHalfPx + 32} text={`GORE (${ordLen} DIVS) • LAP #${seamOrd} (${lapDir.toUpperCase()}) • ${totalStretch.toFixed(2)}"`} fontSize={6.8} color={COLORS.DIM} textAnchor="middle" />
-          <DraftLabel id="elbow-lbl-4" x={heelX} y={-maxHalfPx - 10} text="HEEL (1)" fontSize={6.8} color={COLORS.DIM} textAnchor="middle" />
-          <DraftLabel id="elbow-lbl-5" x={throatX} y={-maxHalfPx - 10} text={`THROAT (${Math.round(ordLen / 2) + 1})`} fontSize={6.8} color={COLORS.DIM} textAnchor="middle" />
-          <DraftLabel id="elbow-lbl-6" x={seamLineX} y={maxHalfPx + 8} text={`SEAM #${seamOrd}`} fontSize={6.5} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
+          {/* Smooth upper & lower sine miter cut curves */}
+          <path d={topEdgeD} fill="none" stroke={COLORS.INTERSECT} strokeWidth="2.4" filter="url(#glow)" />
+          <path d={botEdgeD} fill="none" stroke={COLORS.INTERSECT} strokeWidth="2.4" filter="url(#glow)" />
+
+          <DimensionLine id="elbow-dim-stretch" x1={bodyStartX} y1={maxHalfPx + 18} x2={bodyEndX} y2={maxHalfPx + 18} label={`π·D: ${circ.toFixed(2)}" (1:1 Scale)`} color={COLORS.TEXT_CYAN} />
+          <DraftLabel
+            id="elbow-lbl-3"
+            x={0}
+            y={maxHalfPx + 32}
+            text={`GORE (${ordLen} DIVS) • LAP #${seamOrd} (${lapDir.toUpperCase()}) • ${totalStretch.toFixed(2)}"`}
+            fontSize={6.5}
+            color={COLORS.DIM}
+            textAnchor="middle"
+          />
+          {beadAmt > 0 && (
+            <DraftLabel
+              id="elbow-lbl-bead"
+              x={0}
+              y={maxHalfPx + 43}
+              text={`CRIMP / BEAD: ${Number(beadAmt.toFixed(3))}" (${Number((beadAmt / 2).toFixed(3))}" EA EDGE)`}
+              fontSize={6.2}
+              color="#10b981"
+              textAnchor="middle"
+            />
+          )}
+          <DraftLabel id="elbow-lbl-4" x={heelX} y={-maxHalfPx - 10} text="HEEL (1)" fontSize={6.5} color={COLORS.DIM} textAnchor="middle" />
+          <DraftLabel id="elbow-lbl-5" x={throatX} y={-maxHalfPx - 10} text={`THROAT (${Math.round(ordLen / 2) + 1})`} fontSize={6.5} color={COLORS.DIM} textAnchor="middle" />
+          <DraftLabel id="elbow-lbl-6" x={seamLineX} y={maxHalfPx + 8} text={`SEAM #${seamOrd}`} fontSize={6.2} color={COLORS.TEXT_ORANGE} textAnchor="middle" />
         </g>
       );
     }
