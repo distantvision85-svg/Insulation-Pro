@@ -173,10 +173,26 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
     };
     rec.onend = () => setIsListening(false);
     speechRecRef.current = rec;
-    setIsListening(true);
-    setVoiceFeedback('Listening… say size, thickness, feet, and fittings.');
-    rec.start();
+    try {
+      setIsListening(true);
+      setVoiceFeedback('Listening… say size, thickness, feet, and fittings.');
+      rec.start();
+    } catch {
+      setIsListening(false);
+      setVoiceFeedback('Could not start microphone. Tap again or type a phrase below.');
+    }
   };
+
+  useEffect(() => {
+    return () => {
+      try {
+        speechRecRef.current?.abort?.();
+        speechRecRef.current?.stop?.();
+      } catch {
+        // Ignore mic cleanup errors
+      }
+    };
+  }, []);
 
   const [data, setData] = useState<LocalTakeOffData>(() => buildInitialData(settings, activeProject));
   const lastLoadedProjectIdRef = useRef<string | null>(activeProject?.id || null);

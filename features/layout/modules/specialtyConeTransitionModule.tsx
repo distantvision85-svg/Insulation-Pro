@@ -45,7 +45,7 @@ export const ObliqueConeModule: LayoutModule = {
     const off = params.offset ?? 4.0;
     const lap = Math.max(0, params.lap ?? 1.5);
     const ordCount = params.ordinateCount || 12;
-    const pat = unfoldReducerPattern(d1 / 2, d2 / 2, h, off, ordCount);
+    const pat = unfoldReducerPattern(d1, d2, h, off, ordCount, Math.max(0, params.lap ?? 1.5));
     const maxTL = Math.max(...pat.elements);
     const minTL = Math.min(...pat.elements);
 
@@ -130,7 +130,7 @@ export const ObliqueConeModule: LayoutModule = {
     }
 
     if (view === DraftView.PATTERN) {
-      const pat = unfoldReducerPattern(d1 / 2, d2 / 2, h, off, ordCount);
+      const pat = unfoldReducerPattern(d1, d2, h, off, ordCount, Math.max(0, params.lap ?? 1.5));
       const sc = Math.min(230 / Math.max(pat.width, 1), 130 / Math.max(pat.height, 1));
       const cx = pat.minX + pat.width / 2, cy = pat.minY + pat.height / 2;
       const map = (pt: { x: number; y: number }) => `${((pt.x - cx) * sc).toFixed(1)},${((pt.y - cy) * sc).toFixed(1)}`;

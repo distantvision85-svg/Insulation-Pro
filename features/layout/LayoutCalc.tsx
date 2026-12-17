@@ -107,6 +107,8 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
   const [itemName, setItemName] = useState('');
   const [selectedProjectId, setSelectedProjectId] = useState(activeProject?.id || projects[0]?.id || '');
   const [activeModule, setActiveModule] = useState<LayoutModule | null>(null);
+  const [moduleLoadError, setModuleLoadError] = useState<string | null>(null);
+  const [moduleReloadNonce, setModuleReloadNonce] = useState(0);
 
   // Viewport State
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -219,17 +221,26 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
 
   useEffect(() => {
     let isMounted = true;
+    setModuleLoadError(null);
     const fetchModule = async () => {
       try {
         const mod = await loadLayoutModule(params.type);
-        if (isMounted) setActiveModule(mod);
-      } catch (error) {
+        if (isMounted) {
+          setActiveModule(mod);
+          setModuleLoadError(null);
+        }
+      } catch (error: any) {
         console.error(error);
+        if (isMounted) {
+          setModuleLoadError(
+            error?.message || 'Could not load this layout module offline. Reconnect briefly and retry.'
+          );
+        }
       }
     };
     fetchModule();
     return () => { isMounted = false; };
-  }, [params.type]);
+  }, [params.type, moduleReloadNonce]);
 
   const fullParams = useMemo(() => {
     const thickness = pipeSpecs.thickness;
@@ -237,12 +248,12 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
       ...params,
       nominal: params.nominal || pipeSpecs.nominal,
       material: params.material || pipeSpecs.material,
-      thickness: params.thickness || thickness,
+      thickness: params.thickness ?? thickness,
       lap: params.lap ?? settings.defaultLap ?? 1.5,
-      mainDiameter: params.mainDiameter || pipeSpecs.od,
-      branchDiameter: params.branchDiameter || pipeSpecs.od
+      mainDiameter: params.mainDiameter ?? pipeSpecs.od,
+      branchDiameter: params.branchDiameter ?? pipeSpecs.od
     };
-  }, [params, pipeSpecs]);
+  }, [params, pipeSpecs, settings.defaultLap]);
 
   const { results, ordinates } = useMemo(() => {
     if (!activeModule) return { results: [], ordinates: [], validation: { isFeasible: true, metrics: [] } };
@@ -388,6 +399,19 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
           [SubTab.ANALYSIS]: 'AI Audit'
         }}
       />
+
+      {moduleLoadError && (
+        <div className="mx-4 mt-3 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3">
+          <p className="text-[11px] font-bold text-amber-200 leading-snug">{moduleLoadError}</p>
+          <button
+            type="button"
+            onClick={() => setModuleReloadNonce((n) => n + 1)}
+            className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-[10px] font-black uppercase tracking-wider shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="flex-1 relative overflow-hidden">
         {activeSubTab === SubTab.INPUT && (

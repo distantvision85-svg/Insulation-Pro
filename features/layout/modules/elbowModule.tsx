@@ -1,7 +1,7 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { DraftLabel, DimensionLine, MetalSheet, CenterPunch, Wireframe3D } from '../DraftingPrimitives';
+import { DraftLabel, DimensionLine, MetalSheet, CenterPunch, Wireframe3D, ZoomText } from '../DraftingPrimitives';
 import { Vec3 } from '../../../utils/wireframe3d';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
@@ -352,7 +352,7 @@ export const ElbowModule: LayoutModule = {
               <g key={`elb-prof-${idx}`}>
                 <line x1={px} y1={py} x2={px} y2={my} stroke={COLORS.PROJECTION} strokeWidth="0.7" strokeDasharray="3 2" opacity={0.75} />
                 <circle cx={px} cy={my} r="1.6" fill={COLORS.TEXT_ORANGE} />
-                <text x={px} y={py + 8} fontSize="6.5" fill={COLORS.TEXT_ORANGE} fontWeight="bold" textAnchor="middle">{idx + 1}</text>
+                <ZoomText x={px} y={py + 8} fontSize="6.5" fill={COLORS.TEXT_ORANGE} fontWeight="bold" textAnchor="middle">{idx + 1}</ZoomText>
               </g>
             );
           })}
@@ -414,9 +414,9 @@ export const ElbowModule: LayoutModule = {
             return (
               <g key={k}>
                 <line x1={0} y1={0} x2={px} y2={py} stroke={isSeam ? COLORS.BRANCH_ARC : COLORS.PROJECTION} strokeWidth={isSeam ? "1.4" : "0.5"} />
-                <text x={px * 1.15} y={py * 1.15} fontSize={isSeam ? "9" : "8"} fontWeight="bold" fill={isSeam ? COLORS.TEXT_ORANGE : COLORS.TEXT_CYAN} textAnchor="middle" alignmentBaseline="middle">
+                <ZoomText x={px * 1.15} y={py * 1.15} fontSize={isSeam ? "9" : "8"} fontWeight="bold" fill={isSeam ? COLORS.TEXT_ORANGE : COLORS.TEXT_CYAN} textAnchor="middle" alignmentBaseline="middle">
                   #{k + 1}
-                </text>
+                </ZoomText>
               </g>
             );
           })}
@@ -582,7 +582,7 @@ export const ElbowModule: LayoutModule = {
                 <circle cx={-halfW} cy={y} r="1.4" fill={COLORS.HEADER} stroke={COLORS.INTERSECT} strokeWidth="0.9" />
                 <circle cx={halfW} cy={y} r="1.4" fill={COLORS.HEADER} stroke={COLORS.INTERSECT} strokeWidth="0.9" />
                 {showLbl && (
-                  <text
+                  <ZoomText
                     x={3.5}
                     y={y + 2}
                     fontSize={ordLen > 16 ? "5.4" : "6.2"}
@@ -591,7 +591,7 @@ export const ElbowModule: LayoutModule = {
                     textAnchor="start"
                   >
                     {origStation}
-                  </text>
+                  </ZoomText>
                 )}
               </g>
             );

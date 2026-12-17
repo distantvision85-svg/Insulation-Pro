@@ -1276,3 +1276,92 @@ test('v3.14.2: getZoomLabelScale keeps labels constant/crisp when zoomed in', ()
   assert.ok(z2 < 0.65 && z2 > 0.45, `Expected z2 ~0.54, got ${z2}`);
   assert.ok(z4 < z2 && z4 >= 0.22, `Expected z4 < z2 and >= 0.22, got ${z4}`);
 });
+
+test('v3.15.0: DRAFTING_DATABASE covers all 21 layout modules in LAYOUT_LIST', async () => {
+  const { LAYOUT_LIST } = await import('../features/layout/modules/registry');
+  const { DRAFTING_DATABASE } = await import('../features/layout/DraftingDatabase');
+  for (const item of LAYOUT_LIST) {
+    const proc = DRAFTING_DATABASE[item.type];
+    assert.ok(proc, `Missing DRAFTING_DATABASE entry for ${item.type}`);
+    assert.ok(proc.steps.length >= 2, `Expected at least 2 procedure steps for ${item.type}`);
+  }
+});
+
+test('v3.15.0: all 21 modules export valid DXF & 1:1 print with specialty geometry, crimp/bead, bare pipe 0", and HTML escaping', async () => {
+  const { LAYOUT_LIST, loadLayoutModule } = await import('../features/layout/modules/registry');
+  const { buildDxfContent, buildTiledPrintHtml } = await import('../utils/patternExport');
+  const { DEFAULT_SETTINGS } = await import('../constants');
+
+  for (const item of LAYOUT_LIST) {
+    const mod = await loadLayoutModule(item.type);
+    const params: any = {
+      type: item.type,
+      nominal: '6',
+      material: 'IPS',
+      mainDiameter: 6.625,
+      branchDiameter: 4.5,
+      insulationThickness: 1.5,
+      thickness: 1.5,
+      height: 12,
+      angle: 90,
+      radius: 9,
+      numPieces: 5,
+      lap: 1.5,
+      ordinateCount: 12,
+      sideWidth: 16,
+      sideLength: 12,
+      offset: 3,
+    };
+    const { results, ordinates } = mod.calculate(params);
+    const dxf = buildDxfContent(params, results, ordinates);
+    assert.ok(!dxf.includes('NaN') && !dxf.includes('Infinity'), `DXF has NaN/Infinity for ${item.type}`);
+    const html = buildTiledPrintHtml(params, results, ordinates, DEFAULT_SETTINGS);
+    assert.ok(!html.includes('NaN') && !html.includes('Infinity'), `Print HTML has NaN/Infinity for ${item.type}`);
+  }
+
+  // Conical cap radial ARC export
+  const capMod = await loadLayoutModule('conical-cap');
+  const capParams: any = { type: 'conical-cap', mainDiameter: 10, insulationThickness: 1.5, height: 6, lap: 1.5 };
+  const capCalc = capMod.calculate(capParams);
+  const capDxf = buildDxfContent(capParams, capCalc.results, capCalc.ordinates);
+  assert.ok(capDxf.includes('\nARC\n'), 'conical-cap DXF should emit ARC entity');
+
+  // Duct elbow cheek ARC + throat/heel wrappers
+  const ductMod = await loadLayoutModule('duct-elbow');
+  const ductParams: any = { type: 'duct-elbow', sideWidth: 16, sideLength: 12, insulationThickness: 1.5, angle: 90, radius: 8 };
+  const ductCalc = ductMod.calculate(ductParams);
+  const ductDxf = buildDxfContent(ductParams, ductCalc.results, ductCalc.ordinates);
+  assert.ok(ductDxf.includes('\nARC\n') && ductDxf.includes('SEAM_ALLOWANCE'), 'duct-elbow DXF should emit cheek arcs and wrapper seams');
+
+  // Expansion joint wrapper + end rings
+  const ejMod = await loadLayoutModule('expansion-joint');
+  const ejParams: any = { type: 'expansion-joint', mainDiameter: 6.625, branchDiameter: 12, insulationThickness: 2, height: 12, lap: 2.5 };
+  const ejCalc = ejMod.calculate(ejParams);
+  const ejDxf = buildDxfContent(ejParams, ejCalc.results, ejCalc.ordinates);
+  assert.ok(ejDxf.includes('\nCIRCLE\n'), 'expansion-joint DXF should emit end-ring CIRCLE entities');
+
+  // Oblique cone true triangulated DXF & un-halved diameter math
+  const obMod = await loadLayoutModule('oblique-cone');
+  const obParams: any = { type: 'oblique-cone', mainDiameter: 12, branchDiameter: 6, insulationThickness: 1.5, height: 12, offset: 4, lap: 1.5, ordinateCount: 12 };
+  const obCalc = obMod.calculate(obParams);
+  const longest = parseFloat(String(obCalc.results.find((r) => /Longest Element TL/i.test(r.label))?.value || '0'));
+  // Full base radius 7.5, top radius 4.5, offset 4 -> max horizontal delta = (7.5 - 4.5) + 4 = 7.0 -> TL = sqrt(7^2 + 12^2) ≈ 13.892
+  assert.ok(longest > 13.5 && longest < 14.5, `ObliqueCone longest TL should be ~13.89", got ${longest}`);
+  const obDxf = buildDxfContent(obParams, obCalc.results, obCalc.ordinates);
+  assert.ok(obDxf.includes('FOLD_LINE') && obDxf.includes('SEAM_ALLOWANCE'), 'oblique-cone DXF should export triangulated fold/seam lines');
+
+  // Gored elbow crimp/bead lines & left lap direction
+  const elbMod = await loadLayoutModule('gored-elbow');
+  const elbParams: any = { type: 'gored-elbow', mainDiameter: 6.625, insulationThickness: 1.5, radius: 9, angle: 90, numPieces: 5, lap: 1.5, lapDirection: 'left', beadCrimpAllowance: 0.5, ordinateCount: 12 };
+  const elbCalc = elbMod.calculate(elbParams);
+  const elbDxf = buildDxfContent(elbParams, elbCalc.results, elbCalc.ordinates);
+  assert.ok(elbDxf.includes('CRIMP_LINE') && elbDxf.includes('BEAD_LINE'), 'gored-elbow DXF should include CRIMP_LINE and BEAD_LINE');
+
+  // Bare-pipe 0" thickness preserved in 1-PC endcap DXF
+  const ecDxf = buildDxfContent({ type: 'endcap-1pc', mainDiameter: 6.0, insulationThickness: 0, thickness: 0, beadCrimpAllowance: 0.75 } as any, [], []);
+  assert.ok(ecDxf.includes('3.7500') && ecDxf.includes('3.0000'), 'endcap-1pc DXF should honor 0" bare pipe (bendR=3.0, cutR=3.75)');
+
+  // HTML escaping in tiled print
+  const xssHtml = buildTiledPrintHtml({ type: 'tee', nominal: '<script>alert(1)</script>', mainDiameter: 6.625, branchDiameter: 4.5, insulationThickness: 1.5 } as any, [], [], DEFAULT_SETTINGS);
+  assert.ok(!xssHtml.includes('<script>alert(1)</script>') && xssHtml.includes('&lt;script&gt;'), 'buildTiledPrintHtml must escape HTML');
+});

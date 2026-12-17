@@ -1,7 +1,7 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { DimensionLine, DraftLabel, Wireframe3D } from '../DraftingPrimitives';
+import { DimensionLine, DraftLabel, Wireframe3D, ZoomText } from '../DraftingPrimitives';
 import { circleYZ, Vec3 } from '../../../utils/wireframe3d';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
@@ -305,9 +305,9 @@ export const UnifiedTeeModule: LayoutModule = {
                 )}
                 <circle cx={px} cy={py} r="1.5" fill={COLORS.TEXT_ORANGE} />
                 {showLbl && (
-                  <text x={lblX} y={lblY + 2.5} textAnchor="middle" fontSize="6.8" fill={COLORS.TEXT_ORANGE} fontWeight="bold">
+                  <ZoomText x={lblX} y={lblY + 2.5} textAnchor="middle" fontSize="6.8" fill={COLORS.TEXT_ORANGE} fontWeight="bold">
                     {i + 1}
-                  </text>
+                  </ZoomText>
                 )}
               </g>
             );
@@ -331,15 +331,15 @@ export const UnifiedTeeModule: LayoutModule = {
             return (
               <g key={`fig96-miter-${k}`}>
                 <circle cx={x} cy={yInt} r="2.2" fill={COLORS.HEADER} stroke={COLORS.TEXT_ORANGE} strokeWidth="1.2" />
-                <text x={x + (k === 0 ? 0 : 6)} y={yInt + (k === 0 ? 11 : 10)} textAnchor="middle" fontSize="6.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">
+                <ZoomText x={x + (k === 0 ? 0 : 6)} y={yInt + (k === 0 ? 11 : 10)} textAnchor="middle" fontSize="6.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">
                   {rightChar}
-                </text>
+                </ZoomText>
                 {k > 0 && (
                   <>
                     <circle cx={-x} cy={yInt} r="2.2" fill={COLORS.HEADER} stroke={COLORS.TEXT_ORANGE} strokeWidth="1.2" />
-                    <text x={-x - 6} y={yInt + 10} textAnchor="middle" fontSize="6.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">
+                    <ZoomText x={-x - 6} y={yInt + 10} textAnchor="middle" fontSize="6.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">
                       {leftChar}
-                    </text>
+                    </ZoomText>
                   </>
                 )}
               </g>
@@ -415,9 +415,9 @@ export const UnifiedTeeModule: LayoutModule = {
                 <line x1={pt.baseX} y1={pt.baseY} x2={pt.profX} y2={pt.profY} stroke={COLORS.BRANCH_ARC} strokeWidth="0.9" strokeDasharray="2 2" />
                 <line x1={pt.baseX} y1={pt.baseY} x2={pt.ix} y2={pt.iy} stroke={COLORS.PROJECTION} strokeWidth="0.9" strokeDasharray="3 2" />
                 <circle cx={pt.ix} cy={pt.iy} r="2" fill={COLORS.BRANCH_ARC} />
-                <text x={pt.profX + dx * 8} y={pt.profY + dy * 8} fontSize="7.5" fill={COLORS.TEXT_ORANGE} fontWeight="bold" textAnchor="middle" alignmentBaseline="middle">
+                <ZoomText x={pt.profX + dx * 8} y={pt.profY + dy * 8} fontSize="7.5" fill={COLORS.TEXT_ORANGE} fontWeight="bold" textAnchor="middle" alignmentBaseline="middle">
                   {pt.idx}
-                </text>
+                </ZoomText>
               </g>
             ))}
             <path d={saddleD} fill="none" stroke={COLORS.BRANCH_ARC} strokeWidth="2.8" />
@@ -542,9 +542,9 @@ export const UnifiedTeeModule: LayoutModule = {
                 )}
                 <circle cx={px} cy={py} r="1.3" fill={COLORS.TEXT_ORANGE} />
                 {showLbl && (
-                  <text x={lblX} y={lblY + 2} textAnchor="middle" fontSize="5.8" fill={COLORS.TEXT_ORANGE} fontWeight="bold">
+                  <ZoomText x={lblX} y={lblY + 2} textAnchor="middle" fontSize="5.8" fill={COLORS.TEXT_ORANGE} fontWeight="bold">
                     {i + 1}
-                  </text>
+                  </ZoomText>
                 )}
               </g>
             );
@@ -682,9 +682,9 @@ export const UnifiedTeeModule: LayoutModule = {
                 <line x1={x} y1={topEdgeY} x2={x} y2={y} stroke={COLORS.PROJECTION} strokeWidth="0.65" opacity={0.55} />
                 <circle cx={x} cy={y} r="1.9" fill={COLORS.HEADER} stroke={COLORS.TEXT_ORANGE} strokeWidth="1.1" />
                 {showLbl && (
-                  <text x={x} y={stretchY - 3.5} textAnchor="middle" fontSize={ordCount > 16 ? "6" : "6.8"} fill={COLORS.TEXT_CYAN} fontWeight="bold">
+                  <ZoomText x={x} y={stretchY - 3.5} textAnchor="middle" fontSize={ordCount > 16 ? "6" : "6.8"} fill={COLORS.TEXT_CYAN} fontWeight="bold">
                     {o.label}
-                  </text>
+                  </ZoomText>
                 )}
               </g>
             );
@@ -768,7 +768,7 @@ export const UnifiedTeeModule: LayoutModule = {
               <g>
                 {/* Vertical Line of Stretchout (FIG. 99 left edge) */}
                 <line x1={stretchAxisX} y1={cyOpen - halfH - 4} x2={stretchAxisX} y2={cyOpen + halfH + 4} stroke={COLORS.TEXT_CYAN} strokeWidth="0.9" />
-                <text
+                <ZoomText
                   x={stretchAxisX - 9}
                   y={cyOpen}
                   textAnchor="middle"
@@ -777,15 +777,15 @@ export const UnifiedTeeModule: LayoutModule = {
                   transform={`rotate(-90 ${stretchAxisX - 9} ${cyOpen})`}
                 >
                   LINE OF STRETCHOUT
-                </text>
+                </ZoomText>
 
                 {/* Horizontal projection lines (A-B-C-D-E-F-G-H-A) */}
                 {horizRows.map(r => (
                   <g key={`fig99-h-${r.idx}`}>
                     <line x1={stretchAxisX} y1={r.yPx} x2={halfW + 10} y2={r.yPx} stroke={COLORS.PROJECTION} strokeWidth="0.5" strokeDasharray="3 2" opacity={0.45} />
-                    <text x={stretchAxisX + 4} y={r.yPx - 1.5} fontSize="5.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">
+                    <ZoomText x={stretchAxisX + 4} y={r.yPx - 1.5} fontSize="5.5" fill={COLORS.TEXT_CYAN} fontWeight="bold">
                       {r.letter}
-                    </text>
+                    </ZoomText>
                   </g>
                 ))}
 

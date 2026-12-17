@@ -3,7 +3,7 @@ import { formatLapOption, getInsulationThicknessOptions, getLapOptions } from '.
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { DimensionLine, DraftLabel, MetalSheet, Wireframe3D } from '../DraftingPrimitives';
+import { DimensionLine, DraftLabel, MetalSheet, Wireframe3D, ZoomText } from '../DraftingPrimitives';
 import {
   calculateRectDuctSpec,
   calculateTankHeadSpec,
@@ -459,7 +459,7 @@ export const VesselHeadModule: LayoutModule = {
                 <line x1={-sw} y1={sy} x2={sw} y2={sy} stroke={COLORS.PROJECTION} strokeWidth="0.7" strokeDasharray="3 2" opacity={0.75} />
                 <circle cx={-sw} cy={sy} r="1.4" fill={COLORS.TEXT_ORANGE} />
                 <circle cx={sw} cy={sy} r="1.4" fill={COLORS.TEXT_ORANGE} />
-                <text x={-sw - 5} y={sy + 2.5} fontSize="6" fill={COLORS.TEXT_CYAN} fontWeight="bold" textAnchor="end">S{idx + 1}</text>
+                <ZoomText x={-sw - 5} y={sy + 2.5} fontSize="6" fill={COLORS.TEXT_CYAN} fontWeight="bold" textAnchor="end">S{idx + 1}</ZoomText>
               </g>
             );
           })}

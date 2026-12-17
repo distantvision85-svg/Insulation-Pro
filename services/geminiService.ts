@@ -2,6 +2,26 @@ const AI_PROXY_BASE = "https://apps-backend-659234514529.us-west1.run.app";
 const AI_PROXY_URL = `${AI_PROXY_BASE}/api/ai/generate`;
 const AI_HEALTH_URL = `${AI_PROXY_BASE}/api/health`;
 const AUTH_STORAGE_KEY = "insulation_pro_proxy_auth";
+const AI_TIMEOUT_MS = 35000;
+
+function utf8ToBase64(input: string): string {
+  const bytes = new TextEncoder().encode(input);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = AI_TIMEOUT_MS): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export function getAuthHeader(): string | null {
   try {
@@ -16,7 +36,7 @@ export function hasProxyAuth(): boolean {
 }
 
 export function setProxyAuth(username: string, password: string): void {
-  const token = btoa(`${username.trim()}:${password}`);
+  const token = utf8ToBase64(`${username.trim()}:${password}`);
   localStorage.setItem(AUTH_STORAGE_KEY, `Basic ${token}`);
 }
 
@@ -26,11 +46,14 @@ export function clearProxyAuth(): void {
 
 export async function testProxyConnection(): Promise<{ ok: boolean; message: string }> {
   try {
-    const healthRes = await fetch(AI_HEALTH_URL, { method: "GET" });
+    const healthRes = await fetchWithTimeout(AI_HEALTH_URL, { method: "GET" }, 12000);
     if (!healthRes.ok) {
       return { ok: false, message: `Cloud Run health check failed (HTTP ${healthRes.status}).` };
     }
-  } catch {
+  } catch (err: any) {
+    if (err?.name === "AbortError") {
+      return { ok: false, message: "Cloud Run health check timed out. Check mobile signal and try again." };
+    }
     return {
       ok: false,
       message: "Blocked by CORS or network error. Ensure Cloud Run server.py sends a single Access-Control-Allow-Origin header."
@@ -43,7 +66,7 @@ export async function testProxyConnection(): Promise<{ ok: boolean; message: str
   }
 
   try {
-    const res = await fetch(AI_PROXY_URL, {
+    const res = await fetchWithTimeout(AI_PROXY_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -54,7 +77,7 @@ export async function testProxyConnection(): Promise<{ ok: boolean; message: str
         systemInstruction: 'Return ONLY JSON: {"ok": true}',
         prompt: "ping",
       }),
-    });
+    }, 20000);
     if (res.status === 401 || res.status === 403) {
       return { ok: false, message: "Authentication rejected (401). Check your Cloud Run username and password." };
     }
@@ -62,7 +85,10 @@ export async function testProxyConnection(): Promise<{ ok: boolean; message: str
       return { ok: false, message: `Proxy returned HTTP ${res.status}: ${(await res.text()).slice(0, 120)}` };
     }
     return { ok: true, message: "Connected and authenticated to Cloud Run AI proxy." };
-  } catch {
+  } catch (err: any) {
+    if (err?.name === "AbortError") {
+      return { ok: false, message: "Cloud Run auth ping timed out. Try again in a moment." };
+    }
     return {
       ok: false,
       message: "CORS or network error on /api/ai/generate. Redeploy Cloud Run with the single-origin CORS fix."
@@ -85,7 +111,21 @@ function parseJsonResponse(raw: unknown): any {
       .replace(/^```(?:json)?\s*/i, "")
       .replace(/\s*```$/i, "")
       .trim();
-    return JSON.parse(cleaned || "{}");
+    if (!cleaned) return {};
+    try {
+      return JSON.parse(cleaned);
+    } catch {
+      const start = cleaned.indexOf("{");
+      const end = cleaned.lastIndexOf("}");
+      if (start >= 0 && end > start) {
+        try {
+          return JSON.parse(cleaned.slice(start, end + 1));
+        } catch {
+          // fall through
+        }
+      }
+      throw new Error("AI response was not valid JSON. Please retry.");
+    }
   }
   return {};
 }
@@ -107,12 +147,15 @@ async function callAiProxy(payload: {
 
   let res: Response;
   try {
-    res = await fetch(AI_PROXY_URL, {
+    res = await fetchWithTimeout(AI_PROXY_URL, {
       method: "POST",
       headers,
       body: JSON.stringify(payload),
     });
-  } catch {
+  } catch (err: any) {
+    if (err?.name === "AbortError") {
+      throw new Error("Cloud Run AI request timed out after 35s. Check signal and try again.");
+    }
     throw new Error(
       "Unable to reach Cloud Run AI proxy (CORS or offline). Verify network and Cloud Run CORS headers."
     );
@@ -223,7 +266,7 @@ export async function analyzeSitePhoto(base64Image: string, mimeType = "image/jp
   });
 }
 
-export async function scanDataPlatePhoto(base64Image: string) {
+export async function scanDataPlatePhoto(base64Image: string, mimeType = "image/jpeg") {
   return callAiProxy({
     model: "gemini-2.5-flash",
     systemInstruction:
@@ -231,7 +274,7 @@ export async function scanDataPlatePhoto(base64Image: string) {
     prompt:
       "Read this industrial piping valve, flange, or fitting data plate / nameplate photo. Extract the equipment tag number (if visible), manufacturer, model/figure number, nominal pipe size in inches (e.g. '6', '4', '2-1/2', converting DN150->'6', DN100->'4'), ASME pressure class (150, 300, or 600), component type (gate, globe, ball, check, butterfly, flange-pair, or grooved-coupling), body material (e.g. WCB, CF8M, 316SS), pressure/temperature rating text, and raw transcribed text.",
     imageBase64: base64Image,
-    mimeType: "image/jpeg",
+    mimeType,
   });
 }
 

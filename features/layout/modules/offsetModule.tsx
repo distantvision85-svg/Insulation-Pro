@@ -1,7 +1,7 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { MetalSheet, DimensionLine, DraftLabel, Wireframe3D } from '../DraftingPrimitives';
+import { MetalSheet, DimensionLine, DraftLabel, Wireframe3D, ZoomText } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
 import { Vec3, circleXZ } from '../../../utils/wireframe3d';
@@ -152,7 +152,7 @@ export const OffsetModule: LayoutModule = {
               <g key={`off-prof-${idx}`}>
                 <line x1={px} y1={py} x2={px} y2={my} stroke={COLORS.PROJECTION} strokeWidth="0.65" strokeDasharray="3 2" opacity={0.75} />
                 <circle cx={px} cy={my} r="1.5" fill={COLORS.TEXT_ORANGE} />
-                <text x={px} y={py + 7} fontSize="6" fill={COLORS.TEXT_ORANGE} fontWeight="bold" textAnchor="middle">{idx + 1}</text>
+                <ZoomText x={px} y={py + 7} fontSize="6" fill={COLORS.TEXT_ORANGE} fontWeight="bold" textAnchor="middle">{idx + 1}</ZoomText>
               </g>
             );
           })}
@@ -298,7 +298,7 @@ export const OffsetModule: LayoutModule = {
                 <line x1={x} y1={0} x2={x} y2={y} stroke={COLORS.PROJECTION} strokeWidth="0.65" opacity={0.5} />
                 <circle cx={x} cy={y} r="1.6" fill={COLORS.HEADER} stroke={COLORS.INTERSECT} strokeWidth="1" />
                 {showLbl && (
-                  <text x={x} y={10} textAnchor="middle" fontSize={ordLen > 16 ? "5.8" : "6.8"} fill={COLORS.TEXT_CYAN} fontWeight="bold">{lbl}</text>
+                  <ZoomText x={x} y={10} textAnchor="middle" fontSize={ordLen > 16 ? "5.8" : "6.8"} fill={COLORS.TEXT_CYAN} fontWeight="bold">{lbl}</ZoomText>
                 )}
               </g>
             );

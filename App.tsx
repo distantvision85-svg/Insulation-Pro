@@ -14,6 +14,7 @@ import {
 } from './types';
 import { DEFAULT_SETTINGS, PIPE_SIZES, PIPE_MATERIALS, JACKET_TYPES, INSULATION_TYPES, PIPE_SYSTEMS } from './constants';
 import LayoutWrapper from './components/LayoutWrapper';
+import ErrorBoundary from './components/ErrorBoundary';
 import { CheckCircle2, Undo2 } from 'lucide-react';
 
 import { deletePhotoThumbnail, pruneOrphanPhotos } from './utils/photoStore';
@@ -509,6 +510,7 @@ const App: React.FC = () => {
             features={settings.features}
           />
         )}
+        <ErrorBoundary onReset={() => setActiveTab(Tab.HOME)}>
         <Suspense
           fallback={
             <div className="flex items-center justify-center h-64 text-[10px] font-black uppercase tracking-widest text-slate-400">
@@ -590,6 +592,7 @@ const App: React.FC = () => {
           />
         )}
         </Suspense>
+        </ErrorBoundary>
 
         {toast && (
           <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[250] w-[calc(100%-2rem)] max-w-md animate-in slide-in-from-bottom-5 fade-in duration-200">

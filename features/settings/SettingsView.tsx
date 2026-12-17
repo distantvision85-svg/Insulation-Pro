@@ -9,6 +9,7 @@ import {
   testProxyConnection
 } from '../../services/geminiService';
 import { exportAllPhotos, importPhotosBatch, pruneOrphanPhotos } from '../../utils/photoStore';
+import { loadMaterialsGuide, saveMaterialsGuide } from '../../utils/materialManifest';
 import { DEFAULT_DRAFTING_VISUALS } from '../layout/DraftingPrimitives';
 import { ShieldCheck, KeyRound, CheckCircle2, AlertTriangle, Trash2, Wifi, Download, Upload, ChevronDown } from 'lucide-react';
 
@@ -60,13 +61,23 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
     await pruneOrphanPhotos(activePhotoIds);
     const photos = await exportAllPhotos();
     const photoCount = Object.keys(photos).length;
+    let labelOffsets: Record<string, unknown> = {};
+    try {
+      const rawOffsets = localStorage.getItem('insul_pro_label_offsets_v1');
+      if (rawOffsets) labelOffsets = JSON.parse(rawOffsets);
+    } catch {
+      labelOffsets = {};
+    }
+    const materialsGuide = loadMaterialsGuide();
     const payload = {
       app: 'Insulation Pro',
-      version: '3.14.2',
+      version: '3.15.0',
       exportedAt: new Date().toISOString(),
       settings,
       projects,
-      photos
+      photos,
+      materialsGuide,
+      labelOffsets,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -87,13 +98,42 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
-      const importedProjects = Array.isArray(parsed) ? parsed : parsed?.projects;
-      if (!Array.isArray(importedProjects)) {
+      const rawProjects = Array.isArray(parsed) ? parsed : parsed?.projects;
+      if (!Array.isArray(rawProjects)) {
         throw new Error('Invalid backup file: missing projects array.');
+      }
+      const importedProjects: Project[] = rawProjects
+        .filter((p: any) => p && typeof p === 'object')
+        .map((p: any, idx: number) => ({
+          id: typeof p.id === 'string' && p.id.trim() ? p.id : `restored_${Date.now()}_${idx}`,
+          name: typeof p.name === 'string' && p.name.trim() ? p.name : `Imported Project ${idx + 1}`,
+          client: typeof p.client === 'string' ? p.client : '',
+          location: typeof p.location === 'string' ? p.location : '',
+          status: p.status === 'completed' || p.status === 'archived' ? p.status : 'active',
+          createdAt: typeof p.createdAt === 'number' && Number.isFinite(p.createdAt) ? p.createdAt : Date.now(),
+          items: Array.isArray(p.items) ? p.items : [],
+          notes: typeof p.notes === 'string' ? p.notes : '',
+          specPreset: p.specPreset && typeof p.specPreset === 'object' ? p.specPreset : undefined,
+          progress: typeof p.progress === 'number' && Number.isFinite(p.progress) ? p.progress : 0,
+          logs: Array.isArray(p.logs) ? p.logs : [],
+          manifest: Array.isArray(p.manifest) ? p.manifest : undefined,
+        }));
+      if (importedProjects.length === 0 && rawProjects.length > 0) {
+        throw new Error('Invalid backup file: no valid project records found.');
       }
       let restoredPhotos = 0;
       if (parsed?.photos && typeof parsed.photos === 'object') {
         restoredPhotos = await importPhotosBatch(parsed.photos);
+      }
+      if (Array.isArray(parsed?.materialsGuide)) {
+        saveMaterialsGuide(parsed.materialsGuide);
+      }
+      if (parsed?.labelOffsets && typeof parsed.labelOffsets === 'object') {
+        try {
+          localStorage.setItem('insul_pro_label_offsets_v1', JSON.stringify(parsed.labelOffsets));
+        } catch {
+          // Ignore quota errors
+        }
       }
       onImportProjects(importedProjects, parsed?.settings);
       setBackupMsg({
@@ -713,7 +753,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       <div className="pt-4 text-center space-y-1.5">
         <div className="inline-flex items-center gap-1.5 text-emerald-400">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.14.2</span>
+          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.15.0</span>
         </div>
         <p className="text-[10px] text-slate-500 uppercase tracking-widest">SMACNA / MICA / ASTM C585 Field Utility</p>
       </div>

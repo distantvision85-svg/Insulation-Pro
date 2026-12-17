@@ -228,9 +228,40 @@ export function printShopCutPacket(
   if (typeof window === 'undefined') return false;
   const html = buildShopCutPacketHtml(project, photosById);
   const win = window.open('', '_blank', 'width=900,height=1050');
-  if (!win) return false;
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
-  return true;
+  if (win) {
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    return true;
+  }
+  // Fallback for standalone mobile PWAs where window.open popups are blocked
+  try {
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow?.document;
+    if (!doc || !iframe.contentWindow) {
+      document.body.removeChild(iframe);
+      return false;
+    }
+    doc.open();
+    doc.write(html);
+    doc.close();
+    setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } finally {
+        setTimeout(() => iframe.remove(), 1500);
+      }
+    }, 250);
+    return true;
+  } catch {
+    return false;
+  }
 }

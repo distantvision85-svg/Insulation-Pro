@@ -194,4 +194,331 @@ export const DRAFTING_DATABASE: Record<string, DraftingProcedure> = {
       }
     ]
   }
+  ,
+  'offset-tee': {
+    method: 'Parallel Line',
+    authority: 'Daugherty (1922) & MICA Commercial/Industrial Standards',
+    standardReference: 'Eccentric / Offset Branch-on-Header Parallel-Line Development',
+    steps: [
+      {
+        phase: 'Descriptive',
+        title: 'Eccentric End Elevation',
+        description: 'Draw the main header circle and shift the branch centerline laterally by the eccentricity offset (e). Verify the outer branch wall stays tangent to or inside the header OD.',
+        technicalNote: 'Maximum feasible offset without overhang is e_max = R_hdr − R_br.'
+      },
+      {
+        phase: 'Projection',
+        title: 'Asymmetric Station Drop',
+        description: 'Divide the branch profile into equal spaces (12 field standard) and drop vertical projection lines onto the main header arc to capture the asymmetric high-side and low-side miter drops.',
+        technicalNote: 'Drop at azimuth φ = R_hdr − √(R_hdr² − (e + R_br·sin φ)²).'
+      },
+      {
+        phase: 'Development',
+        title: 'Offset Saddle Pattern & Orientation Mark',
+        description: 'Lay out π·D_branch + lap along the stretchout line, transfer each asymmetric drop downward, and stamp the HIGH / OFFSET side on the metal so the saddle cannot be rolled backwards.',
+        technicalNote: 'Always verify seam placement on the dry/downward side before cutting.'
+      }
+    ]
+  },
+  'true-wye': {
+    method: 'Parallel Line',
+    authority: 'NAVEDTRA 14251 & SMACNA Sheet Metal Layout',
+    standardReference: '3-Way True Y (Breeching / Y-Branch) Parallel-Line Development',
+    steps: [
+      {
+        phase: 'Descriptive',
+        title: 'Y-Junction Bisector Miter Planes',
+        description: 'Lay out the main trunk and both symmetrical branch centerlines at the branch spread angle. Bisect the angle between trunk and each branch, plus the vertical crotch seam between the two branches.',
+        technicalNote: 'Symmetric branches share an identical pattern rolled in mirror pairs.'
+      },
+      {
+        phase: 'Projection',
+        title: 'Branch Profile Projection to Crotch & Trunk Miters',
+        description: 'Divide the branch half-profile into equal spaces and project parallel elements onto both the trunk-to-branch miter and the inner branch-to-branch crotch miter.',
+        technicalNote: 'Each ordinate takes the shorter intersection where the two miter planes cross.'
+      },
+      {
+        phase: 'Development',
+        title: 'Pair of Mirror Branch Patterns',
+        description: 'Develop π·D_branch + lap along a straight baseline, plot all ordinates smoothly across the crotch apex, and cut two matching pieces (left and right branch) with alternating weather laps.',
+        technicalNote: 'Add 0.5"–0.625" crimp or bead allowance on mating crotch edges.'
+      }
+    ]
+  },
+  'pipe-on-cone': {
+    method: 'Parallel Line',
+    authority: 'A. Dickason (Geometry of Sheet Metal Work) & Kidder',
+    standardReference: 'Cylindrical Branch Intersecting Right Cone Frustum',
+    steps: [
+      {
+        phase: 'Descriptive',
+        title: 'Cone Frustum & Branch Elevation',
+        description: 'Draw the cone frustum with Base OD, Top OD, and vertical Height, then position the branch axis at the specified elevation height and intersection angle.',
+        technicalNote: 'Local cone radius decreases linearly with elevation: R(z) = R_base − (R_base − R_top)·(z / H).'
+      },
+      {
+        phase: 'Projection',
+        title: 'Horizontal Cutting-Plane Intersections',
+        description: 'Divide the branch circle into equal stations. At each station height, find the circular horizontal section of the cone and locate where the branch element pierces that circle.',
+        technicalNote: 'Station reach adjusts for both cone taper slope and branch inclination.'
+      },
+      {
+        phase: 'Development',
+        title: 'Branch Saddle Stretchout',
+        description: 'Transfer every true element length onto the branch stretchout (π·D_branch + lap) and fair a smooth curve through the stations, adding seam lap on the downhill side.',
+        technicalNote: 'Test-fit the collar on the cone before scribing the cone cutout opening.'
+      }
+    ]
+  },
+  'conical-cap': {
+    method: 'Radial Line',
+    authority: 'Daugherty (1922) & MICA Weatherproofing Standards',
+    standardReference: 'Full Conical Weather Hood / Tank Cap Radial-Line Pattern',
+    steps: [
+      {
+        phase: 'Descriptive',
+        title: 'Base Diameter & Peak Height',
+        description: 'Establish the insulated base OD (D) and peak rise (H) to guarantee positive rainwater runoff (typically 15°–30° minimum pitch).',
+        technicalNote: 'Slant radius s = √((D/2)² + H²).'
+      },
+      {
+        phase: 'Projection',
+        title: 'Sector Angle & Chord Verification',
+        description: 'Calculate the flat pattern sector angle θ = 360° × (R_base / s) and outer chord = 2·s·sin(θ/2) to check sheet-width fit.',
+        technicalNote: 'A steeper peak reduces θ and leaves a larger pie-slice cutout.'
+      },
+      {
+        phase: 'Development',
+        title: 'Radial Arc Sweep & Seam Lap',
+        description: 'Center-punch the apex on flat sheet, swing the outer arc at radius s, step off the chord to verify arc length π·D, and add a straight seam lap tab along one radial edge.',
+        technicalNote: 'Snip a small 1/4" relief hole at the apex before forming so the peak closes cleanly without kinking.'
+      }
+    ]
+  },
+  'oblique-cone': {
+    method: 'Triangulation',
+    authority: 'F. S. Kidder (1920) & A. Dickason',
+    standardReference: 'Oblique / Scalene Cone Frustum Triangulation',
+    steps: [
+      {
+        phase: 'Descriptive',
+        title: 'Plan View Offset & Circle Stations',
+        description: 'Plot the base circle (D₁) and shifted top circle (D₂) separated by slant offset (e) in Plan view. Divide both circles into equal numbered stations.',
+        technicalNote: 'Because the axis is tilted, element lengths vary continuously from shortest throat to longest heel.'
+      },
+      {
+        phase: 'Projection',
+        title: 'True-Length Elements & Diagonals',
+        description: 'Compute primary element lengths (B_i → T_i) and secondary diagonals (B_i → T_{i+1}) using vertical Height (H) in a true-length right-triangle diagram.',
+        technicalNote: 'True Length = √(Δx² + Δy² + H²).'
+      },
+      {
+        phase: 'Development',
+        title: 'Triangulated Flat Unfolding',
+        description: 'Unfold sequentially from the seam line using dividers set to true element lengths, diagonals, and base/top chord steps, then add longitudinal seam lap.',
+        technicalNote: 'Keep the seam along the shortest or side element to minimize forming twist.'
+      }
+    ]
+  },
+  'oval-to-round': {
+    method: 'Triangulation',
+    authority: 'SMACNA HVAC & Industrial Sheet Metal Layout',
+    standardReference: 'Flat-Oval to Round Transition Triangulation',
+    steps: [
+      {
+        phase: 'Descriptive',
+        title: 'Oval Base & Round Collar Plan',
+        description: 'Draw the flat-oval base (overall length L, width W, straight flats L − W) and centered round collar (OD) in Plan view, dividing both perimeters into matching stations.',
+        technicalNote: 'Base perimeter = π·W + 2·(L − W).'
+      },
+      {
+        phase: 'Projection',
+        title: 'True-Length Element Calculation',
+        description: 'Measure horizontal plan distances between matching base and top stations and combine with transition Height (H) to obtain true element lengths.',
+        technicalNote: 'Straight oval flats form flat triangular facets; semi-circular ends form conical fans.'
+      },
+      {
+        phase: 'Development',
+        title: 'Pattern Unfolding & Brake Creases',
+        description: 'Lay out the triangulated flat pattern symmetrically from the seam, mark the transition lines between flat sides and curved ends, and roll the curved ends gently.',
+        technicalNote: 'Add 1.5"–2.0" lap along the closing seam.'
+      }
+    ]
+  },
+  'pipe-sphere': {
+    method: 'Parallel Line',
+    authority: 'MICA Industrial Insulation & Vessel Nozzle Standards',
+    standardReference: 'Cylindrical Nozzle Intersecting Spherical Vessel / Dish Head',
+    steps: [
+      {
+        phase: 'Descriptive',
+        title: 'Sphere Radius & Nozzle Eccentricity',
+        description: 'Establish the insulated sphere OD and nozzle OD, plus any radial offset (e) from the sphere pole.',
+        technicalNote: 'For a centered nozzle (e = 0), every ordinate is identical; radial offset produces an asymmetric saddle.'
+      },
+      {
+        phase: 'Projection',
+        title: 'Spherical Surface Drop at Each Station',
+        description: 'Divide the nozzle circumference into equal stations and compute the vertical drop from the sphere pole to the spherical shell surface at each point.',
+        technicalNote: 'Drop = R_sphere − √(R_sphere² − (x² + z²)).'
+      },
+      {
+        phase: 'Development',
+        title: 'Nozzle Collar Pattern & Flashing Flange',
+        description: 'Lay out π·D_nozzle + lap along a straight baseline, transfer each station drop downward, and add a 5/8"–3/4" notched flange if flashing directly onto the head jacket.',
+        technicalNote: 'Caulk and band the notched flange under the uphill head gore.'
+      }
+    ]
+  },
+  'endcap-1pc': {
+    method: 'Radial Line',
+    authority: 'MICA Plate 15 & Standard Jacketing Practice',
+    standardReference: '1-Piece Blind End Cap (Turned Flange Disc)',
+    steps: [
+      {
+        phase: 'Descriptive',
+        title: 'Insulated Bend Radius & Flange Allowance',
+        description: 'Compute the insulated outer radius R_bend = (Pipe OD + 2 × Insulation Thickness) / 2 and add the turned flange width (typically 5/8" or 3/4") for the cut radius R_cut.',
+        technicalNote: 'Blank square required = 2 × R_cut.'
+      },
+      {
+        phase: 'Development',
+        title: 'Scribe Concentric Circles & Crimp Flange',
+        description: 'Center-punch flat sheet, scribe the inner bend circle (R_bend) and outer cut circle (R_cut), cut the outer disc, and notch or burring-machine the flange 90° to slip over the pipe jacket.',
+        technicalNote: 'Seal the perimeter joint with elastomeric caulk and secure with a stainless band or screws.'
+      }
+    ]
+  },
+  'endcap-2pc': {
+    method: 'Radial Line',
+    authority: 'MICA Pipe Penetration & Split End Cap Convention',
+    standardReference: '2-Piece Split Penetration End Cap (Inner Tab + Outer Flush)',
+    steps: [
+      {
+        phase: 'Descriptive',
+        title: 'Concentric Pipe Hole, Bend Circle & Cut Circle',
+        description: 'Determine three radii from a shared centerline: inner pipe hole (R_pipe), insulation jacket bend circle (R_bend), and outer flange cut circle (R_cut = R_bend + flange).',
+        technicalNote: 'Use a 2-piece split cap whenever the cap must close around a continuous pipe or hanger.'
+      },
+      {
+        phase: 'Development',
+        title: 'Inner Half (Full Lap Tab) & Outer Half (Flush Centerline)',
+        description: 'Cut the Inner Half extending past the centerline by the full Lap allowance (e.g. 1.0"–1.5") on both legs. Cut the Outer Half flush at the exact centerline so it overlaps cleanly over the Inner Half.',
+        technicalNote: 'Orient the horizontal split seam so the upper/outer half sheds water over the lower/inner lap tab.'
+      }
+    ]
+  },
+  'valve-box': {
+    method: 'Parallel Line',
+    authority: 'ASME B16.5 / B16.10 & MICA Removable Box Standards',
+    standardReference: 'ASME Valve & Flange Box Wrapper + 2-PC Split End Discs',
+    steps: [
+      {
+        phase: 'Descriptive',
+        title: 'ASME Envelope & Bolt-Pull Clearance',
+        description: 'Look up the ASME B16.5 flange OD and B16.10 face-to-face length for the pipe size and pressure class. Add insulation thickness to the flange OD and bolt-pull clearance to both ends.',
+        technicalNote: 'Box OD = Flange OD + 2 × Insulation Thickness; Box Length = Face-to-Face + 2 × Bolt Pull.'
+      },
+      {
+        phase: 'Projection',
+        title: 'Bonnet Neck & Stem Cutout',
+        description: 'For gate, globe, ball, or control valves, locate the centered bonnet neck cutout on top of the rectangular wrapper so the packing gland and handwheel remain accessible.',
+        technicalNote: 'Keep the bonnet cutout clear of the packing nuts for routine plant maintenance.'
+      },
+      {
+        phase: 'Development',
+        title: 'Box Wrapper & Matched 2-PC Split End Discs',
+        description: 'Cut the rectangular body wrapper (π·Box OD + Lap × Box Length) with longitudinal seam at the bottom, and fabricate two pairs of 2-PC split end discs sized to step down to the insulated pipe OD.',
+        technicalNote: 'Install toggle latches or stainless banding for removable inspection access.'
+      }
+    ]
+  },
+  'expansion-joint': {
+    method: 'Parallel Line',
+    authority: 'MICA Expansion Joint & Removable Blanket Standards',
+    standardReference: 'Bellows Expansion Joint Oversized Cover & End Collars',
+    steps: [
+      {
+        phase: 'Descriptive',
+        title: 'Bellows OD Clearance & Axial Movement',
+        description: 'Size the cover OD over the widest bellows convolution or tie-rod diameter plus insulation thickness, and add 3" minimum overlapping collar length on each side of the bellows.',
+        technicalNote: 'Never restrict axial bellows compression; allow one end collar to slide freely.'
+      },
+      {
+        phase: 'Development',
+        title: 'Cylindrical Wrapper, End Rings & Lacing Hardware',
+        description: 'Lay out the rectangular cover wrapper (π·Cover OD + Lap × Total Cover Length) and two stepped end rings. Space D-rings or lacing hooks every 3.5" along the removable seam.',
+        technicalNote: 'Double-check hot/cold thermal travel so the sliding end never uncovers bare pipe.'
+      }
+    ]
+  },
+  'roof-flashing': {
+    method: 'Parallel Line',
+    authority: 'SMACNA Architectural Sheet Metal & MICA Roof Penetration',
+    standardReference: 'Pitched Roof Pipe Flashing / Storm Collar Development',
+    steps: [
+      {
+        phase: 'Descriptive',
+        title: 'Roof Pitch Angle & Elliptical Opening',
+        description: 'Convert roof slope (rise/12) to pitch angle θ. The roof opening around the vertical insulated stack is an ellipse with minor axis = Stack OD and major axis = Stack OD / cos(θ).',
+        technicalNote: 'Max collar vertical drop from uphill to downhill side = Stack OD · tan(θ).'
+      },
+      {
+        phase: 'Projection',
+        title: 'Parallel-Line Collar Ordinates',
+        description: 'Divide the vertical stack circumference into equal stations and project downward to the pitched roof plane to determine each station drop.',
+        technicalNote: 'Drop at azimuth φ = R_stack · (1 − cos φ) · tan(θ).'
+      },
+      {
+        phase: 'Development',
+        title: 'Flashing Cone/Collar & Uphill Storm Collar',
+        description: 'Develop π·D_stack + lap along the top baseline, plot the smooth roof-pitch curve, add a notched base flange to rivet/solder to the roof deck plate, and cap with a caulked storm collar.',
+        technicalNote: 'Place the longitudinal seam on the downhill side away from direct roof runoff.'
+      }
+    ]
+  },
+  'vessel-head': {
+    method: 'Parallel Line',
+    authority: 'ASME Sec. VIII (2:1 Ellipsoidal / Hemispherical) & MICA Tank Standards',
+    standardReference: 'Orange-Peel Vessel Head Gores & Rectangular Duct Wrapper',
+    steps: [
+      {
+        phase: 'Descriptive',
+        title: 'Head Profile Meridian & Gore Count',
+        description: 'Determine the insulated vessel diameter and head profile (2:1 ellipsoidal, hemispherical, or torispherical). Select gore count (typically 8–24) so base gore width fits standard 36" or 48" sheet stock.',
+        technicalNote: 'In Rectangular Duct mode, stretchout = 2·(W_insul + H_insul) + corner/seam allowance.'
+      },
+      {
+        phase: 'Projection',
+        title: 'Meridian Arc Stations & Half-Widths',
+        description: 'Divide the curved meridian from knuckle (0°) to pole (90°) into equal arc stations. At each station, compute the local circumferential gore width = (π·D_local / N_gores) + lap.',
+        technicalNote: 'Add a circular crown cap disc at the pole so narrow gore tips do not bunch.'
+      },
+      {
+        phase: 'Development',
+        title: 'Symmetric Gore Template & Interlocking Nest',
+        description: 'Draw a vertical gore centerline, mark each meridian station height, plot half-widths left and right, fair both curved edges, and invert alternate gores on the sheet to minimize scrap.',
+        technicalNote: 'Pre-roll gores gently along the meridian curve and band with circumferential floating rings.'
+      }
+    ]
+  },
+  'duct-elbow': {
+    method: 'Radial Line',
+    authority: 'SMACNA HVAC Duct Construction Standards',
+    standardReference: 'Rectangular Radiused Duct Elbow (Cheeks, Throat & Heel)',
+    steps: [
+      {
+        phase: 'Descriptive',
+        title: 'Insulated Duct Dimensions & Throat/Heel Radii',
+        description: 'Add 2 × insulation thickness to both duct width (W in turn plane) and depth (D). Set the inner throat radius (r_t) and outer heel radius (r_h = r_t + W).',
+        technicalNote: 'Standard full-radius elbows use r_t = W (centerline radius = 1.5·W).'
+      },
+      {
+        phase: 'Development',
+        title: 'Two Curved Cheeks + Throat & Heel Wrappers',
+        description: 'Sweep concentric inner (r_t) and outer (r_h) arcs across the turn angle to cut two identical cheek plates. Cut straight rectangular wrappers for the throat (2·π·r_t·θ/360) and heel (2·π·r_h·θ/360) plus Pittsburgh/standing-seam allowances.',
+        technicalNote: 'Add 5/8"–1" seam allowance along both curved cheek edges for Pittsburgh lock or drive cleats.'
+      }
+    ]
+  }
 };

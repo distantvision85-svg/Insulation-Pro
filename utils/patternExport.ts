@@ -4,6 +4,15 @@ import { Pt2D, TriangulatedPattern, unfoldReducerPattern, unfoldSquareToRoundPat
 import { calculateValveBoxSpec, CatalogComponentType, PressureClass } from './pipingCatalog';
 import { calculateRectDuctSpec, calculateTankHeadSpec, HeadProfileType } from './vesselCalc';
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function extractStretchoutInches(params: LayoutParams, results: CalculationResult[], ordinates: Ordinate[]): number {
   for (const r of results) {
     if (/stretchout/i.test(r.label)) {
@@ -23,9 +32,9 @@ function extractConeGeometry(results: CalculationResult[]): { largeR: number; sm
   for (const r of results) {
     const n = typeof r.value === 'number' ? r.value : parseFloat(String(r.value));
     if (isNaN(n)) continue;
-    if (/Pattern Radius \(R\)/i.test(r.label)) largeR = n;
+    if (/Pattern Radius \(R\)|Slant Radius \(s\)/i.test(r.label)) largeR = n;
     else if (/Pattern Radius \(r\)/i.test(r.label)) smallR = n;
-    else if (/Radial Arc Angle/i.test(r.label)) angleDeg = n;
+    else if (/Radial Arc Angle|Sector Angle \(θ\)/i.test(r.label)) angleDeg = n;
   }
   if (largeR > 0 && angleDeg > 0) {
     return { largeR, smallR: Math.max(0, smallR), angleDeg: Math.min(359, angleDeg) };
@@ -43,6 +52,15 @@ function getTriangulatedPattern(params: LayoutParams): TriangulatedPattern | nul
     const d2 = rawD2 + insul * 2;
     const h = Math.max(0.5, params.height || 12);
     const off = params.offset || 0;
+    const ordCount = params.ordinateCount || 12;
+    return unfoldReducerPattern(d1, d2, h, off, ordCount, lap);
+  }
+  if (params.type === 'oblique-cone') {
+    const insul = Math.max(0, params.insulationThickness ?? params.thickness ?? 1.5);
+    const d1 = (params.mainDiameter || 12) + 2 * insul;
+    const d2 = Math.max(1.5, (params.branchDiameter || 5) + 2 * insul);
+    const h = Math.max(2, params.height || 12);
+    const off = params.offset ?? 4.0;
     const ordCount = params.ordinateCount || 12;
     return unfoldReducerPattern(d1, d2, h, off, ordCount, lap);
   }
@@ -171,8 +189,8 @@ export function buildDxfContent(
     return lines.join('\n') + '\n';
   }
 
-  // 2. Radial arc sector export for cones / bevel endcaps
-  if (params.type === 'cone') {
+  // 2. Radial arc sector export for cones / bevel endcaps / conical caps
+  if (params.type === 'cone' || params.type === 'conical-cap') {
     const cone = extractConeGeometry(results);
     if (cone) {
       const { largeR, smallR, angleDeg } = cone;
@@ -197,7 +215,7 @@ export function buildDxfContent(
   // 2b. 1-PC Blind End Cap (concentric cut & bend circles)
   if (params.type === 'endcap-1pc') {
     const pipeOD = params.mainDiameter || 6.625;
-    const insul = Math.max(0.5, params.insulationThickness ?? params.thickness ?? 1.5);
+    const insul = Math.max(0, params.insulationThickness ?? params.thickness ?? 1.5);
     const flange = Math.max(0, params.beadCrimpAllowance ?? 0.75);
     const bendR = (pipeOD + 2 * insul) / 2;
     const cutR = bendR + flange;
@@ -210,7 +228,7 @@ export function buildDxfContent(
   // 2c. 2-PC Split Penetration End Cap (Inner Half w/ Tab + Outer Half Flush at Centerline)
   if (params.type === 'endcap-2pc') {
     const pipeOD = params.mainDiameter || 6.625;
-    const insul = Math.max(0.5, params.insulationThickness ?? params.thickness ?? 1.5);
+    const insul = Math.max(0, params.insulationThickness ?? params.thickness ?? 1.5);
     const flange = Math.max(0, params.beadCrimpAllowance ?? 0.75);
     const lap = Math.max(0, params.lap ?? 1.0);
     const pipeR = pipeOD / 2;
@@ -322,34 +340,119 @@ export function buildDxfContent(
     return lines.join('\n') + '\n';
   }
 
-  // 3. Parallel-line stretchout export (Elbow, Tee, Bullhead, Offset)
+  // 2f. Expansion Joint / Bellows Cover (Wrapper + Seam + End Ring Collars)
+  if (params.type === 'expansion-joint') {
+    const insul = Math.max(0, params.insulationThickness ?? params.thickness ?? 2.0);
+    const pipeOD = params.mainDiameter || 6.625;
+    const bellowsOD = Math.max(pipeOD + 2, params.branchDiameter || pipeOD + 4.5);
+    const coverOD = bellowsOD + 2 * insul;
+    const coverLen = Math.max(6, (params.height || 12) + 6);
+    const lap = Math.max(0, params.lap ?? 2.5);
+    const flange = Math.max(0, params.beadCrimpAllowance ?? 0.625);
+    const w = Math.PI * coverOD + lap;
+    addLine(0, 0, w, 0, 'OUTLINE');
+    addLine(w, 0, w, coverLen, 'OUTLINE');
+    addLine(w, coverLen, 0, coverLen, 'OUTLINE');
+    addLine(0, coverLen, 0, 0, 'OUTLINE');
+    if (lap > 0) addLine(w - lap, 0, w - lap, coverLen, 'SEAM_ALLOWANCE');
+    const outerR = (coverOD + 2 * flange) / 2;
+    const bendR = coverOD / 2;
+    const pipeR = (pipeOD + 2 * insul) / 2;
+    const cx = w + outerR + 2;
+    const cy = Math.max(outerR, coverLen / 2);
+    addCircle(cx, cy, outerR, 'OUTLINE');
+    addCircle(cx, cy, bendR, 'FOLD_LINE');
+    addCircle(cx, cy, pipeR, 'OUTLINE');
+    lines.push('0', 'ENDSEC', '0', 'EOF');
+    return lines.join('\n') + '\n';
+  }
+
+  // 2g. Rectangular Duct Elbow (Cheek Arcs + Throat & Heel Wrappers)
+  if (params.type === 'duct-elbow') {
+    const insul = Math.max(0, params.insulationThickness ?? params.thickness ?? 1.5);
+    const w = Math.max(4, (params.sideWidth || 16) + 2 * insul);
+    const d = Math.max(4, (params.sideLength || 12) + 2 * insul);
+    const rThroat = Math.max(2, params.radius ?? Math.round(w / 2));
+    const rHeel = rThroat + w;
+    const angle = Math.max(15, Math.min(180, params.angle || 90));
+    const rad = (angle * Math.PI) / 180;
+    const seam = Math.max(0, params.beadCrimpAllowance ?? 0.625);
+    const throatLen = 2 * Math.PI * rThroat * (angle / 360);
+    const heelLen = 2 * Math.PI * rHeel * (angle / 360);
+    addArc(0, 0, rHeel, 0, angle, 'OUTLINE');
+    addArc(0, 0, rThroat, 0, angle, 'OUTLINE');
+    addLine(rThroat, 0, rHeel, 0, 'OUTLINE');
+    addLine(rThroat * Math.cos(rad), rThroat * Math.sin(rad), rHeel * Math.cos(rad), rHeel * Math.sin(rad), 'OUTLINE');
+    const wx = rHeel + 2;
+    const wrapH = d + 2 * seam;
+    addLine(wx, 0, wx + throatLen, 0, 'OUTLINE');
+    addLine(wx + throatLen, 0, wx + throatLen, wrapH, 'OUTLINE');
+    addLine(wx + throatLen, wrapH, wx, wrapH, 'OUTLINE');
+    addLine(wx, wrapH, wx, 0, 'OUTLINE');
+    if (seam > 0) {
+      addLine(wx, seam, wx + throatLen, seam, 'SEAM_ALLOWANCE');
+      addLine(wx, wrapH - seam, wx + throatLen, wrapH - seam, 'SEAM_ALLOWANCE');
+    }
+    const hy = wrapH + 2;
+    addLine(wx, hy, wx + heelLen, hy, 'OUTLINE');
+    addLine(wx + heelLen, hy, wx + heelLen, hy + wrapH, 'OUTLINE');
+    addLine(wx + heelLen, hy + wrapH, wx, hy + wrapH, 'OUTLINE');
+    addLine(wx, hy + wrapH, wx, hy, 'OUTLINE');
+    if (seam > 0) {
+      addLine(wx, hy + seam, wx + heelLen, hy + seam, 'SEAM_ALLOWANCE');
+      addLine(wx, hy + wrapH - seam, wx + heelLen, hy + wrapH - seam, 'SEAM_ALLOWANCE');
+    }
+    lines.push('0', 'ENDSEC', '0', 'EOF');
+    return lines.join('\n') + '\n';
+  }
+
+  // 3. Parallel-line stretchout export (Elbow, Tee, Bullhead, Offset, Specialty Saddles)
   const stretchout = extractStretchoutInches(params, results, ordinates);
   const lap = params.lap ?? 1.5;
   const bodyWidth = Math.max(1, stretchout - lap);
   const maxOrdRaw = ordinates.length > 0 ? Math.max(...ordinates.map((o) => o.value), 1) : 6;
-  // FIG. 98 Whole Pattern of Tee includes a straight sleeve collar above the saddle crown so station 1 never pinches to 0"
-  const teeCollar = (params.type === 'tee' || params.type === 'bullhead-tee') ? Math.max(2, Math.round(maxOrdRaw * 0.5 * 4) / 4) : 0;
+  // Sleeve collar above saddle crown so station 1 never pinches to 0"
+  const isSaddleType = ['tee', 'bullhead-tee', 'offset-tee', 'true-wye', 'pipe-on-cone', 'pipe-sphere', 'roof-flashing'].includes(params.type);
+  const teeCollar = isSaddleType ? Math.max(2, Math.round(maxOrdRaw * 0.5 * 4) / 4) : 0;
   const maxOrd = maxOrdRaw + teeCollar;
+  const lapLeft = params.type === 'gored-elbow' && params.lapDirection === 'left';
+  const bodyX0 = lapLeft ? lap : 0;
+  const bodyX1 = bodyX0 + bodyWidth;
+  const crimpAllow = params.type === 'gored-elbow' ? Math.max(0, params.beadCrimpAllowance ?? 0.5) : 0;
 
   addLine(0, 0, stretchout, 0, 'OUTLINE');
-  addLine(bodyWidth, 0, bodyWidth, maxOrd, 'SEAM_ALLOWANCE');
+  if (lap > 0) {
+    addLine(lapLeft ? lap : bodyX1, 0, lapLeft ? lap : bodyX1, maxOrd, 'SEAM_ALLOWANCE');
+  }
+  const firstOrdY = (ordinates[0]?.value ?? maxOrdRaw) + teeCollar;
   const endOrdY = (ordinates[ordinates.length - 1]?.value ?? maxOrdRaw) + teeCollar;
   addLine(stretchout, 0, stretchout, endOrdY, 'OUTLINE');
 
   if (ordinates.length >= 2) {
     const step = bodyWidth / (ordinates.length - 1);
-    addLine(0, 0, 0, ordinates[0].value + teeCollar, 'OUTLINE');
+    addLine(0, 0, 0, firstOrdY, 'OUTLINE');
+    if (lapLeft && lap > 0) {
+      addLine(0, firstOrdY, lap, firstOrdY, 'OUTLINE');
+    }
     for (let i = 0; i < ordinates.length; i++) {
-      const x = i * step;
+      const x = bodyX0 + i * step;
       const y = ordinates[i].value + teeCollar;
       addLine(x, 0, x, y, 'ORDINATE');
       if (i > 0) {
-        const prevX = (i - 1) * step;
+        const prevX = bodyX0 + (i - 1) * step;
         const prevY = ordinates[i - 1].value + teeCollar;
         addLine(prevX, prevY, x, y, 'OUTLINE');
+        if (crimpAllow > 0) {
+          addLine(prevX, Math.max(0, prevY - crimpAllow), x, Math.max(0, y - crimpAllow), 'CRIMP_LINE');
+        }
       }
     }
-    addLine(bodyWidth, endOrdY, stretchout, endOrdY, 'OUTLINE');
+    if (!lapLeft && lap > 0) {
+      addLine(bodyX1, endOrdY, stretchout, endOrdY, 'OUTLINE');
+    }
+    if (crimpAllow > 0) {
+      addLine(0, crimpAllow, stretchout, crimpAllow, 'BEAD_LINE');
+    }
   } else {
     addLine(0, 0, 0, maxOrd, 'OUTLINE');
     addLine(0, maxOrd, stretchout, maxOrd, 'OUTLINE');
@@ -463,7 +566,7 @@ export function buildTiledPrintHtml(
     `;
   } else if (params.type === 'endcap-1pc') {
     const pipeOD = params.mainDiameter || 6.625;
-    const insul = Math.max(0.5, params.insulationThickness ?? params.thickness ?? 1.5);
+    const insul = Math.max(0, params.insulationThickness ?? params.thickness ?? 1.5);
     const flange = Math.max(0, params.beadCrimpAllowance ?? 0.75);
     const bendR = (pipeOD + 2 * insul) / 2;
     const cutR = bendR + flange;
@@ -479,7 +582,7 @@ export function buildTiledPrintHtml(
     `;
   } else if (params.type === 'endcap-2pc') {
     const pipeOD = params.mainDiameter || 6.625;
-    const insul = Math.max(0.5, params.insulationThickness ?? params.thickness ?? 1.5);
+    const insul = Math.max(0, params.insulationThickness ?? params.thickness ?? 1.5);
     const flange = Math.max(0, params.beadCrimpAllowance ?? 0.75);
     const splitLap = Math.max(0, params.lap ?? 1.0);
     const pipeR = pipeOD / 2;
@@ -528,6 +631,49 @@ export function buildTiledPrintHtml(
       <rect x="${ox}" y="${oy}" width="${spec.wrapperStretchout.toFixed(4)}" height="${spec.boxLength.toFixed(4)}" fill="none" stroke="#0f172a" stroke-width="0.03" />
       <line x1="${(ox + spec.wrapperStretchout - lap).toFixed(4)}" y1="${oy}" x2="${(ox + spec.wrapperStretchout - lap).toFixed(4)}" y2="${(oy + spec.boxLength).toFixed(4)}" stroke="#ea580c" stroke-width="0.02" stroke-dasharray="0.12,0.08" />
       ${bonnetCircle}
+    `;
+  } else if (params.type === 'expansion-joint') {
+    const insul = Math.max(0, params.insulationThickness ?? params.thickness ?? 2.0);
+    const pipeOD = params.mainDiameter || 6.625;
+    const bellowsOD = Math.max(pipeOD + 2, params.branchDiameter || pipeOD + 4.5);
+    const coverOD = bellowsOD + 2 * insul;
+    const coverLen = Math.max(6, (params.height || 12) + 6);
+    const ejLap = Math.max(0, params.lap ?? 2.5);
+    const w = Math.PI * coverOD + ejLap;
+    const ox = 0.25;
+    const oy = 0.25;
+    patternW = w + 0.5;
+    patternH = coverLen + 0.5;
+    stretchoutLabel = `Expansion Joint Wrapper: ${w.toFixed(2)}" × ${coverLen.toFixed(2)}" (Cover OD ${coverOD.toFixed(2)}")`;
+    svgInner = `
+      <rect x="${ox}" y="${oy}" width="${w.toFixed(4)}" height="${coverLen.toFixed(4)}" fill="none" stroke="#0f172a" stroke-width="0.03" />
+      <line x1="${(ox + w - ejLap).toFixed(4)}" y1="${oy}" x2="${(ox + w - ejLap).toFixed(4)}" y2="${(oy + coverLen).toFixed(4)}" stroke="#ea580c" stroke-width="0.02" stroke-dasharray="0.12,0.08" />
+    `;
+  } else if (params.type === 'duct-elbow') {
+    const insul = Math.max(0, params.insulationThickness ?? params.thickness ?? 1.5);
+    const w = Math.max(4, (params.sideWidth || 16) + 2 * insul);
+    const rThroat = Math.max(2, params.radius ?? Math.round(w / 2));
+    const rHeel = rThroat + w;
+    const angle = Math.max(15, Math.min(180, params.angle || 90));
+    const rad = (angle * Math.PI) / 180;
+    const largeArc = angle > 180 ? 1 : 0;
+    const cx = 0.25;
+    const cy = 0.25;
+    const x1o = cx + rHeel;
+    const y1o = cy;
+    const x2o = cx + rHeel * Math.cos(rad);
+    const y2o = cy + rHeel * Math.sin(rad);
+    const x1i = cx + rThroat;
+    const y1i = cy;
+    const x2i = cx + rThroat * Math.cos(rad);
+    const y2i = cy + rThroat * Math.sin(rad);
+    patternW = rHeel + 0.75;
+    patternH = rHeel + 0.75;
+    stretchoutLabel = `Duct Elbow Cheek: r_t=${rThroat.toFixed(2)}", r_h=${rHeel.toFixed(2)}", θ=${angle.toFixed(1)}°`;
+    const cheekPath = `M ${x1o.toFixed(4)},${y1o.toFixed(4)} A ${rHeel.toFixed(4)},${rHeel.toFixed(4)} 0 ${largeArc},1 ${x2o.toFixed(4)},${y2o.toFixed(4)} L ${x2i.toFixed(4)},${y2i.toFixed(4)} A ${rThroat.toFixed(4)},${rThroat.toFixed(4)} 0 ${largeArc},0 ${x1i.toFixed(4)},${y1i.toFixed(4)} Z`;
+    svgInner = `
+      <circle cx="${cx.toFixed(4)}" cy="${cy.toFixed(4)}" r="0.06" fill="#ea580c" />
+      <path d="${cheekPath}" fill="none" stroke="#0f172a" stroke-width="0.03" />
     `;
   } else if (params.type === 'vessel-head') {
     if (params.vesselMode === 'rect-duct') {
@@ -697,19 +843,19 @@ export function buildTiledPrintHtml(
   const ordRows = ordinates.map((o) => {
     const fmt = formatLength(o.value, settings.unitSystem, settings.precision, settings.imperialDisplay);
     const stepFmt = o.chordValue ? formatLength(o.chordValue, settings.unitSystem, settings.precision, settings.imperialDisplay) : null;
-    return `<tr><td>Point ${o.label}</td><td><strong>${fmt.value} ${fmt.unit}</strong></td><td>${stepFmt ? `${stepFmt.value} ${stepFmt.unit}` : '—'}</td></tr>`;
+    return `<tr><td>Point ${escapeHtml(o.label)}</td><td><strong>${escapeHtml(fmt.value)} ${escapeHtml(fmt.unit)}</strong></td><td>${stepFmt ? `${escapeHtml(stepFmt.value)} ${escapeHtml(stepFmt.unit)}` : '—'}</td></tr>`;
   }).join('');
 
   const summaryRows = results.map((r) => {
     const fmt = formatResultValue(r.value, r.unit, settings.unitSystem, settings.precision, settings.imperialDisplay);
-    return `<div class="kv"><span>${r.label}</span><strong>${fmt.value} ${fmt.unit}</strong></div>`;
+    return `<div class="kv"><span>${escapeHtml(r.label)}</span><strong>${escapeHtml(fmt.value)} ${escapeHtml(fmt.unit)}</strong></div>`;
   }).join('');
 
   return `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Insulation Pro — ${params.type.toUpperCase()} 1:1 Cut Sheet</title>
+  <title>Insulation Pro — ${escapeHtml(params.type.toUpperCase())} 1:1 Cut Sheet</title>
   <style>
     @page { size: letter; margin: 0.4in; }
     body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; margin: 0; }
@@ -735,7 +881,7 @@ export function buildTiledPrintHtml(
     <div class="header">
       <div>
         <h1 style="margin:0;font-size:18pt;">INSULATION PRO — SHOP CUT SHEET</h1>
-        <p style="margin:4px 0 0;font-size:10pt;color:#475569;">Fitting: <strong>${params.type.toUpperCase()}</strong> | Pipe: ${params.nominal || ''}" (${params.material || 'IPS'}) | ${stretchoutLabel}</p>
+        <p style="margin:4px 0 0;font-size:10pt;color:#475569;">Fitting: <strong>${escapeHtml(params.type.toUpperCase())}</strong> | Pipe: ${escapeHtml(params.nominal || '')}" (${escapeHtml(params.material || 'IPS')}) | ${escapeHtml(stretchoutLabel)}</p>
         <p style="margin:4px 0 0;font-size:9pt;color:#64748b;">Print at <strong>100% / Actual Size</strong> (do not Fit to Page). Verify the 1" × 1" calibration square before cutting.</p>
       </div>
       <div class="cal-box">1.00" × 1.00"<br/>CAL CHECK</div>
@@ -755,10 +901,42 @@ export function printPattern1to1(
   ordinates: Ordinate[],
   settings: AppSettings
 ) {
+  const html = buildTiledPrintHtml(params, results, ordinates, settings);
   const win = window.open('', '_blank');
-  if (!win) return;
-  win.document.write(buildTiledPrintHtml(params, results, ordinates, settings));
-  win.document.close();
+  if (win) {
+    win.document.write(html);
+    win.document.close();
+    return;
+  }
+  // Fallback for standalone mobile PWAs where window.open popups are blocked
+  try {
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow?.document;
+    if (!doc || !iframe.contentWindow) {
+      document.body.removeChild(iframe);
+      return;
+    }
+    doc.open();
+    doc.write(html);
+    doc.close();
+    setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } finally {
+        setTimeout(() => iframe.remove(), 1500);
+      }
+    }, 250);
+  } catch {
+    // Ignore print fallback errors
+  }
 }
 
 export function buildCutListSummaryText(

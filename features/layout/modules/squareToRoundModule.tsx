@@ -1,7 +1,7 @@
 import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { MetalSheet, DimensionLine, DraftLabel, Wireframe3D } from '../DraftingPrimitives';
+import { MetalSheet, DimensionLine, DraftLabel, Wireframe3D, ZoomText } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { unfoldSquareToRoundPattern } from '../../../utils/triangulation';
 import { Vec3, circleXZ } from '../../../utils/wireframe3d';
@@ -172,15 +172,15 @@ export const SquareToRoundModule: LayoutModule = {
                 <line x1={cx} y1={cy} x2={px} y2={py} stroke={COLORS.PROJECTION} strokeWidth="0.6" strokeDasharray="3 2" opacity={0.7} />
                 <circle cx={px} cy={py} r="1.4" fill={COLORS.TEXT_ORANGE} />
                 {idx % 3 === 0 && (
-                  <text x={sOff + (sR + 7) * Math.cos(ang)} y={(sR + 7) * Math.sin(ang) + 2.5} fontSize="6.5" fill={COLORS.TEXT_ORANGE} fontWeight="bold" textAnchor="middle">
+                  <ZoomText x={sOff + (sR + 7) * Math.cos(ang)} y={(sR + 7) * Math.sin(ang) + 2.5} fontSize="6.5" fill={COLORS.TEXT_ORANGE} fontWeight="bold" textAnchor="middle">
                     {idx + 1}
-                  </text>
+                  </ZoomText>
                 )}
               </g>
             );
           })}
           {corners.map(([cx, cy, lbl, dx, dy]) => (
-            <text key={lbl} x={cx + dx} y={cy + dy} textAnchor="middle" fontSize="8" fill={COLORS.TEXT_CYAN} fontWeight="bold">{lbl}</text>
+            <ZoomText key={lbl} x={cx + dx} y={cy + dy} textAnchor="middle" fontSize="8" fill={COLORS.TEXT_CYAN} fontWeight="bold">{lbl}</ZoomText>
           ))}
           <DraftLabel id="squareToRound-lbl-3" x={0} y={sL / 2 + 24} text="Plan Triangulation" fontSize={9} color={COLORS.DIM} textAnchor="middle" className="uppercase tracking-[0.2em]" />
           <DraftLabel id="squareToRound-lbl-4" x={0} y={sL / 2 + 35} text={`Base ${baseW.toFixed(1)}"×${baseL.toFixed(1)}" • Top Ø${topD.toFixed(1)}"${offX !== 0 ? ` • Off ${offX.toFixed(1)}"` : ''}`} fontSize={7} color={COLORS.TEXT_ORANGE} textAnchor="middle" />

@@ -3,7 +3,7 @@ import { LayoutModule } from '../LayoutModuleInterface';
 import { PIPE_SIZES } from '../../../constants';
 import { formatLapOption, getFlangeWidthOptions, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
 import { DraftView } from '../../../types';
-import { DimensionLine, DraftLabel, ProjectionLine, Wireframe3D } from '../DraftingPrimitives';
+import { DimensionLine, DraftLabel, ProjectionLine, Wireframe3D, ZoomText } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { Vec3, circleXZ, circleYZ } from '../../../utils/wireframe3d';
 import { ArrowLeftRight, ChevronDown, Layers, Scissors, Target } from 'lucide-react';
@@ -249,9 +249,9 @@ export const BullheadTeeModule: LayoutModule = {
                 <line x1={px} y1={py} x2={px} y2={vy} stroke={COLORS.PROJECTION} strokeWidth="0.7" strokeDasharray="3 2" opacity={0.7} />
                 <circle cx={px} cy={vy} r="1.7" fill={COLORS.TEXT_ORANGE} />
                 {showLbl && (
-                  <text x={px * 1.1} y={py - 5} fontSize="6.5" fill={COLORS.TEXT_ORANGE} fontWeight="bold" textAnchor="middle">
+                  <ZoomText x={px * 1.1} y={py - 5} fontSize="6.5" fill={COLORS.TEXT_ORANGE} fontWeight="bold" textAnchor="middle">
                     {idx + 1}
-                  </text>
+                  </ZoomText>
                 )}
               </g>
             );
@@ -300,9 +300,9 @@ export const BullheadTeeModule: LayoutModule = {
               <g key={`bh-end-${i}`}>
                 <circle cx={px} cy={py} r="1.4" fill={COLORS.TEXT_ORANGE} />
                 {showLbl && (
-                  <text x={px * 1.24} y={cyProf + rB * Math.cos(phi) * 1.24 + 2} fontSize="6" fill={COLORS.TEXT_ORANGE} fontWeight="bold" textAnchor="middle">
+                  <ZoomText x={px * 1.24} y={cyProf + rB * Math.cos(phi) * 1.24 + 2} fontSize="6" fill={COLORS.TEXT_ORANGE} fontWeight="bold" textAnchor="middle">
                     {i + 1}
-                  </text>
+                  </ZoomText>
                 )}
               </g>
             );
@@ -505,9 +505,9 @@ export const BullheadTeeModule: LayoutModule = {
                 <line x1={x} y1={topEdgeY} x2={x} y2={y} stroke={COLORS.PROJECTION} strokeWidth="0.65" opacity={0.5} />
                 <circle cx={x} cy={y} r="1.8" fill={COLORS.HEADER} stroke={COLORS.INTERSECT} strokeWidth="1.1" />
                 {showLbl && (
-                  <text x={x} y={stretchY - 3.5} textAnchor="middle" fontSize={ordCount > 16 ? "6" : "6.8"} fill={COLORS.TEXT_CYAN} fontWeight="bold">
+                  <ZoomText x={x} y={stretchY - 3.5} textAnchor="middle" fontSize={ordCount > 16 ? "6" : "6.8"} fill={COLORS.TEXT_CYAN} fontWeight="bold">
                     {o.label}
-                  </text>
+                  </ZoomText>
                 )}
               </g>
             );

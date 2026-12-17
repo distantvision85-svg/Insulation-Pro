@@ -101,21 +101,41 @@ export const MovableSvgGroup: React.FC<{
     <g
       transform={`translate(${offset.dx}, ${offset.dy})`}
       className={visuals.allowDragLabels && onOffsetChange ? (dragging ? 'cursor-grabbing' : 'cursor-move') : undefined}
-      onMouseDown={(e) => beginDrag(e.clientX, e.clientY, () => e.stopPropagation())}
-      onMouseMove={(e) => moveDrag(e.clientX, e.clientY, () => e.stopPropagation())}
-      onMouseUp={(e) => endDrag(() => e.stopPropagation())}
-      onTouchStart={(e) => {
-        if (e.touches.length === 1) {
-          beginDrag(e.touches[0].clientX, e.touches[0].clientY, () => e.stopPropagation());
+      onPointerDown={(e) => {
+        if (!e.isPrimary) return;
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore pointer capture errors on synthetic events
         }
+        beginDrag(e.clientX, e.clientY, () => e.stopPropagation());
       }}
-      onTouchMove={(e) => {
-        if (e.touches.length === 1 && dragging) {
-          moveDrag(e.touches[0].clientX, e.touches[0].clientY, () => e.stopPropagation());
+      onPointerMove={(e) => {
+        if (!e.isPrimary) return;
+        moveDrag(e.clientX, e.clientY, () => e.stopPropagation());
+      }}
+      onPointerUp={(e) => {
+        if (!e.isPrimary) return;
+        try {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+          }
+        } catch {
+          // Ignore release errors
         }
+        endDrag(() => e.stopPropagation());
       }}
-      onTouchEnd={(e) => endDrag(() => e.stopPropagation())}
-      style={dragging ? { opacity: 0.9 } : undefined}
+      onPointerCancel={(e) => {
+        try {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+          }
+        } catch {
+          // Ignore release errors
+        }
+        endDrag(() => e.stopPropagation());
+      }}
+      style={dragging ? { opacity: 0.9, touchAction: 'none' } : { touchAction: 'none' }}
     >
       {children}
     </g>
@@ -386,4 +406,12 @@ export const Wireframe3D: React.FC<{
       )}
     </g>
   );
+};
+
+export const ZoomText: React.FC<React.SVGProps<SVGTextElement>> = ({ fontSize, ...rest }) => {
+  const { zoom } = useContext(DraftingVisualContext);
+  const zScale = getZoomLabelScale(zoom);
+  const rawSize = typeof fontSize === 'number' ? fontSize : parseFloat(String(fontSize ?? 7));
+  const scaledSize = Number.isFinite(rawSize) ? Number((rawSize * zScale).toFixed(2)) : fontSize;
+  return <text {...rest} fontSize={scaledSize} />;
 };
