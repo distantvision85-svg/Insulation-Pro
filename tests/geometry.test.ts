@@ -1846,3 +1846,13 @@ test('v3.22.0: 6 Piping & Salamander global themes and full ZIP build/restore ro
   assert.equal(extracted[1].name, 'notepad-media/att1-photo.jpg');
   assert.deepEqual(Array.from(extracted[1].data), Array.from(fakePhoto));
 });
+
+test('v3.22.1: unit formatters return valid React-safe strings and {value, unit} pairs', () => {
+  const imp = formatLength(6.625, 'imperial', 3, 'decimal');
+  assert.equal(typeof imp.value, 'string');
+  assert.equal(imp.unit, 'in');
+  assert.equal(formatNominalDisplay('6', 'imperial'), '6"');
+  assert.ok(formatNominalDisplay('6', 'metric').includes('DN150'));
+  assert.equal(formatThicknessDisplay(1.5, 'imperial', 'decimal'), '1.5"');
+  assert.equal(formatLapOption(1.5, 'imperial', 'decimal'), '1.5"');
+});

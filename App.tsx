@@ -539,7 +539,7 @@ const App: React.FC = () => {
       activeTab={activeTab}
       setActiveTab={handleNavigate}
       title="Insulation Pro"
-      themeColor={settings.themeColor}
+      themeColor={activeAppTheme.statusBarColor}
       uiTheme={activeAppTheme.mode}
       appTheme={activeAppTheme}
       onToggleUiTheme={handleToggleUiTheme}

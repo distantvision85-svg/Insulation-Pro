@@ -205,7 +205,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
               </h2>
               <div className="flex items-center gap-2">
                 <HardHat className="w-3.5 h-3.5 text-slate-400" />
-                <p className="text-[11px] font-bold text-slate-400 tracking-wide">Heat &amp; Frost v3.22.0</p>
+                <p className="text-[11px] font-bold text-slate-400 tracking-wide">Heat &amp; Frost v3.22.1</p>
               </div>
             </div>
             <button onClick={() => setIsMenuOpen(false)} className="w-11 h-11 bg-white/5 rounded-xl text-slate-300 flex items-center justify-center">
@@ -479,33 +479,34 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
 
       {/* Main Header */}
       <header
-        style={!isHome ? { backgroundColor: themeColor } : undefined}
+        data-ip-header="true"
+        style={!isHome ? { backgroundColor: appTheme.statusBarColor || themeColor } : undefined}
         className={`shrink-0 z-50 transition-all duration-300 pt-[env(safe-area-inset-top)] ${isHome ? 'bg-slate-950/0 absolute top-0 left-0 right-0' : 'text-white border-b border-white/10 shadow-lg'}`}
       >
-        <div className="w-full max-w-3xl mx-auto flex items-center justify-between gap-2 px-3 sm:px-6 py-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="w-full max-w-3xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-6 py-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <button
               onClick={() => setIsMenuOpen(true)}
               aria-label="Open navigation menu"
-              className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center active:scale-90 transition-all border ${isHome ? 'bg-white/10 border-white/15 text-white backdrop-blur-md' : 'bg-white/10 border-white/10 text-slate-100'}`}
+              className={`w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-xl flex items-center justify-center active:scale-90 transition-all border ${isHome ? 'bg-white/10 border-white/15 text-white backdrop-blur-md' : 'bg-white/10 border-white/10 text-slate-100'}`}
             >
               <Menu className="w-5 h-5" />
             </button>
             {!isHome && (
-              <div className="min-w-0">
-                <h1 className="text-sm sm:text-base font-black tracking-tight leading-none truncate">{title}</h1>
-                <p className="text-[11px] text-orange-400 font-semibold mt-0.5 truncate">Heat &amp; Frost Trade Utility</p>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-sm sm:text-base font-black tracking-tight leading-tight truncate text-white">{title}</h1>
+                <p className="hidden sm:block text-[11px] text-orange-400 font-semibold mt-0.5 truncate">Heat &amp; Frost Trade Utility</p>
               </div>
             )}
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {onJumpToItem && (
               <button
                 type="button"
                 onClick={() => { setQrQuery(''); setQrScanError(null); setIsQrLookupOpen(true); }}
                 title="Scan QR Sticker or Jump by Tag"
                 aria-label="Scan QR Sticker or Jump by Tag"
-                className="w-11 h-11 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-100 flex items-center justify-center active:scale-95 transition-all"
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-100 flex items-center justify-center active:scale-95 transition-all"
               >
                 <QrCode className="w-4 h-4 text-orange-400" />
               </button>
@@ -516,7 +517,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
                 onClick={() => { triggerHaptic('tap', hapticEnabled); onToggleUiTheme(); }}
                 title={`Theme: ${appTheme.name} (tap to cycle Piping & Salamander themes)`}
                 aria-label="Toggle field theme"
-                className="w-11 h-11 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-100 flex items-center justify-center active:scale-95 transition-all"
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-100 flex items-center justify-center active:scale-95 transition-all"
               >
                 {uiTheme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-cyan-300" />}
               </button>
@@ -526,7 +527,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
                 type="button"
                 onClick={() => setIsProjectPickerOpen(true)}
                 title="Switch Active Job"
-                className="max-w-[155px] sm:max-w-[220px] min-h-[44px] flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 active:scale-95 transition-all shrink-0"
+                className="max-w-[116px] sm:max-w-[200px] min-h-[40px] sm:min-h-[44px] flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 active:scale-95 transition-all shrink-0"
               >
                 <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
                 <span className="text-xs font-bold text-white truncate">

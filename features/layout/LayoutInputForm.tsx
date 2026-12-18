@@ -38,6 +38,10 @@ const LayoutInputForm: React.FC<LayoutInputFormProps> = ({
 
   const unitSystem = settings.unitSystem;
   const lapOptions = getLapOptions(settings);
+  const fmtLen = (inches: number) => {
+    const f = formatLength(inches, settings.unitSystem, settings.precision, settings.imperialDisplay);
+    return `${f.value} ${f.unit}`;
+  };
 
   const updateParam = <K extends keyof LayoutParams>(key: K, value: LayoutParams[K]) => {
     setParams({ ...params, [key]: value });
@@ -87,7 +91,7 @@ const LayoutInputForm: React.FC<LayoutInputFormProps> = ({
         <div className="flex items-center justify-between gap-2">
           <label className="text-xs font-bold text-slate-200">{field.label}</label>
           <span className="text-[11px] font-bold text-cyan-300 tabular-nums">
-            {field.unit === 'in' ? formatLength(val, settings) : `${val}${unitBadge}`}
+            {field.unit === 'in' ? fmtLen(val) : `${val}${unitBadge}`}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -139,7 +143,7 @@ const LayoutInputForm: React.FC<LayoutInputFormProps> = ({
         <div className="flex items-center justify-between gap-2">
           <label className="text-xs font-bold text-slate-200">{field.label}</label>
           <span className="text-[11px] font-bold text-orange-300 tabular-nums">
-            OD {formatLength(odVal, settings)}
+            OD {fmtLen(odVal)}
           </span>
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -169,7 +173,7 @@ const LayoutInputForm: React.FC<LayoutInputFormProps> = ({
               <option value="Custom">Custom OD</option>
               {PIPE_SIZES.map((s) => (
                 <option key={s.nominal} value={s.nominal}>
-                  {formatNominalDisplay(s.nominal, settings)} ({s.ips}&quot;)
+                  {formatNominalDisplay(s.nominal, settings.unitSystem)} ({s.ips}&quot;)
                 </option>
               ))}
             </select>
@@ -212,7 +216,7 @@ const LayoutInputForm: React.FC<LayoutInputFormProps> = ({
           <div className="flex items-center justify-between gap-2">
             <label className="text-xs font-bold text-slate-200">{field.label}</label>
             <span className="text-[11px] font-bold text-emerald-300 tabular-nums">
-              {thk === 0 ? 'Bare Pipe (0")' : formatThicknessDisplay(thk, settings)}
+              {thk === 0 ? 'Bare Pipe (0")' : formatThicknessDisplay(thk, settings.unitSystem, settings.imperialDisplay)}
             </span>
           </div>
           <div className="grid grid-cols-7 gap-1">
@@ -247,7 +251,7 @@ const LayoutInputForm: React.FC<LayoutInputFormProps> = ({
         <div key={String(field.key)} className="bg-slate-800/70 border border-white/10 rounded-2xl p-3 space-y-2">
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold text-slate-200">{field.label}</label>
-            <span className="text-[11px] font-bold text-cyan-300 tabular-nums">{formatLapOption(lapVal, settings)}</span>
+            <span className="text-[11px] font-bold text-cyan-300 tabular-nums">{formatLapOption(lapVal, settings.unitSystem, settings.imperialDisplay)}</span>
           </div>
           <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             {lapOptions.map((opt) => {
@@ -261,7 +265,7 @@ const LayoutInputForm: React.FC<LayoutInputFormProps> = ({
                     active ? 'bg-cyan-600 text-white' : 'bg-slate-900 text-slate-300 border border-white/10'
                   }`}
                 >
-                  {formatLapOption(opt, settings)}
+                  {formatLapOption(opt, settings.unitSystem, settings.imperialDisplay)}
                 </button>
               );
             })}
