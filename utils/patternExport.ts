@@ -133,12 +133,17 @@ export function computeTeeHeaderOpening(params: LayoutParams, steps = 48): TeeHe
 export function buildDxfContent(
   params: LayoutParams,
   results: CalculationResult[],
-  ordinates: Ordinate[]
+  ordinates: Ordinate[],
+  unitSystem: 'imperial' | 'metric' = 'imperial'
 ): string {
+  const isMetric = unitSystem === 'metric';
+  const scale = isMetric ? 25.4 : 1;
+  const insUnits = isMetric ? '4' : '1'; // 1 = inches, 4 = millimeters
+
   const lines: string[] = [
     '0', 'SECTION',
     '2', 'HEADER',
-    '9', '$INSUNITS', '70', '1',
+    '9', '$INSUNITS', '70', insUnits,
     '0', 'ENDSEC',
     '0', 'SECTION',
     '2', 'ENTITIES'
@@ -148,8 +153,8 @@ export function buildDxfContent(
     lines.push(
       '0', 'LINE',
       '8', layer,
-      '10', x1.toFixed(4), '20', y1.toFixed(4), '30', '0.0',
-      '11', x2.toFixed(4), '21', y2.toFixed(4), '31', '0.0'
+      '10', (x1 * scale).toFixed(4), '20', (y1 * scale).toFixed(4), '30', '0.0',
+      '11', (x2 * scale).toFixed(4), '21', (y2 * scale).toFixed(4), '31', '0.0'
     );
   };
 
@@ -165,8 +170,8 @@ export function buildDxfContent(
     lines.push(
       '0', 'ARC',
       '8', layer,
-      '10', cx.toFixed(4), '20', cy.toFixed(4), '30', '0.0',
-      '40', radius.toFixed(4),
+      '10', (cx * scale).toFixed(4), '20', (cy * scale).toFixed(4), '30', '0.0',
+      '40', (radius * scale).toFixed(4),
       '50', startDeg.toFixed(4),
       '51', endDeg.toFixed(4)
     );
@@ -176,8 +181,8 @@ export function buildDxfContent(
     lines.push(
       '0', 'CIRCLE',
       '8', layer,
-      '10', cx.toFixed(4), '20', cy.toFixed(4), '30', '0.0',
-      '40', radius.toFixed(4)
+      '10', (cx * scale).toFixed(4), '20', (cy * scale).toFixed(4), '30', '0.0',
+      '40', (radius * scale).toFixed(4)
     );
   };
 
@@ -485,14 +490,16 @@ export function buildDxfContent(
 export function downloadDxfPattern(
   params: LayoutParams,
   results: CalculationResult[],
-  ordinates: Ordinate[]
+  ordinates: Ordinate[],
+  unitSystem: 'imperial' | 'metric' = 'imperial'
 ) {
-  const dxf = buildDxfContent(params, results, ordinates);
+  const dxf = buildDxfContent(params, results, ordinates, unitSystem);
   const blob = new Blob([dxf], { type: 'application/dxf' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `insulation-pro-${params.type}-1to1.dxf`;
+  const suffix = unitSystem === 'metric' ? 'mm' : 'in';
+  a.download = `insulation-pro-${params.type}-1to1-${suffix}.dxf`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -936,11 +943,18 @@ export function printPattern1to1(
     doc.write(html);
     doc.close();
     setTimeout(() => {
+      let cleaned = false;
+      const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
+        iframe.remove();
+      };
       try {
+        iframe.contentWindow?.addEventListener('afterprint', cleanup, { once: true });
         iframe.contentWindow?.focus();
         iframe.contentWindow?.print();
       } finally {
-        setTimeout(() => iframe.remove(), 1500);
+        setTimeout(cleanup, 60000);
       }
     }, 250);
   } catch {

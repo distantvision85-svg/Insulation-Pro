@@ -1,4 +1,6 @@
 import { computeImpliedInsulationThickness, computeScaleFromCaliper, matchNearestPipeByOD, measurePixelDistance, resolveReferencePipeOD, snapPointToStrongestEdge } from '../utils/cameraMeasureCalc';
+import { encodeQrMatrix, buildQrCodeSvg } from '../utils/qrCode';
+import { APP_VERSION } from '../constants';
 import { APP_THEMES, getNextAppThemeId, resolveAppTheme } from '../utils/appThemes';
 import { readZipArchive, decodeZipEntryText } from '../utils/zipReader';
 import { buildZipArchive, crc32 } from '../utils/zipBuilder';
@@ -1868,4 +1870,42 @@ test('v3.23.0: all 6 Piping & Salamander themes define distinct palette swatches
     assert.ok(t.statusBarColor.startsWith('#'));
     assert.equal(t.swatches.length, 3);
   }
+});
+
+test('v3.24.0: real ISO/IEC 18004 QR encoder, ZIP CRC-32 validation, metric mm DXF export, and APP_VERSION sync', () => {
+  // 1. Real QR matrix & SVG
+  const qr1 = encodeQrMatrix('HV-101');
+  assert.equal(qr1.version, 1);
+  assert.equal(qr1.size, 21);
+  // Check top-left 7x7 finder outer border & 3x3 center
+  assert.equal(qr1.modules[0][0], true);
+  assert.equal(qr1.modules[0][6], true);
+  assert.equal(qr1.modules[1][1], false);
+  assert.equal(qr1.modules[3][3], true);
+  // Check dark module at (size - 8, 8)
+  assert.equal(qr1.modules[qr1.size - 8][8], true);
+
+  const qrSvg = buildQrCodeSvg('HV-101|6IN-150LB-GATE', 56, 4);
+  assert.ok(qrSvg.includes('viewBox="0 0 33 33"'), 'Version 2 (25) + 4-module quiet zone = 33x33');
+  assert.ok(qrSvg.includes('shape-rendering="crispEdges"'));
+
+  // 2. ZIP CRC-32 corruption detection
+  const goodZip = buildZipArchive([{ name: 'test.txt', data: 'insulation-pro-v3.24.0' }]);
+  const tampered = new Uint8Array(goodZip);
+  // Flip one byte inside the payload (local header is 30 + 8 = 38 bytes)
+  tampered[40] ^= 0xff;
+  assert.throws(() => readZipArchive(tampered), /CRC-32 checksum mismatch/);
+
+  // 3. Metric (mm) DXF export ($INSUNITS = 4 and 25.4x scaled coordinates)
+  const capParams = { type: 'endcap-1pc', mainDiameter: 6.625, insulationThickness: 1.5, beadCrimpAllowance: 0.5 } as any;
+  const impDxf = buildDxfContent(capParams, [], [], 'imperial');
+  const metDxf = buildDxfContent(capParams, [], [], 'metric');
+  assert.ok(impDxf.includes('$INSUNITS\n70\n1'), 'imperial DXF sets $INSUNITS = 1 (in)');
+  assert.ok(metDxf.includes('$INSUNITS\n70\n4'), 'metric DXF sets $INSUNITS = 4 (mm)');
+  // Outer radius for 6.625 + 3 + 1 = 10.625 OD -> R = 5.3125 in -> 134.9375 mm
+  assert.ok(impDxf.includes('5.3125'), 'imperial DXF emits inch radius');
+  assert.ok(metDxf.includes('134.9375'), 'metric DXF emits exact 25.4x mm radius');
+
+  // 4. Unified version constant
+  assert.equal(APP_VERSION, '3.24.0');
 });

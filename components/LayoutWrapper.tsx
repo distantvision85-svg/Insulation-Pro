@@ -3,7 +3,7 @@ import { AppThemeId, FeatureFlags, Project, SavedItem, Tab, UiThemeMode } from '
 import { AppThemeDefinition, APP_THEMES } from '../utils/appThemes';
 import { triggerHaptic } from '../utils/haptics';
 import { findMatchingProjectItems } from '../utils/qrLookup';
-import { ICONS } from '../constants';
+import { APP_VERSION, ICONS } from '../constants';
 import { AdvancedSubToolKey } from '../utils/dashboardConfig';
 import {
   Home,
@@ -72,8 +72,10 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
   const liveVideoRef = useRef<HTMLVideoElement | null>(null);
   const liveStreamRef = useRef<MediaStream | null>(null);
   const scanRafRef = useRef<number | null>(null);
+  const qrSessionRef = useRef<number>(0);
 
   const stopLiveQrScan = () => {
+    qrSessionRef.current += 1;
     if (scanRafRef.current) {
       cancelAnimationFrame(scanRafRef.current);
       scanRafRef.current = null;
@@ -90,6 +92,12 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
     return () => stopLiveQrScan();
   }, [isQrLookupOpen]);
 
+  useEffect(() => {
+    return () => {
+      if (themeToastTimerRef.current) window.clearTimeout(themeToastTimerRef.current);
+    };
+  }, []);
+
   const startLiveQrScan = async () => {
     setQrScanError(null);
     const Detector = (window as any).BarcodeDetector;
@@ -97,32 +105,44 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
       setQrScanError('Live camera viewfinder is unavailable here — use photo snap or type the tag.');
       return;
     }
+    const sessionId = ++qrSessionRef.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment' },
         audio: false,
       });
+      // Guard against modal closing or unmount while getUserMedia was pending
+      if (qrSessionRef.current !== sessionId) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       liveStreamRef.current = stream;
       setIsLiveScanning(true);
       const detector = new Detector({ formats: ['qr_code', 'code_128', 'code_39'] });
-      requestAnimationFrame(async () => {
+      let lastDetectTs = 0;
+      scanRafRef.current = requestAnimationFrame(async () => {
+        if (qrSessionRef.current !== sessionId) return;
         if (liveVideoRef.current) {
           liveVideoRef.current.srcObject = stream;
           await liveVideoRef.current.play().catch(() => {});
         }
-        const tick = async () => {
-          if (!liveVideoRef.current || !liveStreamRef.current) return;
-          try {
-            if (liveVideoRef.current.readyState >= 2) {
-              const codes = await detector.detect(liveVideoRef.current);
-              if (codes && codes[0]?.rawValue) {
-                triggerHaptic('success', hapticEnabled);
-                setQrQuery(codes[0].rawValue);
-                stopLiveQrScan();
-                return;
+        const tick = async (now: number) => {
+          if (qrSessionRef.current !== sessionId || !liveVideoRef.current || !liveStreamRef.current) return;
+          if (now - lastDetectTs >= 180) {
+            lastDetectTs = now;
+            try {
+              if (liveVideoRef.current.readyState >= 2) {
+                const codes = await detector.detect(liveVideoRef.current);
+                if (qrSessionRef.current !== sessionId) return;
+                if (codes && codes[0]?.rawValue) {
+                  triggerHaptic('success', hapticEnabled);
+                  setQrQuery(codes[0].rawValue);
+                  stopLiveQrScan();
+                  return;
+                }
               }
-            }
-          } catch {}
+            } catch {}
+          }
           scanRafRef.current = requestAnimationFrame(tick);
         };
         scanRafRef.current = requestAnimationFrame(tick);
@@ -207,7 +227,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
               </h2>
               <div className="flex items-center gap-2">
                 <HardHat className="w-3.5 h-3.5 text-slate-400" />
-                <p className="text-[11px] font-bold text-slate-400 tracking-wide">Heat &amp; Frost v3.23.0</p>
+                <p className="text-[11px] font-bold text-slate-400 tracking-wide">Heat &amp; Frost v{APP_VERSION}</p>
               </div>
             </div>
             <button onClick={() => setIsMenuOpen(false)} className="w-11 h-11 bg-white/5 rounded-xl text-slate-300 flex items-center justify-center">

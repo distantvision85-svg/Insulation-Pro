@@ -4,7 +4,7 @@ import { loadMediaBlob, loadNotepadEntries, saveMediaBlob, saveNotepadEntries } 
 import { downloadZipArchive, ZipEntryInput } from '../../utils/zipBuilder';
 import { decodeZipEntryText, readZipArchive } from '../../utils/zipReader';
 import { AppSettings, DraftingVisualSettings, FeatureFlags, Project, SavedSpecPreset, UnitReadoutMode } from '../../types';
-import { DEFAULT_SPEC_PRESETS, INSULATION_TYPES, JACKET_TYPES, PIPE_SYSTEMS } from '../../constants';
+import { APP_VERSION, DEFAULT_SPEC_PRESETS, INSULATION_TYPES, JACKET_TYPES, PIPE_SYSTEMS } from '../../constants';
 import { DEFAULT_LAP_MAX, DEFAULT_LAP_MIN, DEFAULT_LAP_STEP, formatLapOption, getLapOptions, getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode } from '../../utils/units';
 import {
   hasProxyAuth,
@@ -14,6 +14,7 @@ import {
 } from '../../services/geminiService';
 import { exportAllPhotos, importPhotosBatch, pruneOrphanPhotos } from '../../utils/photoStore';
 import { loadMaterialsGuide, saveMaterialsGuide } from '../../utils/materialManifest';
+import { loadCustomSpecPresets, replaceCustomSpecPresets } from '../../utils/specPresets';
 import { DEFAULT_DRAFTING_VISUALS } from '../layout/DraftingPrimitives';
 import { ShieldCheck, KeyRound, CheckCircle2, AlertTriangle, Trash2, Wifi, Download, Upload, ChevronDown } from 'lucide-react';
 
@@ -60,16 +61,54 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
   };
 
 
+  const sanitizeImportedProjects = (rawProjects: unknown[]): Project[] =>
+    rawProjects
+      .filter((p: any) => p && typeof p === 'object')
+      .map((p: any, idx: number) => ({
+        id: typeof p.id === 'string' && p.id.trim() ? p.id : `restored_${Date.now()}_${idx}`,
+        name: typeof p.name === 'string' && p.name.trim() ? p.name : `Imported Project ${idx + 1}`,
+        client: typeof p.client === 'string' ? p.client : '',
+        location: typeof p.location === 'string' ? p.location : '',
+        status: p.status === 'completed' || p.status === 'archived' ? p.status : 'active',
+        createdAt: typeof p.createdAt === 'number' && Number.isFinite(p.createdAt) ? p.createdAt : Date.now(),
+        items: Array.isArray(p.items) ? p.items : [],
+        notes: typeof p.notes === 'string' ? p.notes : '',
+        specPreset: p.specPreset && typeof p.specPreset === 'object' ? p.specPreset : undefined,
+        progress: typeof p.progress === 'number' && Number.isFinite(p.progress) ? p.progress : 0,
+        logs: Array.isArray(p.logs) ? p.logs : [],
+        manifest: Array.isArray(p.manifest) ? p.manifest : undefined,
+      }));
+
   const handleExportFullZipBackup = async () => {
     try {
+      const activePhotoIds = projects.flatMap(p => [
+        ...p.items.map(i => i.photoId).filter(Boolean) as string[],
+        ...(p.manifest || []).map(m => m.photoId).filter(Boolean) as string[],
+      ]);
+      await pruneOrphanPhotos(activePhotoIds);
+      const photos = await exportAllPhotos();
+      const photoCount = Object.keys(photos).length;
+      let labelOffsets: Record<string, unknown> = {};
+      try {
+        const rawOffsets = localStorage.getItem('insul_pro_label_offsets_v1');
+        if (rawOffsets) labelOffsets = JSON.parse(rawOffsets);
+      } catch {
+        labelOffsets = {};
+      }
+      const materialsGuide = loadMaterialsGuide();
+      const customSpecPresets = loadCustomSpecPresets();
       const notes = loadNotepadEntries();
       const entries: ZipEntryInput[] = [];
       const payload = {
         schema: 'insulation-pro-full-backup-v2',
-        version: '3.22.1',
+        version: APP_VERSION,
         exportedAt: new Date().toISOString(),
         settings,
         projects,
+        photos,
+        materialsGuide,
+        labelOffsets,
+        customSpecPresets,
         notepadEntries: notes,
       };
       entries.push({ name: 'insulation-pro-backup.json', data: JSON.stringify(payload, null, 2) });
@@ -88,7 +127,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       downloadZipArchive(`insulation-pro-full-backup-${dateTag}.zip`, entries);
       setBackupMsg({
         ok: true,
-        text: `Exported portable ZIP backup with ${projects.length} project(s), ${notes.length} note(s), and ${mediaCount} media file(s).`,
+        text: `Exported full ZIP backup: ${projects.length} project(s), ${photoCount} field photo(s), ${notes.length} note(s), and ${mediaCount} media file(s).`,
       });
     } catch (err: any) {
       setBackupMsg({ ok: false, text: err?.message || 'Could not build full ZIP backup.' });
@@ -107,14 +146,35 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
         throw new Error('ZIP archive is missing insulation-pro-backup.json.');
       }
       const parsed = JSON.parse(decodeZipEntryText(manifestEntry));
-      const importedProjects = Array.isArray(parsed.projects) ? parsed.projects : [];
+      const rawProjects = Array.isArray(parsed.projects) ? parsed.projects : [];
+      const importedProjects = sanitizeImportedProjects(rawProjects);
+
+      // Restore IndexedDB project photos BEFORE onImportProjects (which prunes orphans)
+      let restoredPhotos = 0;
+      if (parsed?.photos && typeof parsed.photos === 'object') {
+        restoredPhotos = await importPhotosBatch(parsed.photos);
+      }
+      if (Array.isArray(parsed?.materialsGuide)) {
+        saveMaterialsGuide(parsed.materialsGuide);
+      }
+      if (Array.isArray(parsed?.customSpecPresets)) {
+        replaceCustomSpecPresets(parsed.customSpecPresets);
+      }
+      if (parsed?.labelOffsets && typeof parsed.labelOffsets === 'object') {
+        try {
+          localStorage.setItem('insul_pro_label_offsets_v1', JSON.stringify(parsed.labelOffsets));
+        } catch {
+          // Ignore quota errors
+        }
+      }
+
       if (importedProjects.length > 0 && onImportProjects) {
         onImportProjects(importedProjects, parsed.settings);
       } else if (parsed.settings) {
         setSettings((prev) => ({ ...prev, ...parsed.settings }));
       }
       const notes = Array.isArray(parsed.notepadEntries) ? parsed.notepadEntries : [];
-      if (notes.length > 0) {
+      if (Array.isArray(parsed.notepadEntries)) {
         saveNotepadEntries(notes);
       }
       let restoredMedia = 0;
@@ -137,7 +197,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       }
       setBackupMsg({
         ok: true,
-        text: `Restored ${importedProjects.length} project(s), ${notes.length} note(s), and ${restoredMedia} media file(s) from ZIP backup.`,
+        text: `Restored ${importedProjects.length} project(s), ${restoredPhotos} field photo(s), ${notes.length} note(s), and ${restoredMedia} media file(s) from ZIP backup.`,
       });
     } catch (err: any) {
       setBackupMsg({ ok: false, text: err?.message || 'Could not restore ZIP backup.' });
@@ -150,6 +210,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
     const crewPack = {
       schema: 'insulation-pro-crew-pack-v1',
       exportedAt: new Date().toISOString(),
+      appTheme: settings.appTheme || undefined,
       uiTheme: settings.uiTheme || 'daylight',
       dashboard: settings.dashboard || null,
       specPresets: settings.specPresets || [],
@@ -175,6 +236,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       }
       setSettings((prev) => ({
         ...prev,
+        appTheme: parsed.appTheme || prev.appTheme,
         uiTheme: parsed.uiTheme || prev.uiTheme,
         dashboard: parsed.dashboard || prev.dashboard,
         specPresets: Array.isArray(parsed.specPresets) ? parsed.specPresets : prev.specPresets,
@@ -206,7 +268,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
     const materialsGuide = loadMaterialsGuide();
     const payload = {
       app: 'Insulation Pro',
-      version: '3.22.1',
+      version: APP_VERSION,
       exportedAt: new Date().toISOString(),
       settings,
       projects,
@@ -984,7 +1046,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       <div className="pt-4 text-center space-y-1.5">
         <div className="inline-flex items-center gap-1.5 text-emerald-400">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span className="text-[11px] font-black uppercase tracking-widest">Insulation Pro v3.23.0</span>
+          <span className="text-[11px] font-black uppercase tracking-widest">Insulation Pro v{APP_VERSION}</span>
         </div>
         <p className="text-[11px] text-slate-500 uppercase tracking-widest">SMACNA / MICA / ASTM C585 Field Utility</p>
       </div>

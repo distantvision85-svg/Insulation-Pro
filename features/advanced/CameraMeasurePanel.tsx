@@ -163,6 +163,17 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
   }, [frozenDataUrl]);
 
   // Continuous render loop for live camera or frozen frame + HUD overlay + Touch Magnifier Loupe
+    const staticRedrawKey = cameraActive && !frozenDataUrl
+    ? 0
+    : `${r1.x},${r1.y}|${r2.x},${r2.y}|${m1.x},${m1.y}|${m2.x},${m2.y}|${scaleLocked}|${activeHandle}|${pinned.length}|${refPipe.outerOD}|${isMetric}`;
+
+  const renderStateRef = useRef({
+    r1, r2, m1, m2, scaleLocked, activeHandle, pinned, refPipe, activeMeasure, isMetric,
+  });
+  renderStateRef.current = {
+    r1, r2, m1, m2, scaleLocked, activeHandle, pinned, refPipe, activeMeasure, isMetric,
+  };
+
   useEffect(() => {
     let rafId = 0;
 
@@ -283,6 +294,18 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
     };
 
     const render = () => {
+      const {
+        r1: curR1,
+        r2: curR2,
+        m1: curM1,
+        m2: curM2,
+        scaleLocked: curScaleLocked,
+        activeHandle: curActiveHandle,
+        pinned: curPinned,
+        refPipe: curRefPipe,
+        activeMeasure: curActiveMeasure,
+        isMetric: curIsMetric,
+      } = renderStateRef.current;
       const canvas = canvasRef.current;
       if (canvas) {
         const ctx = canvas.getContext('2d');
@@ -324,40 +347,40 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
           }
 
           // Pinned measurements
-          pinned.forEach((pm) => {
-            const tag = isMetric ? `${pm.label}: ${pm.mm.toFixed(1)} mm` : `${pm.label}: ${pm.formatted16}`;
+          curPinned.forEach((pm) => {
+            const tag = curIsMetric ? `${pm.label}: ${pm.mm.toFixed(1)} mm` : `${pm.label}: ${pm.formatted16}`;
             drawLineWithTag(ctx, pm.p1, pm.p2, '#10b981', tag, true);
           });
 
           // Reference caliper (amber)
-          const refTag = isMetric
-            ? `REF ${refPipe.outerODMm.toFixed(1)} mm`
-            : `REF ${refPipe.outerOD.toFixed(3)}"`;
-          drawLineWithTag(ctx, r1, r2, '#f59e0b', refTag);
-          if (!scaleLocked) {
-            drawHandle(ctx, r1, 'R1', '#f59e0b');
-            drawHandle(ctx, r2, 'R2', '#f59e0b');
+          const refTag = curIsMetric
+            ? `REF ${curRefPipe.outerODMm.toFixed(1)} mm`
+            : `REF ${curRefPipe.outerOD.toFixed(3)}"`;
+          drawLineWithTag(ctx, curR1, curR2, '#f59e0b', refTag);
+          if (!curScaleLocked) {
+            drawHandle(ctx, curR1, 'R1', '#f59e0b');
+            drawHandle(ctx, curR2, 'R2', '#f59e0b');
           }
 
           // Active measurement caliper (cyan)
-          if (activeMeasure) {
-            const mTag = isMetric
-              ? `${activeMeasure.mm.toFixed(1)} mm`
-              : `${activeMeasure.formatted16} (${activeMeasure.inches.toFixed(2)}")`;
-            drawLineWithTag(ctx, m1, m2, '#38bdf8', mTag);
-            drawHandle(ctx, m1, 'M1', '#38bdf8');
-            drawHandle(ctx, m2, 'M2', '#38bdf8');
+          if (curActiveMeasure) {
+            const mTag = curIsMetric
+              ? `${curActiveMeasure.mm.toFixed(1)} mm`
+              : `${curActiveMeasure.formatted16} (${curActiveMeasure.inches.toFixed(2)}")`;
+            drawLineWithTag(ctx, curM1, curM2, '#38bdf8', mTag);
+            drawHandle(ctx, curM1, 'M1', '#38bdf8');
+            drawHandle(ctx, curM2, 'M2', '#38bdf8');
           }
 
           // 3x Touch Magnifier Loupe while dragging any handle
-          if (hasSourceFrame && activeHandle) {
+          if (hasSourceFrame && curActiveHandle) {
             const handleMap: Record<HandleId, { pt: Point2D; color: string }> = {
-              r1: { pt: r1, color: '#f59e0b' },
-              r2: { pt: r2, color: '#f59e0b' },
-              m1: { pt: m1, color: '#38bdf8' },
-              m2: { pt: m2, color: '#38bdf8' },
+              r1: { pt: curR1, color: '#f59e0b' },
+              r2: { pt: curR2, color: '#f59e0b' },
+              m1: { pt: curM1, color: '#38bdf8' },
+              m2: { pt: curM2, color: '#38bdf8' },
             };
-            const cur = handleMap[activeHandle];
+            const cur = handleMap[curActiveHandle];
             drawMagnifierLoupe(ctx, rawCanvas, cur.pt, cur.color);
           }
         }
@@ -371,21 +394,7 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [
-    cameraActive,
-    frozenDataUrl,
-    canvasSize,
-    r1,
-    r2,
-    m1,
-    m2,
-    scaleLocked,
-    activeHandle,
-    pinned,
-    refPipe,
-    activeMeasure,
-    isMetric,
-  ]);
+  }, [cameraActive, frozenDataUrl, canvasSize, staticRedrawKey]);
 
   const startCamera = async () => {
     setCameraError(null);

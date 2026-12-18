@@ -129,3 +129,21 @@ export function deleteCustomSpecPreset(id: string): IndustrialSpecPreset[] {
   }
   return [...BUILT_IN_SPEC_PRESETS, ...currentCustom];
 }
+
+export function loadCustomSpecPresets(): IndustrialSpecPreset[] {
+  return loadSpecPresets().filter((p) => !p.builtIn);
+}
+
+export function replaceCustomSpecPresets(presets: IndustrialSpecPreset[]): IndustrialSpecPreset[] {
+  const clean = (Array.isArray(presets) ? presets : [])
+    .filter((p) => p && typeof p === 'object' && !p.builtIn && typeof p.name === 'string')
+    .slice(0, 12);
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(CUSTOM_SPEC_PRESETS_KEY, JSON.stringify(clean));
+    }
+  } catch {
+    // Ignore quota errors
+  }
+  return [...BUILT_IN_SPEC_PRESETS, ...clean];
+}

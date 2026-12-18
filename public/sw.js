@@ -1,4 +1,4 @@
-const CACHE_NAME = 'insulation-pro-v3.23.0';
+const CACHE_NAME = 'insulation-pro-v3.24.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -77,6 +77,6 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((m) => m || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
+      .catch(() => caches.match(req).then((m) => m || (req.mode === 'navigate' ? caches.match('./index.html') : null)).then((r) => r || new Response('', { status: 503, statusText: 'Offline' })))
   );
 });

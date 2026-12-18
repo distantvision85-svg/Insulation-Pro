@@ -20,6 +20,7 @@ export interface ProjectCncPackOptions {
   photosById?: Record<string, string>;
   notepadEntries?: NotepadEntry[];
   notepadPhotosById?: Record<string, string>;
+  unitSystem?: 'imperial' | 'metric';
 }
 
 export function buildProjectCncPackEntries(
@@ -32,6 +33,7 @@ export function buildProjectCncPackEntries(
     photosById = {},
     notepadEntries = [],
     notepadPhotosById = {},
+    unitSystem = 'imperial',
   } = options;
 
   const bom = computeProjectBom(project);
@@ -66,7 +68,7 @@ export function buildProjectCncPackEntries(
   layoutItems.forEach((item, idx) => {
     const params = (item.parameters || {}) as LayoutParams;
     if (!params.type) return;
-    const dxf = buildDxfContent(params, item.results || [], []);
+    const dxf = buildDxfContent(params, item.results || [], item.ordinates || [], unitSystem);
     const num = String(idx + 1).padStart(2, '0');
     entries.push({
       name: `dxf/${num}-${slugify(item.name)}.dxf`,

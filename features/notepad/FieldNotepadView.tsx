@@ -58,6 +58,8 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pendingAttachments, setPendingAttachments] = useState<NotepadAttachment[]>([]);
   const [blobUrls, setBlobUrls] = useState<Record<string, string>>({});
+  const blobUrlsRef = useRef<Record<string, string>>({});
+  const isMountedRef = useRef(true);
   const [lightboxUrl, setLightboxUrl] = useState<{ url: string; name: string } | null>(null);
 
   // Audio recording state
@@ -82,6 +84,23 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
     saveNotepadEntries(entries);
   }, [entries]);
 
+  const revokeAttachmentUrls = (ids: string[]) => {
+    if (ids.length === 0) return;
+    let changed = false;
+    const next = { ...blobUrlsRef.current };
+    for (const id of ids) {
+      if (next[id]) {
+        URL.revokeObjectURL(next[id]);
+        delete next[id];
+        changed = true;
+      }
+    }
+    if (changed) {
+      blobUrlsRef.current = next;
+      if (isMountedRef.current) setBlobUrls(next);
+    }
+  };
+
   // Hydrate Object URLs for all visible attachments
   useEffect(() => {
     let cancelled = false;
@@ -89,7 +108,7 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
       ...pendingAttachments,
       ...entries.flatMap((e) => e.attachments || []),
     ];
-    const missing = allAtts.filter((a) => !blobUrls[a.id]);
+    const missing = allAtts.filter((a) => !blobUrlsRef.current[a.id]);
     if (missing.length === 0) return;
 
     Promise.all(
@@ -99,13 +118,24 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
         return { id: att.id, url: URL.createObjectURL(blob) };
       })
     ).then((loaded) => {
-      if (cancelled) return;
+      if (cancelled || !isMountedRef.current) {
+        for (const item of loaded) {
+          if (item) URL.revokeObjectURL(item.url);
+        }
+        return;
+      }
       const patch: Record<string, string> = {};
       for (const item of loaded) {
-        if (item) patch[item.id] = item.url;
+        if (!item) continue;
+        if (blobUrlsRef.current[item.id]) {
+          URL.revokeObjectURL(item.url);
+        } else {
+          patch[item.id] = item.url;
+        }
       }
       if (Object.keys(patch).length > 0) {
-        setBlobUrls((prev) => ({ ...prev, ...patch }));
+        blobUrlsRef.current = { ...blobUrlsRef.current, ...patch };
+        setBlobUrls(blobUrlsRef.current);
       }
     });
 
@@ -114,15 +144,23 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
     };
   }, [entries, pendingAttachments]);
 
-  // Cleanup recorder on unmount
+  // Cleanup recorder, speech recognition, and Object URLs on unmount
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       if (timerRef.current) window.clearInterval(timerRef.current);
+      if (speechRecRef.current) {
+        try { speechRecRef.current.stop(); } catch {}
+        speechRecRef.current = null;
+      }
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
         try {
           mediaRecorderRef.current.stop();
         } catch {}
       }
+      (Object.values(blobUrlsRef.current) as string[]).forEach((url) => URL.revokeObjectURL(url));
+      blobUrlsRef.current = {};
     };
   }, []);
 
@@ -134,8 +172,10 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
       setMediaError('Offline media storage unavailable in this browser context.');
       return;
     }
+    if (!isMountedRef.current) return;
     const url = URL.createObjectURL(file);
-    setBlobUrls((prev) => ({ ...prev, [id]: url }));
+    blobUrlsRef.current = { ...blobUrlsRef.current, [id]: url };
+    setBlobUrls(blobUrlsRef.current);
     const att: NotepadAttachment = {
       id,
       kind,
@@ -222,6 +262,7 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
           window.clearInterval(timerRef.current);
           timerRef.current = null;
         }
+        if (!isMountedRef.current) return;
         setIsRecording(false);
         const durSec = Math.max(1, Math.round((Date.now() - recordStartRef.current) / 1000));
         const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
@@ -288,6 +329,8 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
   };
 
   const handleDeleteEntry = async (entry: NotepadEntry) => {
+    const attIds = (entry.attachments || []).map((a) => a.id);
+    revokeAttachmentUrls(attIds);
     for (const att of entry.attachments || []) {
       await deleteMediaBlob(att.id);
     }
@@ -302,6 +345,7 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
   };
 
   const handleRemovePendingAttachment = async (attId: string) => {
+    revokeAttachmentUrls([attId]);
     await deleteMediaBlob(attId);
     setPendingAttachments((prev) => prev.filter((a) => a.id !== attId));
   };

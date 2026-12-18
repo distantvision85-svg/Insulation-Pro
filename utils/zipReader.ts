@@ -1,3 +1,5 @@
+import { crc32 } from './zipBuilder';
+
 /**
  * Zero-dependency PKZIP (Store mode, method 0) archive reader.
  * Pairs with utils/zipBuilder.ts for 1-tap full portable backup restore.
@@ -22,6 +24,7 @@ export function readZipArchive(bytes: Uint8Array): ZipExtractedEntry[] {
       break;
     }
     const compression = view.getUint16(offset + 8, true);
+    const expectedCrc = view.getUint32(offset + 14, true);
     const compressedSize = view.getUint32(offset + 18, true);
     const nameLen = view.getUint16(offset + 26, true);
     const extraLen = view.getUint16(offset + 28, true);
@@ -40,6 +43,9 @@ export function readZipArchive(bytes: Uint8Array): ZipExtractedEntry[] {
     }
 
     const data = bytes.slice(dataStart, dataEnd);
+    if (expectedCrc !== 0 && crc32(data) !== expectedCrc) {
+      throw new Error(`Corrupted ZIP entry "${name}": CRC-32 checksum mismatch.`);
+    }
     entries.push({ name, data });
     offset = dataEnd;
   }

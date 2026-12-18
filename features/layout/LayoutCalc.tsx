@@ -314,8 +314,21 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
   }, [activeModule, fullParams]);
 
   const singleNest = useMemo(
-    () => computeSingleLayoutNesting(fullParams, results, ordinates, nestStock),
-    [fullParams, results, ordinates, nestStock]
+    () =>
+      activeSubTab === SubTab.GUIDE
+        ? computeSingleLayoutNesting(fullParams, results, ordinates, nestStock)
+        : {
+            sheetWidth: nestStock === '36x120' ? 36 : 48,
+            sheetHeight: nestStock === '36x120' ? 120 : 96,
+            sheetFraction: 0,
+            nestedLinearIn: 0,
+            metalAreaSqFt: 0,
+            interlocked: false,
+            savedPercent: 0,
+            note: '',
+            pieces: [],
+          },
+    [activeSubTab, fullParams, results, ordinates, nestStock]
   );
 
   const layoutPresets = useMemo(
@@ -429,9 +442,13 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
     let rafId = 0;
     let last = performance.now();
     const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      setOrbit(prev => ({ ...prev, yaw: (prev.yaw + dt * 26) % 360 }));
+      const elapsed = now - last;
+      // Cap 3D auto-spin React updates to ~30fps and pause when tab is backgrounded
+      if (!document.hidden && elapsed >= 32) {
+        const dt = Math.min(0.1, elapsed / 1000);
+        last = now;
+        setOrbit(prev => ({ ...prev, yaw: (prev.yaw + dt * 26) % 360 }));
+      }
       rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
@@ -739,7 +756,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                       <Printer className="w-3.5 h-3.5" /> 1:1 Print
                     </button>
                     <button
-                      onClick={() => downloadDxfPattern(fullParams, results, ordinates)}
+                      onClick={() => downloadDxfPattern(fullParams, results, ordinates, settings.unitSystem)}
                       className="px-3 py-2 bg-white/15 hover:bg-white/25 rounded-xl text-[11px] font-black uppercase tracking-widest flex items-center gap-1.5 active:scale-95 transition-all"
                       title="Download AutoCAD R12 DXF"
                     >
@@ -1135,7 +1152,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                       <span className="text-[11px] font-black uppercase tracking-widest">1:1 PDF</span>
                     </button>
                     <button
-                      onClick={() => { downloadDxfPattern(fullParams, results, ordinates); setIsSettingsOpen(false); }}
+                      onClick={() => { downloadDxfPattern(fullParams, results, ordinates, settings.unitSystem); setIsSettingsOpen(false); }}
                       className="p-3 bg-slate-800 border border-white/5 rounded-2xl flex flex-col items-center gap-1.5 text-slate-300 hover:border-indigo-500/50 transition-all"
                     >
                       <Download className="w-4 h-4" />

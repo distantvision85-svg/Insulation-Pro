@@ -33,8 +33,13 @@ function precacheManifestPlugin(): Plugin {
   };
 }
 
+const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf-8'));
+
 export default defineConfig({
   base: './',
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version || '3.24.0'),
+  },
   server: {
     port: 3000,
     host: '0.0.0.0',
@@ -48,9 +53,20 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom'],
-          'lucide-icons': ['lucide-react'],
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (
+              id.includes('/react-dom/') ||
+              id.includes('/react/') ||
+              id.includes('/scheduler/')
+            ) {
+              return 'react-vendor';
+            }
+            if (id.includes('/lucide-react/')) {
+              return 'lucide-icons';
+            }
+          }
+          return undefined;
         },
       },
     },

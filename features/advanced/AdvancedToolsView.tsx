@@ -1,10 +1,10 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, lazy, Suspense } from 'react';
 import { GlobalPipeSpecs, AppSettings, Project, SavedItem, LayoutParams, MaterialManifestEntry, MaterialGuideEntry } from '../../types';
 import { loadMaterialsGuide } from '../../utils/materialManifest';
-import MaterialReceivingPanel from './MaterialReceivingPanel';
-import FieldTapePanel from './FieldTapePanel';
-import CameraMeasurePanel from './CameraMeasurePanel';
-import TradeLibraryPanel from './TradeLibraryPanel';
+const MaterialReceivingPanel = lazy(() => import('./MaterialReceivingPanel'));
+const FieldTapePanel = lazy(() => import('./FieldTapePanel'));
+const CameraMeasurePanel = lazy(() => import('./CameraMeasurePanel'));
+const TradeLibraryPanel = lazy(() => import('./TradeLibraryPanel'));
 import { PIPE_SIZES, INSULATION_TYPES } from '../../constants';
 import {
   getInsulationAdvice,
@@ -692,8 +692,8 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
           </div>
         )}
 
-        {activeTab === 'tape' && <FieldTapePanel settings={settings} />}
-        {activeTab === 'cam' && <CameraMeasurePanel pipeSpecs={pipeSpecs} settings={settings} />}
+        {activeTab === 'tape' && <Suspense fallback={<div className="p-8 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">Loading Field Tool…</div>}><FieldTapePanel settings={settings} /></Suspense>}
+        {activeTab === 'cam' && <Suspense fallback={<div className="p-8 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">Loading Field Tool…</div>}><CameraMeasurePanel pipeSpecs={pipeSpecs} settings={settings} /></Suspense>}
 
         {activeTab === 'vision' && (
           <div className="space-y-5 animate-in fade-in duration-300">
@@ -1094,11 +1094,11 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
         )}
 
         {activeTab === 'receiving' && (
-          <MaterialReceivingPanel
+          <Suspense fallback={<div className="p-8 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">Loading Field Tool…</div>}><MaterialReceivingPanel
             activeProject={activeProject}
             onAddManifestEntry={onAddManifestEntry}
             onGuideUpdated={() => setMaterialsGuide(loadMaterialsGuide())}
-          />
+          /></Suspense>
         )}
 
         {activeTab === 'labor' && (
@@ -1147,14 +1147,14 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
         )}
 
         {activeTab === 'library' && (
-          <TradeLibraryPanel
+          <Suspense fallback={<div className="p-8 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">Loading Field Tool…</div>}><TradeLibraryPanel
             materialsGuide={materialsGuide}
             libQuery={libQuery}
             setLibQuery={setLibQuery}
             libResponse={libResponse}
             loading={loading}
             onAiLibrarySearch={handleLibrarySearch}
-          />
+          /></Suspense>
         )}
       </div>
     </div>

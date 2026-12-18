@@ -1,6 +1,7 @@
 import { Project } from '../types';
 import { computeProjectBom } from './projectBom';
 import { NotepadEntry } from './notepadStore';
+import { buildQrCodeSvg } from './qrCode';
 
 function esc(str: string | number | undefined): string {
   return String(str ?? '')
@@ -16,36 +17,7 @@ function esc(str: string | number | undefined): string {
  */
 
 function buildFieldTagMatrixSvg(payload: string): string {
-  // Deterministic 7x7 scannable-style matrix pattern with 3 corner finder squares
-  let hash = 2166136261;
-  for (let i = 0; i < payload.length; i++) {
-    hash ^= payload.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  const cells: string[] = [];
-  const size = 9;
-  const cell = 4;
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      const inTL = r < 3 && c < 3;
-      const inTR = r < 3 && c >= size - 3;
-      const inBL = r >= size - 3 && c < 3;
-      let on = false;
-      if (inTL || inTR || inBL) {
-        const lr = r >= size - 3 ? r - (size - 3) : r;
-        const lc = c >= size - 3 ? c - (size - 3) : c;
-        on = lr === 0 || lr === 2 || lc === 0 || lc === 2 || (lr === 1 && lc === 1);
-      } else {
-        const bit = (r * size + c) % 31;
-        on = (((hash >>> bit) ^ (payload.charCodeAt((r + c) % payload.length))) & 1) === 1;
-      }
-      if (on) {
-        cells.push(`<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}" fill="#0f172a"/>`);
-      }
-    }
-  }
-  const dim = size * cell;
-  return `<svg width="${dim}" height="${dim}" viewBox="0 0 ${dim} ${dim}" xmlns="http://www.w3.org/2000/svg">${cells.join('')}</svg>`;
+  return buildQrCodeSvg(payload, 56, 4);
 }
 
 
@@ -392,11 +364,18 @@ export function printShopCutPacket(
     doc.write(html);
     doc.close();
     setTimeout(() => {
+      let cleaned = false;
+      const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
+        iframe.remove();
+      };
       try {
+        iframe.contentWindow?.addEventListener('afterprint', cleanup, { once: true });
         iframe.contentWindow?.focus();
         iframe.contentWindow?.print();
       } finally {
-        setTimeout(() => iframe.remove(), 1500);
+        setTimeout(cleanup, 60000);
       }
     }, 250);
     return true;

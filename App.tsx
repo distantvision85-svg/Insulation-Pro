@@ -87,6 +87,7 @@ const App: React.FC = () => {
   const [editingTakeOff, setEditingTakeOff] = useState<{ projectId: string; item: SavedItem } | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const quotaWarnedRef = useRef(false);
 
   const [globalPipeSpecs, setGlobalPipeSpecs] = useState<GlobalPipeSpecs>({
     nominal: "6",
@@ -135,7 +136,10 @@ const App: React.FC = () => {
     try {
       localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(projects));
     } catch {
-      // Ignore quota errors
+      if (!quotaWarnedRef.current) {
+        quotaWarnedRef.current = true;
+        showToast('Storage nearly full — export a ZIP backup in Settings and archive old jobs.');
+      }
     }
   }, [projects]);
 
@@ -143,7 +147,10 @@ const App: React.FC = () => {
     try {
       localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
     } catch {
-      // Ignore quota errors
+      if (!quotaWarnedRef.current) {
+        quotaWarnedRef.current = true;
+        showToast('Browser storage full — settings may not persist until space is freed.');
+      }
     }
   }, [settings]);
 
@@ -200,7 +207,7 @@ const App: React.FC = () => {
         };
       });
       if (deletedPhotoId) {
-        const stillUsed = next.some(p => p.items.some(i => i.photoId === deletedPhotoId));
+        const stillUsed = next.some(p => p.items.some(i => i.photoId === deletedPhotoId) || (p.manifest || []).some(m => m.photoId === deletedPhotoId));
         if (!stillUsed) void deletePhotoThumbnail(deletedPhotoId);
       }
       return next;
