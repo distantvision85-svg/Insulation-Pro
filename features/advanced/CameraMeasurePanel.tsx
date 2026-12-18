@@ -635,7 +635,7 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
               Reference Pipe Size
             </label>
             <select
@@ -652,7 +652,7 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
               Ref Insulation
             </label>
             <select
@@ -669,7 +669,7 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
               Ref Jacket Cladding
             </label>
             <select
@@ -686,7 +686,7 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
           </div>
 
           <div className="bg-slate-950 border border-amber-500/30 rounded-lg px-3 py-2 flex flex-col justify-center">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
               Locked Ref OD {refPipe.isAstmStepped ? '(C585)' : ''}
             </span>
             <span className="text-sm font-black text-white font-mono">

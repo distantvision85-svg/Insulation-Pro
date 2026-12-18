@@ -145,6 +145,10 @@ body {
   --ip-accent: #ea580c;
   --ip-accent-soft: #fb923c;
   --ip-accent-2: #f59e0b;
+  --ip-accent-bg: rgba(234, 88, 12, 0.22);
+  --ip-accent-border: rgba(251, 146, 60, 0.42);
+  --ip-hero-glow: rgba(234, 88, 12, 0.24);
+  --ip-hero-glow-2: rgba(245, 158, 11, 0.14);
   --ip-border: rgba(251, 146, 60, 0.18);
 }
 
@@ -154,8 +158,12 @@ body {
   --ip-surface: #fffdf9;
   --ip-surface-2: #ede4d6;
   --ip-accent: #c2410c;
-  --ip-accent-soft: #ea580c;
+  --ip-accent-soft: #c2410c;
   --ip-accent-2: #b45309;
+  --ip-accent-bg: rgba(194, 65, 12, 0.14);
+  --ip-accent-border: rgba(194, 65, 12, 0.36);
+  --ip-hero-glow: rgba(194, 65, 12, 0.16);
+  --ip-hero-glow-2: rgba(180, 83, 9, 0.10);
   --ip-border: rgba(68, 64, 60, 0.18);
 }
 
@@ -164,9 +172,13 @@ body {
   --ip-bg: #e2e8f0;
   --ip-surface: #f8fafc;
   --ip-surface-2: #cbd5e1;
-  --ip-accent: #ea580c;
-  --ip-accent-soft: #f97316;
-  --ip-accent-2: #0284c7;
+  --ip-accent: #0284c7;
+  --ip-accent-soft: #0369a1;
+  --ip-accent-2: #ea580c;
+  --ip-accent-bg: rgba(2, 132, 199, 0.14);
+  --ip-accent-border: rgba(2, 132, 199, 0.36);
+  --ip-hero-glow: rgba(2, 132, 199, 0.15);
+  --ip-hero-glow-2: rgba(234, 88, 12, 0.10);
   --ip-border: rgba(30, 41, 59, 0.16);
 }
 
@@ -178,6 +190,10 @@ body {
   --ip-accent: #ca8a04;
   --ip-accent-soft: #facc15;
   --ip-accent-2: #06b6d4;
+  --ip-accent-bg: rgba(234, 179, 8, 0.20);
+  --ip-accent-border: rgba(250, 204, 21, 0.42);
+  --ip-hero-glow: rgba(234, 179, 8, 0.18);
+  --ip-hero-glow-2: rgba(6, 182, 212, 0.16);
   --ip-border: rgba(56, 189, 248, 0.18);
 }
 
@@ -189,6 +205,10 @@ body {
   --ip-accent: #c26a26;
   --ip-accent-soft: #e08e45;
   --ip-accent-2: #14b8a6;
+  --ip-accent-bg: rgba(194, 106, 38, 0.22);
+  --ip-accent-border: rgba(224, 142, 69, 0.45);
+  --ip-hero-glow: rgba(194, 106, 38, 0.22);
+  --ip-hero-glow-2: rgba(20, 184, 166, 0.14);
   --ip-border: rgba(224, 142, 69, 0.2);
 }
 
@@ -200,6 +220,10 @@ body {
   --ip-accent: #0284c7;
   --ip-accent-soft: #38bdf8;
   --ip-accent-2: #67e8f9;
+  --ip-accent-bg: rgba(14, 165, 233, 0.22);
+  --ip-accent-border: rgba(56, 189, 248, 0.45);
+  --ip-hero-glow: rgba(14, 165, 233, 0.24);
+  --ip-hero-glow-2: rgba(103, 232, 249, 0.14);
   --ip-border: rgba(56, 189, 248, 0.22);
 }
 
@@ -295,4 +319,31 @@ body {
 }
 [data-app-theme] .border-orange-500 {
   border-color: var(--ip-accent-soft) !important;
+}
+
+/* Theme-driven structural utility classes (v3.23.0) */
+.ip-hero-backdrop {
+  background: linear-gradient(135deg, var(--ip-hero-glow, rgba(234, 88, 12, 0.22)) 0%, transparent 55%, var(--ip-hero-glow-2, rgba(6, 182, 212, 0.14)) 100%);
+}
+.ip-accent-pill {
+  background-color: var(--ip-accent-bg, rgba(234, 88, 12, 0.2)) !important;
+  color: var(--ip-accent-soft, #fb923c) !important;
+  border-color: var(--ip-accent-border, rgba(251, 146, 60, 0.4)) !important;
+}
+.ip-subtab-active {
+  border-bottom-color: var(--ip-accent-soft, #fb923c) !important;
+  background-color: var(--ip-accent-bg, rgba(234, 88, 12, 0.16)) !important;
+  color: var(--ip-accent-soft, #fb923c) !important;
+}
+.ip-seg-bar {
+  background-color: var(--ip-surface) !important;
+  border-color: var(--ip-border) !important;
+}
+.ip-seg-active {
+  background-color: var(--ip-accent) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+.ip-seg-active * {
+  color: #ffffff !important;
 }

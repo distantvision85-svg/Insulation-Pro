@@ -125,7 +125,7 @@ export const ValveBoxModule: LayoutModule = {
         <div className="bg-slate-900 p-6 rounded-[36px] border border-white/5 shadow-2xl space-y-4">
           <div className="flex items-center gap-2 px-1">
             <Box className="w-4 h-4 text-orange-400" />
-            <label className="text-[10px] font-black text-white uppercase tracking-widest">
+            <label className="text-[11px] font-black text-white uppercase tracking-widest">
               ASME Valve &amp; Flange Catalog
             </label>
           </div>
@@ -260,10 +260,10 @@ export const ValveBoxModule: LayoutModule = {
         {spec.hasBonnet && (
           <div className="bg-slate-900 p-5 rounded-[32px] border border-white/5 space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest">
+              <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest">
                 Bonnet C-to-Top Override (in)
               </label>
-              <span className="text-[9px] font-black text-cyan-400 uppercase">{spec.bonnetNote}</span>
+              <span className="text-[11px] font-black text-cyan-400 uppercase">{spec.bonnetNote}</span>
             </div>
             <input
               type="text"
@@ -287,7 +287,7 @@ export const ValveBoxModule: LayoutModule = {
 
         <div className="bg-slate-900/80 p-5 rounded-[32px] border border-emerald-500/20 flex items-center gap-3">
           <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
-          <div className="text-[10px] font-bold text-slate-300 uppercase leading-relaxed">
+          <div className="text-[11px] font-bold text-slate-300 uppercase leading-relaxed">
             <span className="text-emerald-400 block">{spec.standardRef}</span>
             Flange OD {spec.flangeOD.toFixed(2)}" • F-to-F {spec.faceToFace.toFixed(2)}" → Box {spec.boxOD.toFixed(2)}" Ø × {spec.boxLength.toFixed(2)}" L
             {spec.hasBonnet && (

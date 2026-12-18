@@ -116,7 +116,7 @@ export const OffsetTeeModule: LayoutModule = {
         <div className="bg-slate-900 p-6 rounded-[36px] border border-white/5 shadow-2xl space-y-4">
           <div className="flex items-center gap-2 px-1">
             <ArrowLeftRight className="w-4 h-4 text-orange-400" />
-            <span className="text-[10px] font-black text-white uppercase tracking-widest">Offset Branch Spec</span>
+            <span className="text-[11px] font-black text-white uppercase tracking-widest">Offset Branch Spec</span>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
@@ -162,7 +162,7 @@ export const OffsetTeeModule: LayoutModule = {
               <select
                 value={params.insulationThickness ?? 1.5}
                 onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}
-                className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[10px] font-black text-white border border-white/5 outline-none"
+                className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none"
               >
                 {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).map((v) => (
                   <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}</option>
@@ -174,7 +174,7 @@ export const OffsetTeeModule: LayoutModule = {
               <select
                 value={params.lap ?? settings?.defaultLap ?? 2}
                 onChange={(e) => setParams({ ...params, lap: parseFloat(e.target.value) })}
-                className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[10px] font-black text-white border border-white/5 outline-none"
+                className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none"
               >
                 {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 2).map((v) => (
                   <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}</option>
@@ -379,7 +379,7 @@ export const TrueWyeModule: LayoutModule = {
       <div className="bg-slate-900 p-6 rounded-[36px] border border-white/5 shadow-2xl space-y-4">
         <div className="flex items-center gap-2 px-1">
           <GitBranch className="w-4 h-4 text-cyan-400" />
-          <span className="text-[10px] font-black text-white uppercase tracking-widest">True Wye / Breeching Spec</span>
+          <span className="text-[11px] font-black text-white uppercase tracking-widest">True Wye / Breeching Spec</span>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
@@ -412,7 +412,7 @@ export const TrueWyeModule: LayoutModule = {
             <select
               value={params.insulationThickness ?? 1.5}
               onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}
-              className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[10px] font-black text-white border border-white/5 outline-none"
+              className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none"
             >
               {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).map((v) => (
                 <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}</option>
@@ -424,7 +424,7 @@ export const TrueWyeModule: LayoutModule = {
             <select
               value={params.lap ?? settings?.defaultLap ?? 2}
               onChange={(e) => setParams({ ...params, lap: parseFloat(e.target.value) })}
-              className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[10px] font-black text-white border border-white/5 outline-none"
+              className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none"
             >
               {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 2).map((v) => (
                 <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}</option>
@@ -617,7 +617,7 @@ export const PipeOnConeModule: LayoutModule = {
       <div className="bg-slate-900 p-6 rounded-[36px] border border-white/5 shadow-2xl space-y-4">
         <div className="flex items-center gap-2 px-1">
           <Compass className="w-4 h-4 text-emerald-400" />
-          <span className="text-[10px] font-black text-white uppercase tracking-widest">Pipe-on-a-Cone Spec</span>
+          <span className="text-[11px] font-black text-white uppercase tracking-widest">Pipe-on-a-Cone Spec</span>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
@@ -632,18 +632,18 @@ export const PipeOnConeModule: LayoutModule = {
         <div className="grid grid-cols-3 gap-2">
           <div className="space-y-1">
             <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Branch OD</label>
-            <NumericInput min={1} value={params.sideWidth ?? 4.5} onChange={(v) => setParams({ ...params, sideWidth: v })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[10px] font-black text-white border border-white/5 outline-none" />
+            <NumericInput min={1} value={params.sideWidth ?? 4.5} onChange={(v) => setParams({ ...params, sideWidth: v })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none" />
           </div>
           <div className="space-y-1">
             <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Cone H (in)</label>
-            <NumericInput min={4} value={params.height ?? 16} onChange={(v) => setParams({ ...params, height: v })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[10px] font-black text-white border border-white/5 outline-none" />
+            <NumericInput min={4} value={params.height ?? 16} onChange={(v) => setParams({ ...params, height: v })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none" />
           </div>
           <div className="space-y-1">
             <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insulation</label>
             <select
               value={params.insulationThickness ?? 1.5}
               onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}
-              className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[10px] font-black text-white border border-white/5 outline-none"
+              className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none"
             >
               {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).map((v) => (
                 <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}</option>

@@ -93,7 +93,7 @@ const SharedInputs: React.FC<{
         ) : (
           <CircleDot className="w-4 h-4 text-indigo-400" />
         )}
-        <label className="text-[10px] font-black text-white uppercase tracking-widest">
+        <label className="text-[11px] font-black text-white uppercase tracking-widest">
           {showSplitLap ? '2-PC Split Cap Spec' : '1-PC Blind Cap Spec'}
         </label>
       </div>
@@ -179,7 +179,7 @@ const SharedInputs: React.FC<{
 
     <div className="bg-slate-900/70 p-5 rounded-[32px] border border-white/5 flex items-center gap-3">
       <Scissors className="w-4 h-4 text-cyan-400 shrink-0" />
-      <p className="text-[10px] font-bold text-slate-400 uppercase leading-relaxed">
+      <p className="text-[11px] font-bold text-slate-400 uppercase leading-relaxed">
         {showSplitLap
           ? 'Cut 2 identical split halves. Each half wraps 180° around the continuing pipe plus Split Lap on both seams.'
           : 'Single circular blank with radial crimp tabs folded 90° around the insulated jacket OD.'}

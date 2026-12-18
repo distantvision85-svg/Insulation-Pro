@@ -70,7 +70,7 @@ export const OffsetModule: LayoutModule = {
       <div className="bg-slate-900/50 backdrop-blur-md rounded-[32px] p-5 border border-white/5 shadow-xl">
         <div className="flex items-center gap-2 mb-4">
           <Target className="w-3 h-3 text-indigo-400" />
-          <span className="text-[9px] font-black text-white uppercase tracking-widest">Pipe Blueprint</span>
+          <span className="text-[11px] font-black text-white uppercase tracking-widest">Pipe Blueprint</span>
         </div>
         <div className="grid grid-cols-1 gap-3">
           <div className="space-y-1">

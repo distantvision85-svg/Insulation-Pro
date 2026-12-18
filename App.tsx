@@ -556,6 +556,7 @@ const App: React.FC = () => {
             onNavigate={handleNavigate}
             onNavigateDestination={handleNavigateDestination}
             projects={projects}
+            activeProject={projects.find((p) => p.id === resolvedActiveProjectId) || projects[0] || null}
             pipeSpecs={globalPipeSpecs}
             settings={settings}
             features={settings.features}

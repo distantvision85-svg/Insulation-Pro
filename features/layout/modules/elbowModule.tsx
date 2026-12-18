@@ -146,7 +146,7 @@ export const ElbowModule: LayoutModule = {
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2">
               <Ruler className="w-3 h-3 text-indigo-400" />
-              <span className="text-[9px] font-black text-white uppercase tracking-widest">Sweep Geometry</span>
+              <span className="text-[11px] font-black text-white uppercase tracking-widest">Sweep Geometry</span>
             </div>
           </div>
 
@@ -163,7 +163,7 @@ export const ElbowModule: LayoutModule = {
                       setParams({ ...params, nominal: size.nominal, mainDiameter: size.ips });
                     }
                   }}
-                  className="w-full h-10 bg-slate-800 rounded-xl px-3 text-[10px] font-black text-white border border-white/5 outline-none appearance-none focus:border-indigo-500"
+                  className="w-full h-10 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none appearance-none focus:border-indigo-500"
                 >
                   {PIPE_SIZES.filter(s => s.ips > 0).map(s => <option key={s.nominal} value={s.nominal}>{s.nominal}" NPS</option>)}
                 </select>
@@ -175,7 +175,7 @@ export const ElbowModule: LayoutModule = {
               <select
                 value={params.numPieces || 4}
                 onChange={e => setParams({ ...params, numPieces: parseInt(e.target.value, 10) })}
-                className="w-full h-10 bg-slate-800 rounded-xl px-3 text-[10px] font-black text-white border border-white/5 outline-none"
+                className="w-full h-10 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none"
               >
                 {[2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 24].map(v => <option key={v} value={v}>{v} Pieces</option>)}
               </select>
@@ -185,13 +185,13 @@ export const ElbowModule: LayoutModule = {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div className="space-y-1">
               <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Total Angle</label>
-              <select value={params.angle || 90} onChange={e => setParams({ ...params, angle: parseInt(e.target.value, 10) })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[10px] font-black text-white border border-white/5 outline-none">
+              <select value={params.angle || 90} onChange={e => setParams({ ...params, angle: parseInt(e.target.value, 10) })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none">
                 {[30, 45, 60, 90].map(v => <option key={v} value={v}>{v}°</option>)}
               </select>
             </div>
             <div className="space-y-1">
               <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Insulation</label>
-              <select value={params.insulationThickness ?? 1.5} onChange={e => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[10px] font-black text-white border border-white/5 outline-none">
+              <select value={params.insulationThickness ?? 1.5} onChange={e => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none">
                 {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).map(v => (
                   <option key={v} value={v}>
                     {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
@@ -211,7 +211,7 @@ export const ElbowModule: LayoutModule = {
                     radius: nextType === 'Custom' ? (params.radius || npsInches * 1.5) : undefined
                   });
                 }}
-                className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[10px] font-black text-white border border-white/5 outline-none"
+                className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none"
               >
                 <option value="LR">Long (1.5×NPS)</option>
                 <option value="SR">Short (1.0×NPS)</option>
@@ -223,7 +223,7 @@ export const ElbowModule: LayoutModule = {
               <select
                 value={params.beadCrimpAllowance ?? 0.5}
                 onChange={e => setParams({ ...params, beadCrimpAllowance: parseFloat(e.target.value) })}
-                className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[10px] font-black text-white border border-white/5 outline-none"
+                className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none"
               >
                 {getFlangeWidthOptions(params.beadCrimpAllowance ?? 0.5, true).map(v => (
                   <option key={v} value={v}>
@@ -260,7 +260,7 @@ export const ElbowModule: LayoutModule = {
                     <select
                       value={seamOrd}
                       onChange={e => setParams({ ...params, lapOrdinate: parseInt(e.target.value, 10) })}
-                      className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[10px] font-black text-white border border-white/5 outline-none"
+                      className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none"
                     >
                       {Array.from({ length: halfStationCount }, (_, idx) => idx + 1).map(n => (
                         <option key={n} value={n}>
@@ -276,14 +276,14 @@ export const ElbowModule: LayoutModule = {
                       <button
                         type="button"
                         onClick={() => setParams({ ...params, lapDirection: 'left' })}
-                        className={`rounded-lg text-[9px] font-black uppercase transition-all ${lapDir === 'left' ? 'bg-orange-600 text-white shadow' : 'text-slate-400 hover:text-white'}`}
+                        className={`rounded-lg text-[11px] font-black uppercase transition-all ${lapDir === 'left' ? 'bg-orange-600 text-white shadow' : 'text-slate-400 hover:text-white'}`}
                       >
                         ← Left
                       </button>
                       <button
                         type="button"
                         onClick={() => setParams({ ...params, lapDirection: 'right' })}
-                        className={`rounded-lg text-[9px] font-black uppercase transition-all ${lapDir === 'right' ? 'bg-orange-600 text-white shadow' : 'text-slate-400 hover:text-white'}`}
+                        className={`rounded-lg text-[11px] font-black uppercase transition-all ${lapDir === 'right' ? 'bg-orange-600 text-white shadow' : 'text-slate-400 hover:text-white'}`}
                       >
                         Right →
                       </button>
@@ -295,7 +295,7 @@ export const ElbowModule: LayoutModule = {
                     <select
                       value={params.lap ?? settings?.defaultLap ?? 1.5}
                       onChange={e => setParams({ ...params, lap: parseFloat(e.target.value) })}
-                      className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[10px] font-black text-white border border-white/5 outline-none"
+                      className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none"
                     >
                       {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 1.5).map(v => (
                         <option key={v} value={v}>

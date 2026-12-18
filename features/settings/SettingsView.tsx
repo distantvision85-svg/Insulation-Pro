@@ -295,6 +295,13 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
   const [newPresetJacket, setNewPresetJacket] = useState(JACKET_TYPES[0]);
   const [newPresetThk, setNewPresetThk] = useState(1.5);
   const [newPresetLayers, setNewPresetLayers] = useState<1 | 2>(1);
+  const [activeSettingsTab, setActiveSettingsTab] = useState<'appearance' | 'units' | 'backups' | 'system'>('appearance');
+  const selectSettingsTab = (tab: 'appearance' | 'units' | 'backups' | 'system') => {
+    setActiveSettingsTab(tab);
+    if (tab === 'units') setOpenSections(prev => ({ ...prev, presets: true }));
+    if (tab === 'backups') setOpenSections(prev => ({ ...prev, backup: true, features: true }));
+    if (tab === 'system') setOpenSections(prev => ({ ...prev, auth: true }));
+  };
   const toggleSection = (key: 'auth' | 'features' | 'backup' | 'presets') =>
     setOpenSections(prev => ({ ...prev, [key]: !prev[key] }));
   const draftingVisuals: DraftingVisualSettings = {
@@ -314,8 +321,33 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
   };
 
   return (
-    <div className="p-4 space-y-6 pb-6">
-      <DashboardCustomizerSection settings={settings} setSettings={setSettings} />
+    <div className="p-4 space-y-5 pb-6">
+      <div className="ip-seg-bar sticky top-0 z-30 -mx-4 px-3 py-2 border-b shadow-sm">
+        <div className="grid grid-cols-4 gap-1">
+          {[
+            { id: 'appearance', label: 'Themes' },
+            { id: 'units', label: 'Units' },
+            { id: 'backups', label: 'Backups' },
+            { id: 'system', label: 'AI / App' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => selectSettingsTab(t.id as any)}
+              className={`min-h-[40px] px-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${
+                activeSettingsTab === t.id ? 'ip-seg-active' : 'text-slate-400 hover:bg-white/5'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {activeSettingsTab === 'appearance' && (
+        <DashboardCustomizerSection settings={settings} setSettings={setSettings} />
+      )}
+      {activeSettingsTab === 'system' && (
       <section className="space-y-3">
         <button
           type="button"
@@ -359,14 +391,14 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
             <button
               onClick={handleSaveAuth}
               disabled={!username.trim() || !password}
-              className="flex-1 py-3 bg-orange-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-40 active:scale-95 transition-all"
+              className="flex-1 py-3 bg-orange-600 text-white rounded-xl text-[11px] font-black uppercase tracking-widest disabled:opacity-40 active:scale-95 transition-all"
             >
               Save Credentials
             </button>
             <button
               onClick={handleTest}
               disabled={testing}
-              className="px-4 py-3 bg-slate-800 border border-white/10 text-slate-200 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 active:scale-95 transition-all disabled:opacity-50"
+              className="px-4 py-3 bg-slate-800 border border-white/10 text-slate-200 rounded-xl text-[11px] font-black uppercase tracking-widest flex items-center gap-1.5 active:scale-95 transition-all disabled:opacity-50"
             >
               <Wifi className="w-3.5 h-3.5" /> {testing ? 'Testing...' : 'Test'}
             </button>
@@ -389,13 +421,15 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
         </div>}
       </section>
 
+      )}
+      {activeSettingsTab === 'units' && (
       <section className="space-y-3">
         <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Unit & Shop Allowance Preferences</h2>
         <div className="bg-slate-900 rounded-3xl border border-white/10 divide-y divide-white/5 overflow-hidden shadow-xl">
           <div className="p-4 space-y-2.5">
             <div className="flex justify-between items-center">
               <span className="font-bold text-sm text-slate-200">Unit &amp; Readout Mode</span>
-              <span className="text-[10px] font-black uppercase tracking-wider text-orange-400">
+              <span className="text-[11px] font-black uppercase tracking-wider text-orange-400">
                 {UNIT_MODE_OPTIONS.find(o => o.id === unitMode)?.label}
               </span>
             </div>
@@ -405,7 +439,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
                   key={opt.id}
                   type="button"
                   onClick={() => setSettings({ ...settings, ...unitSettingsForMode(opt.id) })}
-                  className={`py-2 px-1 rounded-xl text-[10px] font-black uppercase tracking-tight transition-all ${unitMode === opt.id ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}
+                  className={`py-2 px-1 rounded-xl text-[11px] font-black uppercase tracking-tight transition-all ${unitMode === opt.id ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}
                 >
                   {opt.shortLabel}
                 </button>
@@ -442,9 +476,9 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
             <div className="flex justify-between items-center">
               <div>
                 <span className="block font-bold text-sm text-slate-200">Lap Length Dropdown Range</span>
-                <span className="text-[10px] font-semibold text-slate-500">Applies to Layouts &amp; Take-Off lap menus</span>
+                <span className="text-[11px] font-semibold text-slate-500">Applies to Layouts &amp; Take-Off lap menus</span>
               </div>
-              <span className="text-[10px] font-black uppercase tracking-wider text-orange-400">
+              <span className="text-[11px] font-black uppercase tracking-wider text-orange-400">
                 {formatLapOption(settings.lapMin ?? DEFAULT_LAP_MIN, settings.unitSystem, settings.imperialDisplay)} – {formatLapOption(settings.lapMax ?? DEFAULT_LAP_MAX, settings.unitSystem, settings.imperialDisplay)}
               </span>
             </div>
@@ -523,13 +557,15 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
         </div>
       </section>
 
+      )}
+      {activeSettingsTab === 'appearance' && (
       <section className="space-y-3">
         <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Interface & Field Ergonomics</h2>
         <div className="bg-slate-900 rounded-3xl border border-white/10 divide-y divide-white/5 overflow-hidden shadow-xl">
           <div className="p-4 flex justify-between items-center">
             <div>
               <span className="block font-bold text-sm text-slate-200">Daylight Blueprint Mode</span>
-              <span className="text-[10px] font-semibold text-slate-500">High-contrast light Drafting Board for sunlit pipe racks</span>
+              <span className="text-[11px] font-semibold text-slate-500">High-contrast light Drafting Board for sunlit pipe racks</span>
             </div>
             <button
               type="button"
@@ -551,7 +587,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
           <div className="p-4 flex justify-between items-center">
             <div>
               <span className="block font-bold text-sm text-slate-200">Keep Screen Awake</span>
-              <span className="text-[10px] font-semibold text-slate-500">Prevents sleep on Layouts & Take-Off tabs</span>
+              <span className="text-[11px] font-semibold text-slate-500">Prevents sleep on Layouts & Take-Off tabs</span>
             </div>
             <button
               onClick={() => setSettings({ ...settings, wakeLock: settings.wakeLock === false })}
@@ -585,13 +621,15 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
         </div>
       </section>
 
+      )}
+      {activeSettingsTab === 'appearance' && (
       <section className="space-y-3">
         <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Layout Visualizations</h2>
         <div className="bg-slate-900 rounded-3xl border border-white/10 divide-y divide-white/5 overflow-hidden shadow-xl">
           <div className="p-4 flex justify-between items-center">
             <div>
               <span className="block font-bold text-sm text-slate-200">Show Dimension Lines</span>
-              <span className="text-[10px] font-semibold text-slate-500">Toggle dimension arrows &amp; measurement callouts</span>
+              <span className="text-[11px] font-semibold text-slate-500">Toggle dimension arrows &amp; measurement callouts</span>
             </div>
             <button
               type="button"
@@ -604,7 +642,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
           <div className="p-4 flex justify-between items-center">
             <div>
               <span className="block font-bold text-sm text-slate-200">Show Pattern Labels</span>
-              <span className="text-[10px] font-semibold text-slate-500">Toggle arc, radius, and view title labels</span>
+              <span className="text-[11px] font-semibold text-slate-500">Toggle arc, radius, and view title labels</span>
             </div>
             <button
               type="button"
@@ -617,7 +655,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
           <div className="p-4 flex justify-between items-center">
             <div>
               <span className="block font-bold text-sm text-slate-200">Movable Labels &amp; Dimensions</span>
-              <span className="text-[10px] font-semibold text-slate-500">Drag any label or dimension directly on the Drafting Board</span>
+              <span className="text-[11px] font-semibold text-slate-500">Drag any label or dimension directly on the Drafting Board</span>
             </div>
             <button
               type="button"
@@ -684,7 +722,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
           <div className="p-4 flex justify-between items-center gap-3">
             <div>
               <span className="block font-bold text-sm text-slate-200">Saved Label Positions</span>
-              <span className="text-[10px] font-semibold text-slate-500">
+              <span className="text-[11px] font-semibold text-slate-500">
                 {labelsResetMsg ? 'All moved labels reset to default positions.' : 'Restore all dragged labels & dimensions to defaults'}
               </span>
             </div>
@@ -695,7 +733,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
                 setLabelsResetMsg(true);
                 setTimeout(() => setLabelsResetMsg(false), 3000);
               }}
-              className="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-[10px] font-black uppercase tracking-widest text-amber-300 hover:bg-slate-700 active:scale-95 transition-all shrink-0"
+              className="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-[11px] font-black uppercase tracking-widest text-amber-300 hover:bg-slate-700 active:scale-95 transition-all shrink-0"
             >
               Reset All
             </button>
@@ -703,6 +741,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
         </div>
       </section>
 
+      )}
+      {activeSettingsTab === 'units' && (
       <section className="space-y-3">
         <button
           type="button"
@@ -721,7 +761,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
                   <div key={p.id} className="flex items-center justify-between gap-2 bg-slate-800/70 px-3 py-2.5 rounded-2xl border border-white/5">
                     <div className="min-w-0">
                       <span className="block text-xs font-black text-white truncate">{p.name}</span>
-                      <span className="block text-[10px] font-semibold text-slate-400 truncate">
+                      <span className="block text-[11px] font-semibold text-slate-400 truncate">
                         {p.pipeSystem} • {p.thickness}" × {p.layerCount}L • {p.jacketType}
                       </span>
                     </div>
@@ -790,7 +830,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
                   setSettings({ ...settings, specPresets: [...(settings.specPresets || []), created] });
                   setNewPresetName('');
                 }}
-                className="w-full py-2.5 bg-orange-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-40 active:scale-95 transition-all"
+                className="w-full py-2.5 bg-orange-600 text-white rounded-xl text-[11px] font-black uppercase tracking-widest disabled:opacity-40 active:scale-95 transition-all"
               >
                 Save Spec Preset
               </button>
@@ -799,6 +839,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
         )}
       </section>
 
+      )}
+      {activeSettingsTab === 'backups' && (
       <section className="space-y-3">
         <button
           type="button"
@@ -823,7 +865,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
               <div key={item.key} className="p-4 flex justify-between items-center gap-3">
                 <div>
                   <span className="block font-bold text-sm text-slate-200">{item.label}</span>
-                  <span className="text-[10px] font-semibold text-slate-500">{item.desc}</span>
+                  <span className="text-[11px] font-semibold text-slate-500">{item.desc}</span>
                 </div>
                 <button
                   type="button"
@@ -843,6 +885,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
         </div>}
       </section>
 
+      )}
+      {activeSettingsTab === 'backups' && (
       <section className="space-y-3">
         <button
           type="button"
@@ -859,13 +903,13 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
           <div className="flex gap-2">
             <button
               onClick={handleExportBackup}
-              className="flex-1 py-3 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-95 transition-all"
+              className="flex-1 py-3 bg-indigo-600 text-white rounded-xl text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-95 transition-all"
             >
               <Download className="w-3.5 h-3.5" /> Export Backup
             </button>
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="flex-1 py-3 bg-slate-800 border border-white/10 text-slate-200 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-95 transition-all"
+              className="flex-1 py-3 bg-slate-800 border border-white/10 text-slate-200 rounded-xl text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-95 transition-all"
             >
               <Upload className="w-3.5 h-3.5" /> Import JSON
             </button>
@@ -935,12 +979,14 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
         </div>}
       </section>
 
+      )}
+
       <div className="pt-4 text-center space-y-1.5">
         <div className="inline-flex items-center gap-1.5 text-emerald-400">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.22.1</span>
+          <span className="text-[11px] font-black uppercase tracking-widest">Insulation Pro v3.23.0</span>
         </div>
-        <p className="text-[10px] text-slate-500 uppercase tracking-widest">SMACNA / MICA / ASTM C585 Field Utility</p>
+        <p className="text-[11px] text-slate-500 uppercase tracking-widest">SMACNA / MICA / ASTM C585 Field Utility</p>
       </div>
     </div>
   );

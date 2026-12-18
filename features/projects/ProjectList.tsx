@@ -275,7 +275,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
           <div className="flex justify-between items-center">
             <div>
               <h1 className="text-3xl font-black tracking-tight leading-none">Projects</h1>
-              <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mt-2">Industrial Field Engineering</p>
+              <p className="text-[11px] font-black text-indigo-400 uppercase tracking-widest mt-2">Industrial Field Engineering</p>
             </div>
             <button onClick={() => setIsModalOpen(true)} className="w-14 h-14 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-xl active:scale-90 transition-all">
               <Plus className="w-7 h-7" />
@@ -284,13 +284,13 @@ const ProjectList: React.FC<ProjectListProps> = ({
           <div className="flex gap-2">
             <button
               onClick={() => setShowArchived(false)}
-              className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${!showArchived ? 'bg-white text-slate-900' : 'bg-white/10 text-slate-400'}`}
+              className={`px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all ${!showArchived ? 'bg-white text-slate-900' : 'bg-white/10 text-slate-400'}`}
             >
               Active ({projects.filter(p => p.status !== 'archived').length})
             </button>
             <button
               onClick={() => setShowArchived(true)}
-              className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${showArchived ? 'bg-white text-slate-900' : 'bg-white/10 text-slate-400'}`}
+              className={`px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all ${showArchived ? 'bg-white text-slate-900' : 'bg-white/10 text-slate-400'}`}
             >
               Archived ({projects.filter(p => p.status === 'archived').length})
             </button>
@@ -348,7 +348,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                   <div className="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
                     <div className="h-full bg-indigo-600 rounded-full transition-all duration-700" style={{ width: `${p.progress}%` }}></div>
                   </div>
-                  <span className="text-[10px] font-black text-slate-900">{p.progress}%</span>
+                  <span className="text-[11px] font-black text-slate-900">{p.progress}%</span>
                 </div>
               </div>
             );
@@ -402,7 +402,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
               <button onClick={handleCreate} disabled={!newProjectName} className="w-full py-4 bg-indigo-600 text-white rounded-[24px] font-black uppercase tracking-widest text-xs shadow-xl active:scale-95 disabled:opacity-40 transition-all">
                 Initialize &amp; Set Active
               </button>
-              <button onClick={resetForm} className="w-full py-2 text-[10px] font-black text-slate-400 uppercase tracking-widest">Cancel</button>
+              <button onClick={resetForm} className="w-full py-2 text-[11px] font-black text-slate-400 uppercase tracking-widest">Cancel</button>
             </div>
           </div>
         )}
@@ -444,7 +444,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
           {selectedItem.type === 'layout' && onOpenInDrafting && (
             <button
               onClick={() => onOpenInDrafting(selectedItem.parameters as LayoutParams)}
-              className="w-full py-4 bg-indigo-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-lg active:scale-95 transition-all"
+              className="w-full py-4 bg-indigo-600 text-white rounded-2xl text-[11px] font-black uppercase tracking-widest shadow-lg active:scale-95 transition-all"
             >
               Open In Layouts
             </button>
@@ -453,7 +453,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
           {selectedItem.type === 'insulation' && onOpenTakeOff && (
             <button
               onClick={() => onOpenTakeOff(selectedProject.id, selectedItem)}
-              className="w-full py-4 bg-indigo-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2"
+              className="w-full py-4 bg-indigo-600 text-white rounded-2xl text-[11px] font-black uppercase tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2"
             >
               <Pencil className="w-4 h-4" /> Edit In Take-Off
             </button>
@@ -461,7 +461,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
 
           {selectedItemPhoto && (
             <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
-              <div className="px-5 py-3 bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest">Attached Field Data-Plate Photo</div>
+              <div className="px-5 py-3 bg-slate-900 text-white text-[11px] font-black uppercase tracking-widest">Attached Field Data-Plate Photo</div>
               <div className="p-4 flex justify-center bg-slate-50">
                 <img src={selectedItemPhoto} alt={selectedItem.name} className="max-h-64 rounded-2xl border border-slate-200 object-contain shadow-sm" />
               </div>
@@ -469,7 +469,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
           )}
 
           <div className="bg-white rounded-3xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-sm">
-            <div className="px-5 py-3 bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest">Calculated Metrics</div>
+            <div className="px-5 py-3 bg-slate-900 text-white text-[11px] font-black uppercase tracking-widest">Calculated Metrics</div>
             {selectedItem.results.map((r, i) => (
               <div key={i} className="px-5 py-3.5 flex justify-between items-center">
                 <span className="text-[11px] font-bold text-slate-500 uppercase">{r.label}</span>
@@ -480,7 +480,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
 
           {nonZeroFittings.length > 0 && (
             <div className="bg-white rounded-3xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-sm">
-              <div className="px-5 py-3 bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest">Counted Fittings</div>
+              <div className="px-5 py-3 bg-slate-900 text-white text-[11px] font-black uppercase tracking-widest">Counted Fittings</div>
               {nonZeroFittings.map(([fid, qty]) => (
                 <div key={fid} className="px-5 py-3 flex justify-between items-center text-xs">
                   <span className="font-bold text-slate-600 uppercase">{fid}</span>
@@ -492,7 +492,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
 
           {selectedItem.ordinates && selectedItem.ordinates.length > 0 && (
             <div className="bg-white rounded-3xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-sm">
-              <div className="px-5 py-3 bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest">Ordinates ({selectedItem.ordinates.length})</div>
+              <div className="px-5 py-3 bg-slate-900 text-white text-[11px] font-black uppercase tracking-widest">Ordinates ({selectedItem.ordinates.length})</div>
               {selectedItem.ordinates.map((o, idx) => (
                 <div key={idx} className="px-5 py-2.5 flex justify-between items-center text-xs">
                   <span className="font-bold text-slate-500">Point {o.label}</span>
@@ -572,7 +572,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
               { id: ProjectSubTab.DEVELOP, label: 'Estimate', icon: <Calculator className="w-3.5 h-3.5" />, enabled: features?.costingTab !== false },
               { id: ProjectSubTab.LOGS, label: 'Notepad', icon: <FileText className="w-3.5 h-3.5" />, enabled: features?.journalTab !== false }
             ].filter(t => t.enabled).map(tab => (
-              <button key={tab.id} onClick={() => setActiveProjectTab(tab.id)} className={`flex-none flex items-center gap-2 px-5 py-4 text-[10px] font-black uppercase tracking-widest transition-all border-b-4 ${activeProjectTab === tab.id ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400'}`}>
+              <button key={tab.id} onClick={() => setActiveProjectTab(tab.id)} className={`flex-none min-h-[44px] flex items-center gap-2 px-4 py-3 text-[11px] font-black uppercase tracking-wider transition-all border-b-2 rounded-t-xl ${activeProjectTab === tab.id ? 'ip-subtab-active' : 'border-transparent text-slate-400 hover:text-slate-200'}`}>
                 {tab.icon} {tab.label}
               </button>
             ))}
@@ -599,7 +599,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                   <div className="space-y-3">
                     <div className="flex justify-between px-1">
                       <label className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Shop Labor Rate</label>
-                      <span className="text-[10px] font-black text-indigo-400">${laborRate}/hr</span>
+                      <span className="text-[11px] font-black text-indigo-400">${laborRate}/hr</span>
                     </div>
                     <input type="range" min="40" max="150" value={laborRate} onChange={e => setLaborRate(parseInt(e.target.value, 10))} className="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500" />
                   </div>
@@ -607,7 +607,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                   <div className="space-y-3">
                     <div className="flex justify-between px-1">
                       <label className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Job Complexity Factor</label>
-                      <span className="text-[10px] font-black text-amber-400">x{complexity.toFixed(1)}</span>
+                      <span className="text-[11px] font-black text-amber-400">x{complexity.toFixed(1)}</span>
                     </div>
                     <input type="range" min="1" max="3" step="0.1" value={complexity} onChange={e => setComplexity(parseFloat(e.target.value))} className="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500" />
                   </div>
@@ -617,14 +617,14 @@ const ProjectList: React.FC<ProjectListProps> = ({
                   <div className="flex justify-between items-center">
                     <div className="flex items-center gap-3">
                       <Clock className="w-4 h-4 text-slate-400" />
-                      <span className="text-[10px] font-black uppercase text-slate-400">Est. Labor Time</span>
+                      <span className="text-[11px] font-black uppercase text-slate-400">Est. Labor Time</span>
                     </div>
-                    <span className="text-xl font-black tabular-nums">{projectEstimates?.hours.toFixed(1)} <small className="text-[10px] opacity-60">HRS</small></span>
+                    <span className="text-xl font-black tabular-nums">{projectEstimates?.hours.toFixed(1)} <small className="text-[11px] opacity-60">HRS</small></span>
                   </div>
                   <div className="flex justify-between items-center">
                     <div className="flex items-center gap-3">
                       <DollarSign className="w-4 h-4 text-emerald-500" />
-                      <span className="text-[10px] font-black uppercase text-slate-400">Est. Project Total</span>
+                      <span className="text-[11px] font-black uppercase text-slate-400">Est. Project Total</span>
                     </div>
                     <span className="text-xl font-black text-emerald-500 tabular-nums">${projectEstimates?.total.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
                   </div>
@@ -652,7 +652,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                     }
                   }}
                   disabled={isDeveloping}
-                  className="w-full py-5 bg-indigo-600 text-white rounded-3xl font-black uppercase tracking-[0.2em] text-[10px] shadow-xl active:scale-95 disabled:opacity-50 transition-all flex items-center justify-center gap-3"
+                  className="w-full py-5 bg-indigo-600 text-white rounded-3xl font-black uppercase tracking-[0.2em] text-[11px] shadow-xl active:scale-95 disabled:opacity-50 transition-all flex items-center justify-center gap-3"
                 >
                   {isDeveloping ? <Activity className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                   Generate AI Engineering Spec
@@ -685,8 +685,8 @@ const ProjectList: React.FC<ProjectListProps> = ({
                       <Sliders className="w-4 h-4" />
                     </div>
                     <div>
-                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-900 block">Job Spec Preset</span>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase">
+                      <span className="text-[11px] font-black uppercase tracking-widest text-slate-900 block">Job Spec Preset</span>
+                      <span className="text-[11px] font-bold text-slate-400 uppercase">
                         {preset.thickness}" × {preset.layerCount}L • {preset.rollWidth}" {preset.jacketType}
                       </span>
                     </div>
@@ -783,7 +783,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
               })()}
 
               {p.items.length === 0 ? (
-                <div className="text-center py-20 opacity-35 uppercase text-[10px] font-black tracking-widest flex flex-col items-center gap-4">
+                <div className="text-center py-20 opacity-35 uppercase text-[11px] font-black tracking-widest flex flex-col items-center gap-4">
                   <Calculator className="w-12 h-12" />
                   No Calculations Recorded Yet
                 </div>
@@ -846,19 +846,19 @@ const ProjectList: React.FC<ProjectListProps> = ({
                 <div className="grid grid-cols-2 gap-3">
                   <div className="bg-white/10 p-4 rounded-2xl border border-white/10">
                     <span className="block text-[11px] font-black uppercase opacity-60 mb-1">Total Jacket Area</span>
-                    <span className="text-lg font-black tabular-nums">{bomSummary.totalSqFt.toFixed(1)} <small className="text-[10px] opacity-60">SQ FT</small></span>
+                    <span className="text-lg font-black tabular-nums">{bomSummary.totalSqFt.toFixed(1)} <small className="text-[11px] opacity-60">SQ FT</small></span>
                   </div>
                   <div className="bg-white/10 p-4 rounded-2xl border border-white/10">
                     <span className="block text-[11px] font-black uppercase opacity-60 mb-1">Total Roll Stock</span>
-                    <span className="text-lg font-black tabular-nums">{bomSummary.totalRollFt.toFixed(1)} <small className="text-[10px] opacity-60">LIN FT</small></span>
+                    <span className="text-lg font-black tabular-nums">{bomSummary.totalRollFt.toFixed(1)} <small className="text-[11px] opacity-60">LIN FT</small></span>
                   </div>
                   <div className="bg-white/10 p-4 rounded-2xl border border-white/10">
                     <span className="block text-[11px] font-black uppercase opacity-60 mb-1">Pipe Run Total</span>
-                    <span className="text-lg font-black tabular-nums">{bomSummary.totalPipeFt.toFixed(0)} <small className="text-[10px] opacity-60">FT</small></span>
+                    <span className="text-lg font-black tabular-nums">{bomSummary.totalPipeFt.toFixed(0)} <small className="text-[11px] opacity-60">FT</small></span>
                   </div>
                   <div className="bg-white/10 p-4 rounded-2xl border border-white/10">
                     <span className="block text-[11px] font-black uppercase opacity-60 mb-1">Counted Fittings</span>
-                    <span className="text-lg font-black text-orange-400 tabular-nums">{bomSummary.totalFittings} <small className="text-[10px] opacity-60 text-white">PCS</small></span>
+                    <span className="text-lg font-black text-orange-400 tabular-nums">{bomSummary.totalFittings} <small className="text-[11px] opacity-60 text-white">PCS</small></span>
                   </div>
                 </div>
               </div>
@@ -908,7 +908,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                   <div className="flex items-center justify-between px-1">
                     <div className="flex items-center gap-2">
                       <Package className="w-4 h-4 text-indigo-600" />
-                      <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-800">Straight Pipe Jackets by Size #</h4>
+                      <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-800">Straight Pipe Jackets by Size #</h4>
                     </div>
                     <span className="text-[11px] font-black text-slate-400 uppercase">{bomSummary.jacketLines.length} Sizes</span>
                   </div>
@@ -919,7 +919,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                           <span className="text-xs font-black text-slate-900 uppercase block">
                             Size {j.jacketSize} · {j.rollWidth}" {j.jacketType}
                           </span>
-                          <span className="text-[10px] font-bold text-slate-400 uppercase">
+                          <span className="text-[11px] font-bold text-slate-400 uppercase">
                             {j.pipeFt.toFixed(0)} ft pipe • {Math.round(j.sheets)} sheets • {j.jacketStandard}
                           </span>
                         </div>
@@ -938,7 +938,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                   <div className="flex items-center justify-between px-1">
                     <div className="flex items-center gap-2">
                       <Sliders className="w-4 h-4 text-emerald-600" />
-                      <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-800">Hardware &amp; Fasteners Tally</h4>
+                      <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-800">Hardware &amp; Fasteners Tally</h4>
                     </div>
                     <span className="text-[11px] font-black text-emerald-600 uppercase">ASTM Banding</span>
                   </div>
@@ -965,7 +965,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                   <div className="flex items-center justify-between px-1">
                     <div className="flex items-center gap-2">
                       <ScrollText className="w-4 h-4 text-cyan-600" />
-                      <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-800">Blanket Tag Schedule</h4>
+                      <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-800">Blanket Tag Schedule</h4>
                     </div>
                     <span className="text-[11px] font-black text-cyan-700 uppercase">
                       {bomSummary.blanketSchedule.length} Tags • {bomSummary.totalBlanketSqFt.toFixed(1)} sq ft • {bomSummary.totalBlanketStraps} Straps
@@ -978,7 +978,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                           <span className="text-xs font-black text-slate-900 uppercase block truncate">
                             {b.tag} · {b.nominal}" {b.pressureClass}# {b.componentLabel}
                           </span>
-                          <span className="text-[10px] font-bold text-slate-400 uppercase block">
+                          <span className="text-[11px] font-bold text-slate-400 uppercase block">
                             Box {b.boxOD.toFixed(1)}" Ø × {b.boxLength.toFixed(1)}" L
                             {b.bonnetHeight > 0 ? ` • Bonnet ${b.bonnetHeight.toFixed(1)}"` : ''}
                             {b.stemCutoutDiameter > 0 ? ` • Stem ${b.stemCutoutDiameter.toFixed(1)}" Ø` : ''}
@@ -996,7 +996,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                   <button
                     type="button"
                     onClick={handleExportBlanketSchedule}
-                    className="w-full py-3 bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-95 transition-all"
+                    className="w-full py-3 bg-slate-900 text-white rounded-2xl text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-95 transition-all"
                   >
                     <Download className="w-3.5 h-3.5 text-cyan-400" /> Export Blanket Schedule CSV
                   </button>
@@ -1009,7 +1009,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                   <div className="flex items-center justify-between px-1">
                     <div className="flex items-center gap-2">
                       <ShoppingBag className="w-4 h-4 text-orange-500" />
-                      <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-800">Fitting Order Sheet by Size #</h4>
+                      <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-800">Fitting Order Sheet by Size #</h4>
                     </div>
                     <span className="text-[11px] font-black text-orange-600 uppercase">{bomSummary.totalFittings} Total Pcs</span>
                   </div>
@@ -1018,7 +1018,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                       <div key={f.key} className="py-3 flex items-center justify-between gap-2">
                         <div>
                           <span className="text-xs font-black text-slate-900 uppercase block">{f.label}</span>
-                          <span className="text-[10px] font-bold text-slate-400 uppercase">{f.standard}</span>
+                          <span className="text-[11px] font-bold text-slate-400 uppercase">{f.standard}</span>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           <span className="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-900 text-xs font-black tabular-nums">
@@ -1061,7 +1061,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                   <SheetNestingMapSvg nesting={cutNesting} />
                   <div className="flex items-center justify-between gap-2 px-1">
                     <div>
-                      <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-800">Sheet-Metal Nesting Optimizer</h4>
+                      <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-800">Sheet-Metal Nesting Optimizer</h4>
                       <span className="text-[11px] font-bold text-slate-400 uppercase">
                         {cutNesting.totalPieceCount} Pieces • {cutNesting.totalSheetCount} {nestingStock === '36x120' ? 'Roll Cut(s)' : 'Sheet(s)'} • {cutNesting.overallScrapPercent.toFixed(1)}% Scrap
                         {cutNesting.splicedPieceCount > 0 ? ` • ${cutNesting.splicedPieceCount} Spliced` : ''}
@@ -1172,7 +1172,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                     } catch {}
                   }}
                   disabled={p.items.length === 0}
-                  className={`w-full py-4 rounded-3xl font-black uppercase tracking-[0.14em] text-[10px] shadow-xl flex items-center justify-center gap-2 active:scale-95 disabled:opacity-40 transition-all ${copiedOrder ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white'}`}
+                  className={`w-full py-4 rounded-3xl font-black uppercase tracking-[0.14em] text-[11px] shadow-xl flex items-center justify-center gap-2 active:scale-95 disabled:opacity-40 transition-all ${copiedOrder ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white'}`}
                 >
                   {copiedOrder ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4 text-emerald-400" />}
                   {copiedOrder ? 'Order Copied' : 'Copy Order'}
@@ -1180,7 +1180,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                 <button
                   onClick={handlePrintShopPacket}
                   disabled={p.items.length === 0}
-                  className="w-full py-4 bg-orange-600 text-white rounded-3xl font-black uppercase tracking-[0.14em] text-[10px] shadow-xl flex items-center justify-center gap-2 active:scale-95 disabled:opacity-40 transition-all"
+                  className="w-full py-4 bg-orange-600 text-white rounded-3xl font-black uppercase tracking-[0.14em] text-[11px] shadow-xl flex items-center justify-center gap-2 active:scale-95 disabled:opacity-40 transition-all"
                 >
                   <Printer className="w-4 h-4" /> Shop Packet
                 </button>
@@ -1194,7 +1194,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                 <button
                   onClick={handleExportBom}
                   disabled={p.items.length === 0}
-                  className="w-full py-4 bg-indigo-600 text-white rounded-3xl font-black uppercase tracking-[0.14em] text-[10px] shadow-xl flex items-center justify-center gap-2 active:scale-95 disabled:opacity-40 transition-all"
+                  className="w-full py-4 bg-indigo-600 text-white rounded-3xl font-black uppercase tracking-[0.14em] text-[11px] shadow-xl flex items-center justify-center gap-2 active:scale-95 disabled:opacity-40 transition-all"
                 >
                   <Download className="w-4 h-4" /> Supply CSV
                 </button>
@@ -1212,7 +1212,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
               />
 
               <details className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-                <summary className="px-4 py-3 cursor-pointer text-[10px] font-black uppercase tracking-widest text-slate-500 flex items-center justify-between">
+                <summary className="px-4 py-3 cursor-pointer text-[11px] font-black uppercase tracking-widest text-slate-500 flex items-center justify-between">
                   <span>System Activity Log ({(p.logs || []).length})</span>
                 </summary>
                 <div className="p-4 pt-1 space-y-3 border-t border-slate-100">

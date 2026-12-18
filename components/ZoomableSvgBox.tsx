@@ -162,7 +162,7 @@ export const ZoomableSvgBox: React.FC<ZoomableSvgBoxProps> = ({
           <Minus className="w-3.5 h-3.5" />
         </button>
         <span
-          className={`px-2 h-7 rounded-lg border text-[9px] font-black tabular-nums flex items-center justify-center ${btnCls}`}
+          className={`px-2 h-7 rounded-lg border text-[11px] font-black tabular-nums flex items-center justify-center ${btnCls}`}
         >
           {Math.round(zoom * 100)}%
         </span>

@@ -128,7 +128,7 @@ export const VesselHeadModule: LayoutModule = {
             ) : (
               <Box className="w-4 h-4 text-orange-400" />
             )}
-            <label className="text-[10px] font-black text-white uppercase tracking-widest">
+            <label className="text-[11px] font-black text-white uppercase tracking-widest">
               Vessel Head &amp; Rectangular Ducting
             </label>
           </div>
@@ -137,7 +137,7 @@ export const VesselHeadModule: LayoutModule = {
             <button
               type="button"
               onClick={() => setParams({ ...params, vesselMode: 'tank-head' })}
-              className={`py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
+              className={`py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${
                 mode === 'tank-head' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400'
               }`}
             >
@@ -146,7 +146,7 @@ export const VesselHeadModule: LayoutModule = {
             <button
               type="button"
               onClick={() => setParams({ ...params, vesselMode: 'rect-duct' })}
-              className={`py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
+              className={`py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${
                 mode === 'rect-duct' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400'
               }`}
             >

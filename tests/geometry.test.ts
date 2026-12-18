@@ -1856,3 +1856,16 @@ test('v3.22.1: unit formatters return valid React-safe strings and {value, unit}
   assert.equal(formatThicknessDisplay(1.5, 'imperial', 'decimal'), '1.5"');
   assert.equal(formatLapOption(1.5, 'imperial', 'decimal'), '1.5"');
 });
+
+test('v3.23.0: all 6 Piping & Salamander themes define distinct palette swatches and valid modes', () => {
+  const ids = new Set(APP_THEMES.map((t) => t.id));
+  assert.equal(ids.size, 6);
+  const daylightThemes = APP_THEMES.filter((t) => t.mode === 'daylight');
+  const darkThemes = APP_THEMES.filter((t) => t.mode === 'dark');
+  assert.equal(daylightThemes.length, 2);
+  assert.equal(darkThemes.length, 4);
+  for (const t of APP_THEMES) {
+    assert.ok(t.statusBarColor.startsWith('#'));
+    assert.equal(t.swatches.length, 3);
+  }
+});

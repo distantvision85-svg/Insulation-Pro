@@ -126,7 +126,7 @@ export const UnifiedTeeModule: LayoutModule = {
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2">
               <Box className="w-4 h-4 text-indigo-400" />
-              <span className="text-[10px] font-black text-white uppercase tracking-widest">Pipe Dimensions ({unitLabel})</span>
+              <span className="text-[11px] font-black text-white uppercase tracking-widest">Pipe Dimensions ({unitLabel})</span>
             </div>
             <button
               type="button"
@@ -137,7 +137,7 @@ export const UnifiedTeeModule: LayoutModule = {
                 mainNominal: params.branchNominal,
                 branchNominal: params.mainNominal,
               })}
-              className="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-white/10 text-[9px] font-black text-slate-300 uppercase tracking-wider flex items-center gap-1.5 hover:border-indigo-500/50 active:scale-95 transition-all"
+              className="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-white/10 text-[11px] font-black text-slate-300 uppercase tracking-wider flex items-center gap-1.5 hover:border-indigo-500/50 active:scale-95 transition-all"
               title="Swap Header & Branch Sizes"
             >
               <ArrowLeftRight className="w-3 h-3 text-orange-400" /> Swap
@@ -186,7 +186,7 @@ export const UnifiedTeeModule: LayoutModule = {
                 <select
                   value={params.angle ?? 90}
                   onChange={e => setParams({ ...params, angle: parseInt(e.target.value, 10) })}
-                  className="w-full bg-slate-800 rounded-lg px-2 py-1.5 pr-6 text-[10px] font-black text-white border border-white/10 outline-none appearance-none"
+                  className="w-full bg-slate-800 rounded-lg px-2 py-1.5 pr-6 text-[11px] font-black text-white border border-white/10 outline-none appearance-none"
                 >
                   {[90, 60, 45, 30].map(a => <option key={a} value={a}>{a}° {a === 90 ? 'Tee' : 'Lat'}</option>)}
                 </select>
@@ -216,7 +216,7 @@ export const UnifiedTeeModule: LayoutModule = {
                 <select
                   value={params.lap ?? settings?.defaultLap ?? 1.5}
                   onChange={e => setParams({ ...params, lap: parseFloat(e.target.value) })}
-                  className="w-full bg-slate-800 rounded-lg px-2 py-1.5 pr-6 text-[10px] font-black text-white border border-white/10 outline-none appearance-none"
+                  className="w-full bg-slate-800 rounded-lg px-2 py-1.5 pr-6 text-[11px] font-black text-white border border-white/10 outline-none appearance-none"
                 >
                   {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 1.5).map(v => (
                     <option key={v} value={v}>

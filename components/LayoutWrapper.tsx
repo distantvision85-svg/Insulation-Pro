@@ -67,6 +67,8 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
   const [qrQuery, setQrQuery] = useState('');
   const [qrScanError, setQrScanError] = useState<string | null>(null);
   const [isLiveScanning, setIsLiveScanning] = useState(false);
+  const [themeToast, setThemeToast] = useState<string | null>(null);
+  const themeToastTimerRef = useRef<number | null>(null);
   const liveVideoRef = useRef<HTMLVideoElement | null>(null);
   const liveStreamRef = useRef<MediaStream | null>(null);
   const scanRafRef = useRef<number | null>(null);
@@ -205,7 +207,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
               </h2>
               <div className="flex items-center gap-2">
                 <HardHat className="w-3.5 h-3.5 text-slate-400" />
-                <p className="text-[11px] font-bold text-slate-400 tracking-wide">Heat &amp; Frost v3.22.1</p>
+                <p className="text-[11px] font-bold text-slate-400 tracking-wide">Heat &amp; Frost v3.23.0</p>
               </div>
             </div>
             <button onClick={() => setIsMenuOpen(false)} className="w-11 h-11 bg-white/5 rounded-xl text-slate-300 flex items-center justify-center">
@@ -514,7 +516,15 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
             {onToggleUiTheme && (
               <button
                 type="button"
-                onClick={() => { triggerHaptic('tap', hapticEnabled); onToggleUiTheme(); }}
+                onClick={() => {
+                  triggerHaptic('tap', hapticEnabled);
+                  onToggleUiTheme();
+                  const curIdx = APP_THEMES.findIndex((t) => t.id === appTheme.id);
+                  const next = APP_THEMES[(curIdx + 1) % APP_THEMES.length];
+                  setThemeToast(`${next.name} • ${next.mode === 'daylight' ? 'Daylight' : 'Dark'}`);
+                  if (themeToastTimerRef.current) window.clearTimeout(themeToastTimerRef.current);
+                  themeToastTimerRef.current = window.setTimeout(() => setThemeToast(null), 1600);
+                }}
                 title={`Theme: ${appTheme.name} (tap to cycle Piping & Salamander themes)`}
                 aria-label="Toggle field theme"
                 className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-100 flex items-center justify-center active:scale-95 transition-all"
@@ -540,6 +550,19 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
         </div>
       </header>
 
+      {themeToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-16 left-1/2 -translate-x-1/2 z-[240] px-3.5 py-2 rounded-full bg-slate-900/95 border border-white/15 shadow-2xl flex items-center gap-2 pointer-events-none animate-in fade-in"
+        >
+          <span
+            className="w-2.5 h-2.5 rounded-full shrink-0"
+            style={{ backgroundColor: appTheme.swatches[1] }}
+          />
+          <span className="text-xs font-black tracking-wide text-white whitespace-nowrap">{themeToast}</span>
+        </div>
+      )}
       <main className="flex-1 overflow-y-auto bg-slate-950 no-scrollbar relative">
         <div className="w-full max-w-3xl mx-auto min-h-full h-full">
           {children}
@@ -565,11 +588,11 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
                   onClick={() => handleNav(item.id)}
                   className={`min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-1 px-1 py-1.5 transition-all active:scale-95 ${
                     isActive
-                      ? 'bg-orange-600/20 text-orange-400 border border-orange-500/30'
+                      ? 'ip-accent-pill border'
                       : 'text-slate-400 hover:text-slate-200 border border-transparent'
                   }`}
                 >
-                  <span className={isActive ? 'text-orange-400' : 'text-slate-400'}>{item.icon}</span>
+                  <span className={isActive ? '' : 'text-slate-400'}>{item.icon}</span>
                   <span className="text-[11px] font-bold leading-none truncate">{item.shortLabel}</span>
                 </button>
               );

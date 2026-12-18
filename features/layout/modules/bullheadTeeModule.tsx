@@ -94,7 +94,7 @@ export const BullheadTeeModule: LayoutModule = {
         <div className="flex items-center justify-between gap-2 px-1">
           <div className="flex items-center gap-2">
             <Target className="w-4 h-4 text-indigo-400" />
-            <label className="text-[10px] font-black text-white uppercase tracking-widest">Main Station Header</label>
+            <label className="text-[11px] font-black text-white uppercase tracking-widest">Main Station Header</label>
           </div>
           <button
             type="button"
@@ -103,7 +103,7 @@ export const BullheadTeeModule: LayoutModule = {
               mainNominal: params.branchNominal || "8",
               branchNominal: params.mainNominal || "6",
             })}
-            className="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-white/10 text-[9px] font-black text-slate-300 uppercase tracking-wider flex items-center gap-1.5 hover:border-indigo-500/50 active:scale-95 transition-all"
+            className="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-white/10 text-[11px] font-black text-slate-300 uppercase tracking-wider flex items-center gap-1.5 hover:border-indigo-500/50 active:scale-95 transition-all"
             title="Swap Header & Bull Branch"
           >
             <ArrowLeftRight className="w-3 h-3 text-orange-400" /> Swap
@@ -124,7 +124,7 @@ export const BullheadTeeModule: LayoutModule = {
       <div className="bg-slate-900 p-6 rounded-[40px] border border-white/5 shadow-2xl space-y-5">
         <div className="flex items-center gap-2 px-1">
           <Layers className="w-4 h-4 text-orange-400" />
-          <label className="text-[10px] font-black text-white uppercase tracking-widest">Bull Branch Pipe</label>
+          <label className="text-[11px] font-black text-white uppercase tracking-widest">Bull Branch Pipe</label>
         </div>
         <div className="relative">
           <select
@@ -141,13 +141,13 @@ export const BullheadTeeModule: LayoutModule = {
       <div className="bg-slate-900 p-6 rounded-[40px] border border-white/5 shadow-2xl space-y-5">
         <div className="flex items-center gap-2 px-1">
           <Scissors className="w-4 h-4 text-emerald-400" />
-          <h4 className="text-[10px] font-black text-white uppercase tracking-widest">Seam & Insulation</h4>
+          <h4 className="text-[11px] font-black text-white uppercase tracking-widest">Seam & Insulation</h4>
         </div>
         <div className="grid grid-cols-3 gap-2 pt-2">
           <div className="space-y-1">
             <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Lap Allowance</label>
             <div className="relative">
-              <select value={params.lap ?? settings?.defaultLap ?? 1.5} onChange={e => setParams({ ...params, lap: parseFloat(e.target.value) })} className="w-full bg-slate-800 p-3 pr-8 rounded-2xl font-black text-white border border-white/5 text-[10px] appearance-none outline-none">
+              <select value={params.lap ?? settings?.defaultLap ?? 1.5} onChange={e => setParams({ ...params, lap: parseFloat(e.target.value) })} className="w-full bg-slate-800 p-3 pr-8 rounded-2xl font-black text-white border border-white/5 text-[11px] appearance-none outline-none">
                 {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 1.5).map(v => <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)} Lap</option>)}
               </select>
               <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
@@ -159,7 +159,7 @@ export const BullheadTeeModule: LayoutModule = {
               <select
                 value={params.insulationThickness ?? 1.5}
                 onChange={e => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}
-                className="w-full bg-slate-800 p-3 pr-8 rounded-2xl font-black text-white border border-white/5 text-[10px] appearance-none outline-none"
+                className="w-full bg-slate-800 p-3 pr-8 rounded-2xl font-black text-white border border-white/5 text-[11px] appearance-none outline-none"
               >
                 {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).map((v) => (
                   <option key={v} value={v}>
@@ -176,7 +176,7 @@ export const BullheadTeeModule: LayoutModule = {
               <select
                 value={params.beadCrimpAllowance ?? 0.5}
                 onChange={e => setParams({ ...params, beadCrimpAllowance: parseFloat(e.target.value) })}
-                className="w-full bg-slate-800 p-3 pr-7 rounded-2xl font-black text-white border border-white/5 text-[10px] appearance-none outline-none"
+                className="w-full bg-slate-800 p-3 pr-7 rounded-2xl font-black text-white border border-white/5 text-[11px] appearance-none outline-none"
               >
                 {getFlangeWidthOptions(params.beadCrimpAllowance ?? 0.5, true).map((v) => (
                   <option key={v} value={v}>

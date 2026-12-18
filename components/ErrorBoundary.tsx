@@ -58,7 +58,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 : 'A rendering error occurred in this view. Your projects and settings are safely stored locally.'}
             </p>
             {this.state.message && (
-              <p className="text-[10px] font-mono text-slate-500 bg-slate-950/70 rounded-xl p-2.5 break-words">
+              <p className="text-[11px] font-mono text-slate-500 bg-slate-950/70 rounded-xl p-2.5 break-words">
                 {this.state.message.slice(0, 180)}
               </p>
             )}

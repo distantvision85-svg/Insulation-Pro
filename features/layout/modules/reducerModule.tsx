@@ -77,7 +77,7 @@ export const ReducerModule: LayoutModule = {
           <div className="flex items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-2">
               <Box className="w-3 h-3 text-indigo-400" />
-              <span className="text-[9px] font-black text-white uppercase tracking-widest">Interface Boundary</span>
+              <span className="text-[11px] font-black text-white uppercase tracking-widest">Interface Boundary</span>
             </div>
             <button
               type="button"
@@ -86,7 +86,7 @@ export const ReducerModule: LayoutModule = {
                 mainDiameter: rawD2,
                 branchDiameter: rawD1,
               })}
-              className="px-2.5 py-1 rounded-xl bg-slate-800 border border-white/10 text-[9px] font-black text-slate-300 uppercase tracking-wider flex items-center gap-1.5 hover:border-indigo-500/50 active:scale-95 transition-all"
+              className="px-2.5 py-1 rounded-xl bg-slate-800 border border-white/10 text-[11px] font-black text-slate-300 uppercase tracking-wider flex items-center gap-1.5 hover:border-indigo-500/50 active:scale-95 transition-all"
               title="Swap Large & Small End"
             >
               <ArrowLeftRight className="w-3 h-3 text-orange-400" /> Swap
@@ -131,7 +131,7 @@ export const ReducerModule: LayoutModule = {
         <div className="bg-slate-900/50 backdrop-blur-md rounded-[32px] p-5 border border-white/5 shadow-xl">
           <div className="flex items-center gap-2 mb-4">
             <Thermometer className="w-3 h-3 text-cyan-400" />
-            <span className="text-[9px] font-black text-white uppercase tracking-widest">Dimension Settings</span>
+            <span className="text-[11px] font-black text-white uppercase tracking-widest">Dimension Settings</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="space-y-1">

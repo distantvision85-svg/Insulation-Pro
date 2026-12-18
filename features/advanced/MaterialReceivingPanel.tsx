@@ -207,7 +207,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
             </div>
             <div>
               <h3 className="text-lg font-black uppercase tracking-tight">Material Receiving Scan</h3>
-              <p className="text-[9px] font-black text-orange-400 uppercase tracking-widest">
+              <p className="text-[11px] font-black text-orange-400 uppercase tracking-widest">
                 Box Labels • Packing Slips • Materials Guide
               </p>
             </div>
@@ -219,7 +219,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
           <button
             type="button"
             onClick={() => setKind('box-label')}
-            className={`py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
+            className={`py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${
               kind === 'box-label' ? 'bg-orange-600 text-white shadow' : 'text-slate-400'
             }`}
           >
@@ -228,7 +228,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
           <button
             type="button"
             onClick={() => setKind('packing-slip')}
-            className={`py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
+            className={`py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${
               kind === 'packing-slip' ? 'bg-orange-600 text-white shadow' : 'text-slate-400'
             }`}
           >
@@ -250,7 +250,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={scanning}
-            className="py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 transition-all"
+            className="py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 transition-all"
           >
             <Camera className="w-4 h-4" />
             {scanning ? 'Scanning...' : 'Snap Photo'}
@@ -265,7 +265,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
               }
             }}
             disabled={scanning}
-            className="py-3.5 bg-white/10 hover:bg-white/15 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 transition-all"
+            className="py-3.5 bg-white/10 hover:bg-white/15 text-white rounded-2xl text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 transition-all"
           >
             <Upload className="w-4 h-4" />
             Upload Image
@@ -278,7 +278,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
             <button
               type="button"
               onClick={() => setPhotoPreview(null)}
-              className="absolute top-2 right-2 px-2.5 py-1 rounded-xl bg-slate-950/80 text-white text-[9px] font-black uppercase"
+              className="absolute top-2 right-2 px-2.5 py-1 rounded-xl bg-slate-950/80 text-white text-[11px] font-black uppercase"
             >
               Remove
             </button>
@@ -298,7 +298,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
           <button
             type="button"
             onClick={handleQuickParse}
-            className="px-3.5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-[9px] font-black uppercase tracking-wider flex items-center gap-1 shrink-0 active:scale-95"
+            className="px-3.5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-black uppercase tracking-wider flex items-center gap-1 shrink-0 active:scale-95"
           >
             <Sparkles className="w-3.5 h-3.5 text-orange-400" /> Parse
           </button>
@@ -306,7 +306,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
 
         {statusMsg && (
           <div
-            className={`px-3.5 py-2.5 rounded-2xl text-[10px] font-bold flex items-center gap-2 ${
+            className={`px-3.5 py-2.5 rounded-2xl text-[11px] font-bold flex items-center gap-2 ${
               statusMsg.ok ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
             }`}
           >
@@ -320,7 +320,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
       <div className="bg-white rounded-[28px] border border-slate-200 p-4 shadow-sm space-y-3">
         <div className="grid grid-cols-3 gap-2">
           <div>
-            <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Supplier</label>
+            <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">Supplier</label>
             <input
               type="text"
               value={supplier}
@@ -330,7 +330,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
             />
           </div>
           <div>
-            <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">PO / Ticket #</label>
+            <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">PO / Ticket #</label>
             <input
               type="text"
               value={poNumber}
@@ -340,7 +340,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
             />
           </div>
           <div>
-            <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Date</label>
+            <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">Date</label>
             <input
               type="date"
               value={deliveryDate}
@@ -356,7 +356,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
         {lines.map((line, idx) => (
           <div key={line.id} className="bg-white rounded-[28px] border border-slate-200 p-4 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">
+              <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">
                 Line #{idx + 1}
               </span>
               {lines.length > 1 && (
@@ -372,7 +372,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Manufacturer</label>
+                <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">Manufacturer</label>
                 <input
                   type="text"
                   value={line.manufacturer}
@@ -382,7 +382,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Category</label>
+                <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">Category</label>
                 <select
                   value={line.category}
                   onChange={(e) => updateLine(line.id, { category: e.target.value as MaterialLineItem['category'] })}
@@ -398,7 +398,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
             </div>
 
             <div>
-              <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Product / Description</label>
+              <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">Product / Description</label>
               <input
                 type="text"
                 value={line.productName}
@@ -410,7 +410,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
 
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">NPS Size (")</label>
+                <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">NPS Size (")</label>
                 <input
                   type="text"
                   value={line.nominalSize || ''}
@@ -420,7 +420,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Thickness (")</label>
+                <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">Thickness (")</label>
                 <input
                   type="number"
                   step="0.5"
@@ -431,7 +431,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">ASTM Spec</label>
+                <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">ASTM Spec</label>
                 <input
                   type="text"
                   value={line.astmSpec || ''}
@@ -444,7 +444,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
 
             <div className="grid grid-cols-4 gap-2">
               <div>
-                <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Received</label>
+                <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">Received</label>
                 <input
                   type="number"
                   value={line.qtyReceived}
@@ -453,7 +453,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Unit</label>
+                <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">Unit</label>
                 <select
                   value={line.unit}
                   onChange={(e) => updateLine(line.id, { unit: e.target.value as MaterialLineItem['unit'] })}
@@ -468,7 +468,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
                 </select>
               </div>
               <div>
-                <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">LF / Unit</label>
+                <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">LF / Unit</label>
                 <input
                   type="number"
                   value={line.yieldPerUnit ?? ''}
@@ -478,7 +478,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Backorder</label>
+                <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">Backorder</label>
                 <input
                   type="number"
                   value={line.backordered ?? 0}
@@ -496,7 +496,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
                 placeholder="Lot / Batch # (optional)"
                 className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-slate-700"
               />
-              <label className="flex items-center gap-1.5 text-[10px] font-black uppercase text-rose-600 cursor-pointer shrink-0">
+              <label className="flex items-center gap-1.5 text-[11px] font-black uppercase text-rose-600 cursor-pointer shrink-0">
                 <input
                   type="checkbox"
                   checked={Boolean(line.damaged)}
@@ -512,7 +512,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
         <button
           type="button"
           onClick={() => setLines((prev) => [...prev, makeBlankLine()])}
-          className="w-full py-3 rounded-2xl border-2 border-dashed border-slate-300 text-slate-500 text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1.5 active:scale-95"
+          className="w-full py-3 rounded-2xl border-2 border-dashed border-slate-300 text-slate-500 text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-1.5 active:scale-95"
         >
           <Plus className="w-4 h-4" /> Add Another Packing-Slip Line
         </button>
@@ -523,7 +523,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
         type="button"
         disabled={!activeProject || !onAddManifestEntry}
         onClick={handleLogToManifest}
-        className="w-full py-4 bg-emerald-600 text-white rounded-3xl font-black uppercase tracking-[0.16em] text-[10px] shadow-xl flex items-center justify-center gap-2 active:scale-95 disabled:opacity-40 transition-all"
+        className="w-full py-4 bg-emerald-600 text-white rounded-3xl font-black uppercase tracking-[0.16em] text-[11px] shadow-xl flex items-center justify-center gap-2 active:scale-95 disabled:opacity-40 transition-all"
       >
         <Save className="w-4 h-4" />
         {activeProject ? `Log to ${activeProject.name} Manifest & Guide` : 'Select an Active Project First'}

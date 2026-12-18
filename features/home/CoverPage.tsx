@@ -34,6 +34,7 @@ interface CoverPageProps {
   onNavigate: (tab: Tab, managementSubTool?: 'receiving' | 'labor') => void;
   onNavigateDestination: (target: AppPageDestination) => void;
   projects: Project[];
+  activeProject?: Project | null;
   pipeSpecs: GlobalPipeSpecs;
   settings: AppSettings;
   features?: Partial<FeatureFlags>;
@@ -72,6 +73,7 @@ const CoverPage: React.FC<CoverPageProps> = ({
   onNavigate,
   onNavigateDestination,
   projects,
+  activeProject,
   pipeSpecs,
   settings,
 }) => {
@@ -126,7 +128,7 @@ const CoverPage: React.FC<CoverPageProps> = ({
 
   return (
     <div className="flex flex-col min-h-full bg-slate-950 text-white overflow-y-auto no-scrollbar animate-in fade-in duration-500 relative">
-      <div className="absolute top-0 left-0 w-full h-72 bg-gradient-to-br from-orange-600/15 via-transparent to-blue-600/15 pointer-events-none" />
+      <div className="absolute top-0 left-0 w-full h-72 ip-hero-backdrop pointer-events-none" />
 
       <div className="relative z-10 flex-1 flex flex-col justify-between px-4 sm:px-6 pt-20 pb-8 gap-5">
         {/* Clean Title Header */}
@@ -143,6 +145,39 @@ const CoverPage: React.FC<CoverPageProps> = ({
           <p className="text-xs sm:text-sm text-slate-400 max-w-md">
             Sheet-metal layout patterns, take-offs, thermal tools, and offline job notes.
           </p>
+        </div>
+
+        {/* Active Job & Quick Resume Cockpit Strip */}
+        <div className="bg-slate-900/90 border border-white/10 rounded-2xl p-3 flex items-center justify-between gap-2.5 shadow-md">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" />
+            <div className="min-w-0">
+              <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider leading-none">
+                Active Job
+              </div>
+              <div className="text-xs sm:text-sm font-black text-white truncate mt-0.5">
+                {activeProject ? `${activeProject.name} (${activeProject.items?.length || 0} items)` : 'No Active Job Selected'}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigateDestination('notepad')}
+              className="min-h-[38px] px-2.5 rounded-xl bg-slate-800 border border-white/10 text-xs font-bold text-slate-200 flex items-center gap-1 active:scale-95 transition-all"
+            >
+              <StickyNote className="w-3.5 h-3.5 text-orange-400" />
+              Notes
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateDestination('projects')}
+              className="min-h-[38px] px-2.5 rounded-xl ip-seg-active text-xs font-black flex items-center gap-1 active:scale-95 transition-all"
+            >
+              <Briefcase className="w-3.5 h-3.5" />
+              BOM
+            </button>
+          </div>
         </div>
 
         {/* Customizable Primary Tradesman Dashboard */}

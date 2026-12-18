@@ -449,7 +449,7 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
           <button
             type="button"
             onClick={() => photoInputRef.current?.click()}
-            className="py-3 px-2 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-white/10 flex items-center justify-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-cyan-300 active:scale-95 transition-all"
+            className="py-3 px-2 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-white/10 flex items-center justify-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-cyan-300 active:scale-95 transition-all"
           >
             <Camera className="w-4 h-4" />
             <span>Photo</span>
@@ -457,7 +457,7 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
           <button
             type="button"
             onClick={() => videoInputRef.current?.click()}
-            className="py-3 px-2 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-white/10 flex items-center justify-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-indigo-300 active:scale-95 transition-all"
+            className="py-3 px-2 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-white/10 flex items-center justify-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-indigo-300 active:scale-95 transition-all"
           >
             <Video className="w-4 h-4" />
             <span>Video</span>
@@ -477,7 +477,7 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
           <button
             type="button"
             onClick={isRecording ? stopAudioRecording : startAudioRecording}
-            className={`py-3 px-2 rounded-2xl border flex items-center justify-center gap-1.5 text-[10px] font-black uppercase tracking-wider active:scale-95 transition-all ${
+            className={`py-3 px-2 rounded-2xl border flex items-center justify-center gap-1.5 text-[11px] font-black uppercase tracking-wider active:scale-95 transition-all ${
               isRecording
                 ? 'bg-rose-600 border-rose-400 text-white animate-pulse'
                 : 'bg-slate-800 hover:bg-slate-700 border-white/10 text-amber-300'
@@ -500,7 +500,7 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
             {pendingAttachments.map((att) => (
               <div
                 key={att.id}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-[10px] font-bold text-slate-200"
+                className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-[11px] font-bold text-slate-200"
               >
                 {att.kind === 'photo' && <ImageIcon className="w-3.5 h-3.5 text-cyan-400" />}
                 {att.kind === 'video' && <Film className="w-3.5 h-3.5 text-indigo-400" />}
@@ -523,7 +523,7 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
           type="button"
           onClick={handleSaveNote}
           disabled={!title.trim() && !body.trim() && pendingAttachments.length === 0}
-          className="w-full py-3.5 rounded-2xl bg-orange-600 hover:bg-orange-500 disabled:opacity-40 text-white font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 shadow-xl active:scale-95 transition-all"
+          className="w-full py-3.5 rounded-2xl bg-orange-600 hover:bg-orange-500 disabled:opacity-40 text-white font-black text-[11px] uppercase tracking-widest flex items-center justify-center gap-2 shadow-xl active:scale-95 transition-all"
         >
           {editingId ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
           <span>{editingId ? 'Save Changes' : 'Save to Notepad'}</span>
@@ -670,7 +670,7 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
                                 <img src={url} alt={att.name} className="w-full h-full object-cover" />
                               </button>
                             ) : (
-                              <div key={att.id} className="aspect-square rounded-2xl bg-slate-800 flex items-center justify-center text-[10px] text-slate-400">
+                              <div key={att.id} className="aspect-square rounded-2xl bg-slate-800 flex items-center justify-center text-[11px] text-slate-400">
                                 Loading photo...
                               </div>
                             );
@@ -688,7 +688,7 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
                             {url ? (
                               <video src={url} controls playsInline className="w-full max-h-64 rounded-xl bg-black" />
                             ) : (
-                              <p className="text-[10px] text-slate-400 p-3">Loading video...</p>
+                              <p className="text-[11px] text-slate-400 p-3">Loading video...</p>
                             )}
                             <p className="text-[11px] font-bold text-slate-400 px-1 truncate">
                               {att.name} • {formatMediaSize(att.sizeBytes)}
@@ -716,7 +716,7 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
                             {url ? (
                               <audio src={url} controls className="w-full h-9" />
                             ) : (
-                              <p className="text-[10px] text-slate-400">Loading audio...</p>
+                              <p className="text-[11px] text-slate-400">Loading audio...</p>
                             )}
                           </div>
                         );

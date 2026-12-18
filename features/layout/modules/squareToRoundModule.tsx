@@ -72,7 +72,7 @@ export const SquareToRoundModule: LayoutModule = {
       <div className="bg-slate-900 p-6 rounded-[40px] border border-white/5 shadow-2xl space-y-6">
         <div className="flex items-center gap-2 px-1">
           <Box className="w-4 h-4 text-indigo-400" />
-          <label className="text-[10px] font-black text-white uppercase tracking-widest">Base Plane</label>
+          <label className="text-[11px] font-black text-white uppercase tracking-widest">Base Plane</label>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
@@ -88,7 +88,7 @@ export const SquareToRoundModule: LayoutModule = {
       <div className="bg-slate-900 p-6 rounded-[40px] border border-white/5 shadow-2xl space-y-6">
         <div className="flex items-center gap-2 px-1">
           <Layers className="w-4 h-4 text-cyan-400" />
-          <label className="text-[10px] font-black text-white uppercase tracking-widest">Top Interface</label>
+          <label className="text-[11px] font-black text-white uppercase tracking-widest">Top Interface</label>
         </div>
         <div className="grid grid-cols-3 gap-3">
           <div className="space-y-1">

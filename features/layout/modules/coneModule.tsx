@@ -93,7 +93,7 @@ export const ConeModule: LayoutModule = {
         <div className="bg-slate-900 p-6 rounded-[40px] border border-white/5 shadow-2xl space-y-6">
           <div className="flex items-center gap-2 px-1">
             <Ruler className="w-4 h-4 text-indigo-400" />
-            <label className="text-[10px] font-black text-white uppercase tracking-widest">Conical Dimensions</label>
+            <label className="text-[11px] font-black text-white uppercase tracking-widest">Conical Dimensions</label>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
@@ -145,7 +145,7 @@ export const ConeModule: LayoutModule = {
         <div className="bg-slate-900 p-6 rounded-[40px] border border-white/5 shadow-2xl space-y-6">
           <div className="flex items-center gap-2 px-1">
             <Layers className="w-4 h-4 text-cyan-400" />
-            <h4 className="text-[10px] font-black text-white uppercase tracking-widest">Fabrication Spec</h4>
+            <h4 className="text-[11px] font-black text-white uppercase tracking-widest">Fabrication Spec</h4>
           </div>
           <div className="space-y-2">
             <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Vertical Seam Lap</label>
