@@ -445,7 +445,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
             <button
               key={tab.id}
               onClick={() => switchTab(tab.id as any)}
-              className={`flex-1 min-w-[60px] shrink-0 flex items-center justify-center gap-1 py-3 px-2 rounded-2xl text-[9px] font-black uppercase tracking-wider transition-all ${
+              className={`flex-1 min-w-[60px] shrink-0 flex items-center justify-center gap-1 py-3 px-2 rounded-2xl text-[11px] font-black uppercase tracking-wider transition-all ${
                 activeTab === tab.id ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-500 hover:bg-slate-50'
               }`}
             >
@@ -463,7 +463,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
             <span>{showMgmtSubBar ? '▾ Hide Management Calculators' : '▸ PM / Management Calculators (Receiving & Labor)'}</span>
           </button>
           {(activeTab === 'receiving' || activeTab === 'labor') && (
-            <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[8px] font-black uppercase">
+            <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-black uppercase">
               PM Mode
             </span>
           )}
@@ -477,7 +477,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
               <button
                 key={tab.id}
                 onClick={() => switchTab(tab.id as any)}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all ${
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${
                   activeTab === tab.id ? 'bg-indigo-600 text-white shadow-md' : 'bg-white border border-slate-200 text-slate-600 hover:bg-indigo-50'
                 }`}
               >
@@ -499,22 +499,22 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
         {activeTab === 'thermal' && (
           <div className="space-y-5 animate-in fade-in duration-300">
             {/* 100% Offline ASTM C680 Calculator */}
-            <div className="bg-slate-900 rounded-[36px] p-6 text-white shadow-2xl space-y-4 border border-white/5">
+            <div className="bg-slate-900 rounded-2xl p-6 text-white shadow-2xl space-y-4 border border-white/5">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-lg font-black uppercase tracking-tight">Offline ASTM C680 Thermal</h3>
-                  <p className="text-[9px] font-black text-emerald-400 uppercase tracking-widest mt-0.5">
+                  <p className="text-[11px] font-black text-emerald-400 uppercase tracking-widest mt-0.5">
                     Heat Loss • 140°F Burn Protection • Dew Point
                   </p>
                 </div>
-                <span className="px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[9px] font-black uppercase">
+                <span className="px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-black uppercase">
                   Offline Ready
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">Pipe Size</label>
+                  <label className="block text-[11px] font-black uppercase tracking-widest text-slate-400 mb-1">Pipe Size</label>
                   <select
                     value={selectedPipeSize}
                     onChange={e => setSelectedPipeSize(e.target.value)}
@@ -527,7 +527,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">Thickness</label>
+                  <label className="block text-[11px] font-black uppercase tracking-widest text-slate-400 mb-1">Thickness</label>
                   <select
                     value={thermalThk}
                     onChange={e => setThermalThk(parseFloat(e.target.value))}
@@ -542,7 +542,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
               </div>
 
               <div>
-                <label className="block text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">Insulation Material</label>
+                <label className="block text-[11px] font-black uppercase tracking-widest text-slate-400 mb-1">Insulation Material</label>
                 <select
                   value={selectedMaterial}
                   onChange={e => setSelectedMaterial(e.target.value)}
@@ -557,7 +557,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
 
               <div className="grid grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-[8px] font-black uppercase text-slate-400 mb-1">
+                  <label className="block text-[11px] font-black uppercase text-slate-400 mb-1">
                     {settings.unitSystem === 'imperial' ? 'Pipe (°F)' : 'Pipe (°C)'}
                   </label>
                   <input
@@ -571,7 +571,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[8px] font-black uppercase text-slate-400 mb-1">
+                  <label className="block text-[11px] font-black uppercase text-slate-400 mb-1">
                     {settings.unitSystem === 'imperial' ? 'Ambient (°F)' : 'Ambient (°C)'}
                   </label>
                   <input
@@ -585,7 +585,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[8px] font-black uppercase text-slate-400 mb-1">RH (%) / Wind</label>
+                  <label className="block text-[11px] font-black uppercase text-slate-400 mb-1">RH (%) / Wind</label>
                   <input
                     type="number"
                     min="5"
@@ -600,7 +600,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
               {/* Live Deterministic Results */}
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
-                  <span className="text-[8px] font-black uppercase text-slate-400 block">Jacket Surface Temp</span>
+                  <span className="text-[11px] font-black uppercase text-slate-400 block">Jacket Surface Temp</span>
                   <span className="text-2xl font-black text-white tabular-nums">
                     {settings.unitSystem === 'imperial'
                       ? `${offlineThermal.surfaceTempF.toFixed(1)}°F`
@@ -608,7 +608,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                   </span>
                 </div>
                 <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
-                  <span className="text-[8px] font-black uppercase text-slate-400 block">
+                  <span className="text-[11px] font-black uppercase text-slate-400 block">
                     {offlineThermal.isHotService ? 'Heat Loss' : 'Heat Gain'}
                   </span>
                   <span className="text-2xl font-black text-orange-400 tabular-nums">
@@ -639,7 +639,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                             return offlineThermal.condensationControlOk ? `Dew Point (${dp}): NO SWEAT` : `Sweat Risk (< ${dp} Dew Point)`;
                           })()}
                     </span>
-                    <span className="text-[9px] font-bold opacity-80 uppercase">
+                    <span className="text-[11px] font-bold opacity-80 uppercase">
                       {settings.unitSystem === 'si'
                         ? `k = ${(offlineThermal.kValue * 0.144228).toFixed(3)} W/m·K`
                         : `k = ${offlineThermal.kValue.toFixed(3)}`} • Min: {(() => {
@@ -653,7 +653,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                   <button
                     type="button"
                     onClick={() => setThermalThk(offlineThermal.recommendedMinThickness)}
-                    className="px-3 py-1.5 rounded-xl bg-white/15 text-white text-[9px] font-black uppercase shrink-0"
+                    className="px-3 py-1.5 rounded-xl bg-white/15 text-white text-[11px] font-black uppercase shrink-0"
                   >
                     Use {offlineThermal.recommendedMinThickness}"
                   </button>
@@ -674,12 +674,12 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
               <div className="grid gap-4 animate-in slide-in-from-bottom-4">
                 <InfoCard title="AI Minimum Thickness" value={advice.recommendedThickness} icon={<Target className="text-cyan-500" />} />
                 <InfoCard title="Jacket Material" value={advice.jacketingType} icon={<Shield className="text-indigo-500" />} />
-                <div className="bg-white p-6 rounded-[32px] border border-slate-200 shadow-sm space-y-2">
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-2">
                   <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Expansion &amp; Engineering Logic</h4>
                   <p className="text-xs font-bold text-slate-700 leading-relaxed">{advice.expansionAdvice}</p>
                 </div>
                 {advice.safetyPrecautions && (
-                  <div className="bg-rose-50 p-6 rounded-[32px] border border-rose-200 space-y-2">
+                  <div className="bg-rose-50 p-6 rounded-2xl border border-rose-200 space-y-2">
                     <div className="flex items-center gap-2 text-rose-600">
                       <ShieldAlert className="w-4 h-4" />
                       <h4 className="text-[10px] font-black uppercase tracking-widest">Safety Precautions</h4>
@@ -721,7 +721,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
             </div>
 
             {isCapturing ? (
-              <div className="bg-slate-950 rounded-[36px] overflow-hidden shadow-2xl relative border border-slate-800 aspect-[3/4]">
+              <div className="bg-slate-950 rounded-2xl overflow-hidden shadow-2xl relative border border-slate-800 aspect-[3/4]">
                 <video ref={videoRef} playsInline className="w-full h-full object-cover" />
                 <canvas ref={canvasRef} className="hidden" />
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -736,11 +736,11 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
               </div>
             ) : scanMode === 'dataplate' ? (
               <div className="space-y-4">
-                <div className="bg-slate-900 rounded-[36px] p-6 text-white shadow-2xl space-y-4 border border-white/5">
+                <div className="bg-slate-900 rounded-2xl p-6 text-white shadow-2xl space-y-4 border border-white/5">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <h3 className="text-base font-black uppercase tracking-tight">Data-Plate Catalog Linker</h3>
-                      <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
+                      <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
                         Snap valve/flange plate or enter specs manually
                       </p>
                     </div>
@@ -767,7 +767,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                   {/* Editable Plate Fields */}
                   <div className="grid grid-cols-2 gap-2.5 pt-1">
                     <div>
-                      <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Equip Tag #</label>
+                      <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">Equip Tag #</label>
                       <input
                         value={plateRecord.tag || ''}
                         onChange={e => setPlateRecord({ ...plateRecord, tag: e.target.value })}
@@ -776,7 +776,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Manufacturer / Model</label>
+                      <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">Manufacturer / Model</label>
                       <input
                         value={plateRecord.manufacturer || ''}
                         onChange={e => setPlateRecord({ ...plateRecord, manufacturer: e.target.value })}
@@ -788,7 +788,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
 
                   <div className="grid grid-cols-3 gap-2.5">
                     <div>
-                      <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">NPS Size</label>
+                      <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">NPS Size</label>
                       <select
                         value={plateRecord.nominal}
                         onChange={e => setPlateRecord({ ...plateRecord, nominal: e.target.value })}
@@ -801,7 +801,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Class</label>
+                      <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">Class</label>
                       <select
                         value={plateRecord.pressureClass}
                         onChange={e => setPlateRecord({ ...plateRecord, pressureClass: parseInt(e.target.value, 10) as PressureClass })}
@@ -814,7 +814,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Insul (in)</label>
+                      <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">Insul (in)</label>
                       <select
                         value={plateInsulThk}
                         onChange={e => setPlateInsulThk(parseFloat(e.target.value))}
@@ -830,7 +830,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
 
                   <div className="grid grid-cols-3 gap-2.5">
                     <div className="col-span-2">
-                      <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Component Type</label>
+                      <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">Component Type</label>
                       <select
                         value={plateRecord.componentType}
                         onChange={e => setPlateRecord({ ...plateRecord, componentType: e.target.value as CatalogComponentType })}
@@ -843,7 +843,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Body Mat.</label>
+                      <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">Body Mat.</label>
                       <input
                         value={plateRecord.bodyMaterial || ''}
                         onChange={e => setPlateRecord({ ...plateRecord, bodyMaterial: e.target.value.toUpperCase() })}
@@ -855,10 +855,10 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                 </div>
 
                 {/* Linked ASME Catalog Match Card */}
-                <div className="bg-white rounded-[32px] border border-slate-200 p-5 shadow-sm space-y-4">
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="text-[9px] font-black text-emerald-600 uppercase tracking-widest flex items-center gap-1">
+                      <span className="text-[11px] font-black text-emerald-600 uppercase tracking-widest flex items-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5" /> Linked Catalog Match
                       </span>
                       <h4 className="text-sm font-black text-slate-900 uppercase mt-0.5">{catalogMatch.standardRef}</h4>
@@ -870,36 +870,36 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100">
-                      <span className="text-[8px] font-black text-slate-400 uppercase block">Flange / Housing OD</span>
+                      <span className="text-[11px] font-black text-slate-400 uppercase block">Flange / Housing OD</span>
                       <span className="text-base font-black text-slate-900 tabular-nums">{catalogMatch.flangeOD.toFixed(2)}"</span>
                     </div>
                     <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100">
-                      <span className="text-[8px] font-black text-slate-400 uppercase block">Face-to-Face</span>
+                      <span className="text-[11px] font-black text-slate-400 uppercase block">Face-to-Face</span>
                       <span className="text-base font-black text-slate-900 tabular-nums">{catalogMatch.faceToFace.toFixed(2)}"</span>
                     </div>
                     <div className="bg-indigo-50/60 p-3 rounded-2xl border border-indigo-100">
-                      <span className="text-[8px] font-black text-indigo-600 uppercase block">Box Wrapper Cut</span>
+                      <span className="text-[11px] font-black text-indigo-600 uppercase block">Box Wrapper Cut</span>
                       <span className="text-base font-black text-indigo-900 tabular-nums">
                         {catalogMatch.wrapperStretchout.toFixed(2)}" × {catalogMatch.boxLength.toFixed(2)}"
                       </span>
                     </div>
                     <div className="bg-orange-50/70 p-3 rounded-2xl border border-orange-100">
-                      <span className="text-[8px] font-black text-orange-600 uppercase block">2-PC End-Disc Ø</span>
+                      <span className="text-[11px] font-black text-orange-600 uppercase block">2-PC End-Disc Ø</span>
                       <span className="text-base font-black text-orange-900 tabular-nums">
                         {catalogMatch.endDiscCutOD.toFixed(2)}" (Hole {catalogMatch.pipeJacketOD.toFixed(2)}")
                       </span>
                     </div>
                     {catalogMatch.hasBonnet && (
                       <div className="bg-emerald-50/70 p-3 rounded-2xl border border-emerald-100">
-                        <span className="text-[8px] font-black text-emerald-700 uppercase block">Bonnet H / Stem Cutout</span>
+                        <span className="text-[11px] font-black text-emerald-700 uppercase block">Bonnet H / Stem Cutout</span>
                         <span className="text-sm font-black text-emerald-900 tabular-nums">
                           {catalogMatch.bonnetHeight.toFixed(2)}" H • {catalogMatch.stemCutoutDiameter > 0 ? `${catalogMatch.stemCutoutDiameter.toFixed(2)}" Ø` : 'Closed Cap'}
                         </span>
-                        <span className="text-[8px] font-bold text-emerald-600 uppercase block mt-0.5">{catalogMatch.bonnetNote}</span>
+                        <span className="text-[11px] font-bold text-emerald-600 uppercase block mt-0.5">{catalogMatch.bonnetNote}</span>
                       </div>
                     )}
                     <div className={`bg-slate-900 text-white p-3 rounded-2xl ${catalogMatch.hasBonnet ? '' : 'col-span-2'}`}>
-                      <span className="text-[8px] font-black text-slate-400 uppercase block">Removable Blanket &amp; Straps</span>
+                      <span className="text-[11px] font-black text-slate-400 uppercase block">Removable Blanket &amp; Straps</span>
                       <span className="text-sm font-black text-white tabular-nums">
                         {catalogMatch.totalBlanketAreaSqFt.toFixed(2)} sq ft • {catalogMatch.dRingStraps} D-Ring Straps
                       </span>
@@ -916,7 +916,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                   }`}>
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <span className="text-[8px] font-black uppercase tracking-widest text-slate-500 block">
+                        <span className="text-[11px] font-black uppercase tracking-widest text-slate-500 block">
                           ASME B16.34 Material Rating · Max {materialRating.maxTempF}°F
                         </span>
                         <span className="text-xs font-black text-slate-900">{materialRating.gradeLabel}</span>
@@ -924,7 +924,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                       <button
                         type="button"
                         onClick={handleSendPlateToThermal}
-                        className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[9px] font-black uppercase tracking-wider flex items-center gap-1 shrink-0 active:scale-95 transition-all"
+                        className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-black uppercase tracking-wider flex items-center gap-1 shrink-0 active:scale-95 transition-all"
                       >
                         <Zap className="w-3 h-3 text-amber-400" /> C680 Thermal
                       </button>
@@ -938,16 +938,16 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                     <div className="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-2.5">
                       <img src={platePhotoDataUrl} alt="Scanned data plate" className="w-14 h-14 object-cover rounded-xl border border-slate-300 shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <span className="text-[9px] font-black text-emerald-600 uppercase block">Offline Photo Attached</span>
+                        <span className="text-[11px] font-black text-emerald-600 uppercase block">Offline Photo Attached</span>
                         <span className="text-[10px] font-bold text-slate-500 block truncate">Will save to IndexedDB &amp; print on Shop Cut Card</span>
                       </div>
-                      <button type="button" onClick={() => setPlatePhotoDataUrl(null)} className="text-[9px] font-black text-rose-500 uppercase px-2 py-1">Clear</button>
+                      <button type="button" onClick={() => setPlatePhotoDataUrl(null)} className="text-[11px] font-black text-rose-500 uppercase px-2 py-1">Clear</button>
                     </div>
                   )}
 
                   {catalogMatch.sideLegLength > 0 && (
                     <div className="bg-cyan-50/70 p-3 rounded-2xl border border-cyan-100 flex items-center justify-between">
-                      <span className="text-[9px] font-black text-cyan-700 uppercase">Y-Strainer 45° Screen Leg</span>
+                      <span className="text-[11px] font-black text-cyan-700 uppercase">Y-Strainer 45° Screen Leg</span>
                       <span className="text-xs font-black text-cyan-900 tabular-nums">
                         {catalogMatch.sideLegLength.toFixed(2)}" L × {catalogMatch.sideLegOD.toFixed(2)}" Ø
                       </span>
@@ -959,7 +959,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                       <button
                         type="button"
                         onClick={handleOpenPlateInDrafting}
-                        className="py-3 bg-indigo-600 text-white rounded-2xl text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-1 active:scale-95 transition-all shadow"
+                        className="py-3 bg-indigo-600 text-white rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1 active:scale-95 transition-all shadow"
                       >
                         <Scissors className="w-3.5 h-3.5" /> Draft
                       </button>
@@ -967,7 +967,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                     <button
                       type="button"
                       onClick={handleAddToWalkdownQueue}
-                      className="py-3 bg-orange-600 text-white rounded-2xl text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-1 active:scale-95 transition-all shadow"
+                      className="py-3 bg-orange-600 text-white rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1 active:scale-95 transition-all shadow"
                     >
                       <Plus className="w-3.5 h-3.5" /> Queue Tag
                     </button>
@@ -975,7 +975,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                       <button
                         type="button"
                         onClick={handleLogPlateToProject}
-                        className="py-3 bg-slate-900 text-white rounded-2xl text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-1 active:scale-95 transition-all shadow"
+                        className="py-3 bg-slate-900 text-white rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1 active:scale-95 transition-all shadow"
                       >
                         <Save className="w-3.5 h-3.5 text-emerald-400" /> Log Tag
                       </button>
@@ -985,7 +985,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
 
                 {/* Rapid Rack Walkdown Queue */}
                 {walkdownQueue.length > 0 && (
-                  <div className="bg-slate-900 rounded-[32px] p-5 text-white shadow-xl space-y-3 border border-white/10">
+                  <div className="bg-slate-900 rounded-2xl p-5 text-white shadow-xl space-y-3 border border-white/10">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <ListChecks className="w-4 h-4 text-orange-400" />
@@ -996,7 +996,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                       <button
                         type="button"
                         onClick={() => setWalkdownQueue([])}
-                        className="text-[9px] font-black text-slate-400 hover:text-rose-400 uppercase"
+                        className="text-[11px] font-black text-slate-400 hover:text-rose-400 uppercase"
                       >
                         Clear
                       </button>
@@ -1014,7 +1014,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                                 <span className="text-xs font-black uppercase block truncate">
                                   {entry.plateRecord.tag} · {m.nominal}" {m.pressureClass}# {m.componentLabel}
                                 </span>
-                                <span className="text-[9px] font-bold text-slate-400 uppercase">
+                                <span className="text-[11px] font-bold text-slate-400 uppercase">
                                   {m.totalBlanketAreaSqFt.toFixed(1)} ft² • {m.dRingStraps} Straps
                                 </span>
                               </div>
@@ -1043,10 +1043,10 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                 )}
               </div>
             ) : (
-              <div className="bg-slate-950 rounded-[40px] overflow-hidden shadow-2xl relative border border-slate-800">
+              <div className="bg-slate-950 rounded-2xl overflow-hidden shadow-2xl relative border border-slate-800">
                 {!visualAdvice ? (
                   <div className="p-10 text-center space-y-5">
-                    <div className="w-20 h-20 bg-indigo-600 rounded-[32px] mx-auto flex items-center justify-center shadow-2xl">
+                    <div className="w-20 h-20 bg-indigo-600 rounded-2xl mx-auto flex items-center justify-center shadow-2xl">
                       <Camera className="w-10 h-10 text-white" />
                     </div>
                     <h3 className="text-xl font-black text-white uppercase tracking-tight">Field Visual Scan</h3>
@@ -1065,14 +1065,14 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                     <div className="space-y-5">
                       <div className="flex flex-wrap gap-2">
                         {(visualAdvice.identifiedSystems || []).map((s: string, i: number) => (
-                          <span key={i} className="px-4 py-2 bg-indigo-600/20 text-indigo-400 text-[9px] font-black rounded-xl border border-indigo-500/20 uppercase">{s}</span>
+                          <span key={i} className="px-4 py-2 bg-indigo-600/20 text-indigo-400 text-[11px] font-black rounded-xl border border-indigo-500/20 uppercase">{s}</span>
                         ))}
                       </div>
                       {visualAdvice.observations && (
                         <p className="text-xs font-semibold text-slate-300 leading-relaxed">{visualAdvice.observations}</p>
                       )}
                       <div className="space-y-3">
-                        <h5 className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Recommendations</h5>
+                        <h5 className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Recommendations</h5>
                         <ul className="space-y-2">
                           {(visualAdvice.recommendations || []).map((r: string, i: number) => (
                             <li key={i} className="text-[11px] font-bold text-slate-300 leading-snug">• {r}</li>
@@ -1103,7 +1103,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
 
         {activeTab === 'labor' && (
           <div className="space-y-6 animate-in fade-in duration-500">
-            <div className="bg-slate-900 rounded-[40px] p-8 text-white shadow-xl space-y-6">
+            <div className="bg-slate-900 rounded-2xl p-8 text-white shadow-xl space-y-6">
               <h3 className="text-xl font-black uppercase tracking-tight">Labor Estimator</h3>
               <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">Input project take-off (e.g. 500ft of 8" pipe, 20 elbows) for a man-hour breakdown.</p>
               <textarea
@@ -1119,16 +1119,16 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
 
             {laborData && (
               <div className="space-y-4 animate-in slide-in-from-bottom-4">
-                <div className="bg-white p-8 rounded-[40px] border border-slate-200 shadow-sm flex justify-between items-center">
+                <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm flex justify-between items-center">
                   <div>
                     <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Labor Estimate</h4>
                     <p className="text-3xl font-black text-slate-900">{laborData.totalHours} <small className="text-xs font-bold text-slate-400 uppercase">hrs</small></p>
                   </div>
-                  <span className="px-3 py-1 bg-indigo-50 text-indigo-600 rounded-full text-[8px] font-black uppercase">{laborData.complexityRating} Complexity</span>
+                  <span className="px-3 py-1 bg-indigo-50 text-indigo-600 rounded-full text-[11px] font-black uppercase">{laborData.complexityRating} Complexity</span>
                 </div>
                 <div className="space-y-3">
                   {(laborData.breakdown || []).map((item: any, i: number) => (
-                    <div key={i} className="bg-white p-6 rounded-[32px] border border-slate-200 flex justify-between items-center">
+                    <div key={i} className="bg-white p-6 rounded-2xl border border-slate-200 flex justify-between items-center">
                       <div className="flex-1 pr-4">
                         <h5 className="text-[10px] font-black text-slate-900 uppercase tracking-tight">{item.category}</h5>
                         <p className="text-[10px] font-bold text-slate-500 mt-1">{item.notes}</p>
@@ -1162,7 +1162,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
 };
 
 const InfoCard = ({ title, value, icon }: any) => (
-  <div className="bg-white p-6 rounded-[32px] border border-slate-200 shadow-sm flex items-center gap-5">
+  <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-5">
     <div className="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center text-xl shadow-inner">{icon}</div>
     <div>
       <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{title}</h4>

@@ -10,8 +10,10 @@ import {
   ProjectSpecPreset,
   ProjectLog,
   InsulationData,
-  MaterialManifestEntry
+  MaterialManifestEntry,
+  AppPageDestination
 } from './types';
+import { AdvancedSubToolKey, resolveDestinationNav } from './utils/dashboardConfig';
 import { DEFAULT_SETTINGS, PIPE_SIZES, PIPE_MATERIALS, JACKET_TYPES, INSULATION_TYPES, PIPE_SYSTEMS } from './constants';
 import LayoutWrapper from './components/LayoutWrapper';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -75,7 +77,7 @@ interface ToastState {
 
 const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<Tab>(Tab.HOME);
-  const [managementSubTool, setManagementSubTool] = useState<'receiving' | 'labor' | null>(null);
+  const [managementSubTool, setManagementSubTool] = useState<AdvancedSubToolKey | null>(null);
   const [settings, setSettings] = useState<AppSettings>(() => ({
     ...DEFAULT_SETTINGS,
     ...safeReadJson<Partial<AppSettings>>(SETTINGS_STORAGE_KEY, {})
@@ -450,9 +452,21 @@ const App: React.FC = () => {
     }));
   };
 
-  const handleNavigate = (tab: Tab, subTool?: 'receiving' | 'labor') => {
+  const handleNavigate = (tab: Tab, subTool?: AdvancedSubToolKey) => {
     setManagementSubTool(subTool ?? null);
     setActiveTab(tab);
+  };
+
+  const handleNavigateDestination = (target: AppPageDestination) => {
+    const resolved = resolveDestinationNav(target);
+    handleNavigate(resolved.tab, resolved.subTool);
+  };
+
+  const handleToggleUiTheme = () => {
+    setSettings(prev => ({
+      ...prev,
+      uiTheme: (prev.uiTheme || 'daylight') === 'dark' ? 'daylight' : 'dark',
+    }));
   };
 
   const handleOpenLayoutInDrafting = (params: LayoutParams) => {
@@ -503,6 +517,8 @@ const App: React.FC = () => {
       setActiveTab={handleNavigate}
       title="Insulation Pro"
       themeColor={settings.themeColor}
+      uiTheme={settings.uiTheme || 'daylight'}
+      onToggleUiTheme={handleToggleUiTheme}
       projects={projects}
       activeProjectId={resolvedActiveProjectId}
       onSelectActiveProject={handleSelectActiveProject}
@@ -512,8 +528,10 @@ const App: React.FC = () => {
         {activeTab === Tab.HOME && (
           <CoverPage
             onNavigate={handleNavigate}
+            onNavigateDestination={handleNavigateDestination}
             projects={projects}
             pipeSpecs={globalPipeSpecs}
+            settings={settings}
             features={settings.features}
           />
         )}

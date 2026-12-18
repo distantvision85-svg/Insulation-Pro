@@ -1,5 +1,15 @@
 import React, { useState } from 'react';
-import { Tab, Project, GlobalPipeSpecs, FeatureFlags } from '../../types';
+import {
+  AppPageDestination,
+  AppSettings,
+  DashboardTileAccent,
+  DashboardTileConfig,
+  FeatureFlags,
+  GlobalPipeSpecs,
+  Project,
+  Tab,
+} from '../../types';
+import { resolveDashboardConfig } from '../../utils/dashboardConfig';
 import {
   Briefcase,
   Settings,
@@ -12,204 +22,229 @@ import {
   StickyNote,
   ChevronDown,
   Calculator,
-  PackageCheck
+  PackageCheck,
+  Ruler,
+  Camera,
+  ScanLine,
+  BookOpen,
+  Sliders,
 } from 'lucide-react';
 
 interface CoverPageProps {
   onNavigate: (tab: Tab, managementSubTool?: 'receiving' | 'labor') => void;
+  onNavigateDestination: (target: AppPageDestination) => void;
   projects: Project[];
   pipeSpecs: GlobalPipeSpecs;
+  settings: AppSettings;
   features?: Partial<FeatureFlags>;
 }
 
-const CoverPage: React.FC<CoverPageProps> = ({ onNavigate, projects, pipeSpecs, features }) => {
+const ACCENT_STYLES: Record<DashboardTileAccent, { iconBg: string; borderHover: string; subtitle: string }> = {
+  orange: { iconBg: 'bg-orange-500/20 text-orange-400 border-orange-500/30', borderHover: 'hover:border-orange-500/50', subtitle: 'text-orange-300/80' },
+  indigo: { iconBg: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30', borderHover: 'hover:border-indigo-500/50', subtitle: 'text-indigo-300/80' },
+  cyan: { iconBg: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30', borderHover: 'hover:border-cyan-500/50', subtitle: 'text-cyan-300/80' },
+  emerald: { iconBg: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30', borderHover: 'hover:border-emerald-500/50', subtitle: 'text-emerald-300/80' },
+  amber: { iconBg: 'bg-amber-500/20 text-amber-400 border-amber-500/30', borderHover: 'hover:border-amber-500/50', subtitle: 'text-amber-300/80' },
+  rose: { iconBg: 'bg-rose-500/20 text-rose-400 border-rose-500/30', borderHover: 'hover:border-rose-500/50', subtitle: 'text-rose-300/80' },
+  slate: { iconBg: 'bg-slate-500/20 text-slate-300 border-slate-500/30', borderHover: 'hover:border-slate-400/50', subtitle: 'text-slate-400' },
+};
+
+function getTileIcon(target: AppPageDestination) {
+  switch (target) {
+    case 'layout': return <Scissors className="w-5 h-5" />;
+    case 'insulation': return <Thermometer className="w-5 h-5" />;
+    case 'advanced': return <Zap className="w-5 h-5" />;
+    case 'notepad': return <StickyNote className="w-5 h-5" />;
+    case 'projects': return <Briefcase className="w-5 h-5" />;
+    case 'receiving': return <PackageCheck className="w-5 h-5" />;
+    case 'labor': return <Calculator className="w-5 h-5" />;
+    case 'settings': return <Settings className="w-5 h-5" />;
+    case 'thermal': return <Flame className="w-5 h-5" />;
+    case 'tape': return <Ruler className="w-5 h-5" />;
+    case 'cam': return <Camera className="w-5 h-5" />;
+    case 'plates': return <ScanLine className="w-5 h-5" />;
+    case 'guide': return <BookOpen className="w-5 h-5" />;
+    default: return <Zap className="w-5 h-5" />;
+  }
+}
+
+const CoverPage: React.FC<CoverPageProps> = ({
+  onNavigate,
+  onNavigateDestination,
+  projects,
+  pipeSpecs,
+  settings,
+}) => {
   const activeJobs = projects.filter(p => p.status === 'active').length;
   const [mgmtOpen, setMgmtOpen] = useState(false);
 
+  const dashboard = resolveDashboardConfig(settings);
+  const enabledTiles = dashboard.tiles.filter((t) => t.enabled);
+  const layoutStyle = dashboard.layoutStyle;
+
+  const gridContainerClass =
+    layoutStyle === 'list-compact'
+      ? 'grid grid-cols-1 gap-2.5'
+      : layoutStyle === 'bento-3col'
+        ? 'grid grid-cols-2 sm:grid-cols-3 gap-2.5'
+        : 'grid grid-cols-2 gap-3';
+
+  const renderTile = (tile: DashboardTileConfig, index: number) => {
+    const style = ACCENT_STYLES[tile.accent] || ACCENT_STYLES.indigo;
+    const isHero = layoutStyle === 'hero-plus-grid' && index === 0;
+    const isCompactRow = layoutStyle === 'list-compact';
+
+    return (
+      <button
+        key={tile.id}
+        type="button"
+        onClick={() => onNavigateDestination(tile.target)}
+        className={`group text-left bg-slate-900/90 border border-white/10 ${style.borderHover} rounded-2xl transition-all active:scale-[0.98] shadow-lg ${
+          isHero
+            ? 'col-span-2 p-5 flex items-center gap-4 min-h-[96px]'
+            : isCompactRow
+              ? 'p-4 flex items-center gap-4 min-h-[68px]'
+              : 'p-4 flex flex-col justify-between gap-3 min-h-[118px]'
+        }`}
+      >
+        <div className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${style.iconBg}`}>
+          {getTileIcon(tile.target)}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-black text-white tracking-tight leading-snug truncate">
+            {tile.label}
+          </div>
+          {tile.subtitle && (
+            <div className={`text-xs font-medium mt-0.5 truncate ${style.subtitle}`}>
+              {tile.subtitle}
+            </div>
+          )}
+        </div>
+      </button>
+    );
+  };
+
   return (
     <div className="flex flex-col min-h-full bg-slate-950 text-white overflow-y-auto no-scrollbar animate-in fade-in duration-500 relative">
-      {/* Dynamic Thermal Background Effects */}
-      <div className="absolute top-0 left-0 w-full h-80 bg-gradient-to-br from-orange-600/15 via-transparent to-blue-600/15 pointer-events-none" />
+      <div className="absolute top-0 left-0 w-full h-72 bg-gradient-to-br from-orange-600/15 via-transparent to-blue-600/15 pointer-events-none" />
 
-      <div className="relative z-10 flex-1 flex flex-col justify-between px-5 sm:px-8 pt-20 pb-8 gap-5">
+      <div className="relative z-10 flex-1 flex flex-col justify-between px-4 sm:px-6 pt-20 pb-8 gap-5">
         {/* Clean Title Header */}
-        <div className="space-y-2">
-          <h1 className="text-5xl sm:text-6xl font-black tracking-tighter leading-[0.95]">
-            INSULATION<br />
-            <span className="text-orange-500">PRO</span>
+        <div className="space-y-2.5">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10">
+            <HardHat className="w-3.5 h-3.5 text-orange-400" />
+            <span className="text-xs font-bold text-slate-300">
+              {pipeSpecs.nominal}&quot; {pipeSpecs.material} • {pipeSpecs.thickness}&quot; Spec
+            </span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-black tracking-tight leading-none">
+            INSULATION <span className="text-orange-500">PRO</span>
           </h1>
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-[0.2em] leading-relaxed max-w-xs">
-            Heat &amp; Frost Tradesman Field &amp; Shop Utility
+          <p className="text-xs sm:text-sm text-slate-400 max-w-md">
+            Sheet-metal layout patterns, take-offs, thermal tools, and offline job notes.
           </p>
         </div>
 
-        {/* Primary Tradesman 2x2 Tool Grid */}
-        <div className="space-y-2">
-          <p className="text-[9px] font-black text-orange-400/90 uppercase tracking-[0.22em] px-1">
-            Tradesman Tools
-          </p>
-          <div className="grid grid-cols-2 gap-3.5 sm:gap-5">
-            {features?.layoutLab !== false && (
-              <LauncherCard
-                icon={<Scissors className="w-6 h-6 sm:w-7 sm:h-7" />}
-                title="Layouts"
-                subText="Patterns & 3D Cutaway"
-                variant="orange"
-                onClick={() => onNavigate(Tab.LAYOUT)}
-              />
-            )}
-            <LauncherCard
-              icon={<Thermometer className="w-6 h-6 sm:w-7 sm:h-7" />}
-              title="Take-Off"
-              subText="Pipe, Fittings & Specs"
-              variant="blue"
-              onClick={() => onNavigate(Tab.INSULATION)}
-            />
-            {features?.thermalAi !== false && (
-              <LauncherCard
-                icon={<Zap className="w-6 h-6 sm:w-7 sm:h-7" />}
-                title="Field Tools"
-                subText="Thermal, Tape, Cam & Guide"
-                variant="slate"
-                onClick={() => onNavigate(Tab.ADVANCED)}
-              />
-            )}
-            <LauncherCard
-              icon={<StickyNote className="w-6 h-6 sm:w-7 sm:h-7" />}
-              title="Notepad"
-              subText="Notes, Photo, Video, Audio"
-              variant="emerald"
-              onClick={() => onNavigate(Tab.NOTEPAD)}
-            />
+        {/* Customizable Primary Tradesman Dashboard */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-xs font-black uppercase tracking-wider text-orange-400">
+              Tradesman Tools
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigateDestination('settings')}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-slate-300 active:scale-95 transition-all"
+            >
+              <Sliders className="w-3.5 h-3.5 text-orange-400" />
+              Customize Tiles
+            </button>
+          </div>
+
+          <div className={gridContainerClass}>
+            {enabledTiles.map((tile, idx) => renderTile(tile, idx))}
           </div>
         </div>
 
-        {/* Current Station Metrics */}
-        <div className="bg-white/5 border border-white/10 rounded-3xl p-4 sm:p-5 flex items-center justify-between backdrop-blur-sm">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-12 shrink-0 bg-slate-800 rounded-2xl flex items-center justify-center">
-              <HardHat className="w-6 h-6 text-slate-300" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Active Pipe Spec</p>
-              <p className="text-sm font-black text-white uppercase truncate">
-                {pipeSpecs.nominal}" NPS × {pipeSpecs.thickness}" @ {pipeSpecs.material}
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={() => onNavigate(Tab.SETTINGS)}
-            aria-label="Settings"
-            className="w-11 h-11 shrink-0 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center active:scale-90 transition-all"
-          >
-            <Settings className="w-5 h-5 text-slate-300" />
-          </button>
-        </div>
-
-        {/* Buried 1-Level-Below Management & Estimating Drawer */}
-        <div className="bg-slate-900/80 border border-white/10 rounded-3xl overflow-hidden backdrop-blur-sm">
+        {/* Management & Estimating Drawer (Buried One Level Below) */}
+        <div className="space-y-2.5 pt-2 border-t border-white/10">
           <button
             type="button"
-            onClick={() => setMgmtOpen((o) => !o)}
-            className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-white/5 transition-colors"
+            onClick={() => setMgmtOpen((v) => !v)}
+            className="w-full min-h-[52px] px-4 py-3 rounded-2xl bg-slate-900/80 border border-white/10 hover:border-indigo-500/40 flex items-center justify-between transition-all"
           >
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center text-indigo-300">
+              <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
                 <Briefcase className="w-4 h-4" />
               </div>
-              <div>
-                <p className="text-[11px] font-black uppercase tracking-wider text-slate-200">
+              <div className="text-left">
+                <div className="text-xs font-black text-slate-100 uppercase tracking-wider">
                   Management &amp; Estimating
-                </p>
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-                  {activeJobs} Active Jobs • BOM, Receiving &amp; Labor Costing
-                </p>
+                </div>
+                <div className="text-[11px] text-slate-400">
+                  {activeJobs} active {activeJobs === 1 ? 'job' : 'jobs'} • BOM, Receiving &amp; Labor
+                </div>
               </div>
             </div>
-            <ChevronDown
-              className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${mgmtOpen ? 'rotate-180' : ''}`}
-            />
+            <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${mgmtOpen ? 'rotate-180' : ''}`} />
           </button>
 
           {mgmtOpen && (
-            <div className="px-4 pb-4 pt-1 grid grid-cols-1 sm:grid-cols-3 gap-2 border-t border-white/5 animate-in fade-in">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 animate-in fade-in">
               <button
                 type="button"
                 onClick={() => onNavigate(Tab.PROJECTS)}
-                className="p-3.5 rounded-2xl bg-white/5 hover:bg-indigo-600/20 border border-white/10 text-left flex items-center gap-3 active:scale-95 transition-all"
+                className="min-h-[56px] p-3.5 rounded-xl bg-slate-900 border border-white/10 hover:border-indigo-500/40 flex items-center gap-3 text-left active:scale-[0.98] transition-all"
               >
-                <Briefcase className="w-4 h-4 text-indigo-400 shrink-0" />
+                <Briefcase className="w-5 h-5 text-indigo-400 shrink-0" />
                 <div className="min-w-0">
-                  <span className="block text-[10px] font-black uppercase text-white truncate">Projects &amp; BOM</span>
-                  <span className="block text-[8.5px] font-bold text-slate-400 truncate">Rollup &amp; Shop Packets</span>
+                  <div className="text-xs font-black text-white truncate">Projects &amp; BOM</div>
+                  <div className="text-[11px] text-slate-400 truncate">Orders &amp; Rollup</div>
                 </div>
               </button>
+
               <button
                 type="button"
                 onClick={() => onNavigate(Tab.ADVANCED, 'receiving')}
-                className="p-3.5 rounded-2xl bg-white/5 hover:bg-indigo-600/20 border border-white/10 text-left flex items-center gap-3 active:scale-95 transition-all"
+                className="min-h-[56px] p-3.5 rounded-xl bg-slate-900 border border-white/10 hover:border-cyan-500/40 flex items-center gap-3 text-left active:scale-[0.98] transition-all"
               >
-                <PackageCheck className="w-4 h-4 text-cyan-400 shrink-0" />
+                <PackageCheck className="w-5 h-5 text-cyan-400 shrink-0" />
                 <div className="min-w-0">
-                  <span className="block text-[10px] font-black uppercase text-white truncate">Receiving</span>
-                  <span className="block text-[8.5px] font-bold text-slate-400 truncate">Packing Slips &amp; Manifest</span>
+                  <div className="text-xs font-black text-white truncate">Receiving</div>
+                  <div className="text-[11px] text-slate-400 truncate">Manifest Audit</div>
                 </div>
               </button>
+
               <button
                 type="button"
                 onClick={() => onNavigate(Tab.ADVANCED, 'labor')}
-                className="p-3.5 rounded-2xl bg-white/5 hover:bg-indigo-600/20 border border-white/10 text-left flex items-center gap-3 active:scale-95 transition-all"
+                className="min-h-[56px] p-3.5 rounded-xl bg-slate-900 border border-white/10 hover:border-amber-500/40 flex items-center gap-3 text-left active:scale-[0.98] transition-all"
               >
-                <Calculator className="w-4 h-4 text-amber-400 shrink-0" />
+                <Calculator className="w-5 h-5 text-amber-400 shrink-0" />
                 <div className="min-w-0">
-                  <span className="block text-[10px] font-black uppercase text-white truncate">Labor &amp; Crew</span>
-                  <span className="block text-[8.5px] font-bold text-slate-400 truncate">Man-Hours &amp; Estimating</span>
+                  <div className="text-xs font-black text-white truncate">Labor &amp; Crew</div>
+                  <div className="text-[11px] text-slate-400 truncate">Hours &amp; Cost</div>
                 </div>
               </button>
             </div>
           )}
-        </div>
 
-        {/* Clean Heat & Frost Emblem Footer */}
-        <div className="pt-1 pb-2 flex items-center justify-center gap-7 opacity-80">
-          <Flame className="w-7 h-7 text-orange-500" />
-          <div className="w-px h-6 bg-white/20" />
-          <Snowflake className="w-7 h-7 text-blue-400" />
+          <div className="flex items-center justify-between pt-2 text-[11px] text-slate-500">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-1"><Flame className="w-3.5 h-3.5 text-orange-500" /> High Temp</span>
+              <span className="inline-flex items-center gap-1"><Snowflake className="w-3.5 h-3.5 text-blue-400" /> Cryo</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate(Tab.SETTINGS)}
+              className="inline-flex items-center gap-1.5 text-slate-400 hover:text-white font-semibold"
+            >
+              <Settings className="w-3.5 h-3.5" /> Settings
+            </button>
+          </div>
         </div>
       </div>
     </div>
-  );
-};
-
-interface LauncherCardProps {
-  icon: React.ReactNode;
-  title: string;
-  subText: string;
-  variant: 'orange' | 'blue' | 'slate' | 'emerald';
-  onClick: () => void;
-}
-
-const LauncherCard: React.FC<LauncherCardProps> = ({ icon, title, subText, variant, onClick }) => {
-  const styles = {
-    orange: "from-orange-600/20 to-orange-600/5 border-orange-500/25 text-orange-400",
-    blue: "from-blue-600/20 to-blue-600/5 border-blue-500/25 text-blue-400",
-    slate: "from-slate-600/20 to-slate-600/5 border-white/10 text-slate-300",
-    emerald: "from-emerald-600/20 to-emerald-600/5 border-emerald-500/25 text-emerald-400",
-  };
-
-  return (
-    <button
-      onClick={onClick}
-      className={`bg-gradient-to-br ${styles[variant]} border rounded-3xl p-5 sm:p-6 text-left flex flex-col justify-between min-h-[140px] sm:min-h-[160px] shadow-2xl transition-all active:scale-95 group hover:border-white/25`}
-    >
-      <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/5 flex items-center justify-center transition-transform group-hover:scale-110 ${styles[variant]}`}>
-        {icon}
-      </div>
-      <div className="space-y-0.5">
-        <h3 className="text-sm sm:text-base font-black text-white uppercase tracking-tight">{title}</h3>
-        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{subText}</p>
-      </div>
-    </button>
   );
 };
 

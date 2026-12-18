@@ -251,6 +251,41 @@ export interface SavedSpecPreset {
   overlap: number;
 }
 
+export type UiThemeMode = 'daylight' | 'dark';
+
+export type DashboardLayoutStyle = 'grid-2x2' | 'list-compact' | 'hero-plus-grid' | 'bento-3col';
+
+export type AppPageDestination =
+  | 'layout'
+  | 'insulation'
+  | 'advanced'
+  | 'notepad'
+  | 'projects'
+  | 'receiving'
+  | 'labor'
+  | 'settings'
+  | 'thermal'
+  | 'tape'
+  | 'cam'
+  | 'plates'
+  | 'guide';
+
+export type DashboardTileAccent = 'orange' | 'indigo' | 'cyan' | 'emerald' | 'amber' | 'rose' | 'slate';
+
+export interface DashboardTileConfig {
+  id: string;
+  label: string;
+  subtitle: string;
+  target: AppPageDestination;
+  accent: DashboardTileAccent;
+  enabled: boolean;
+}
+
+export interface DashboardConfig {
+  layoutStyle: DashboardLayoutStyle;
+  tiles: DashboardTileConfig[];
+}
+
 export interface AppSettings {
   unitSystem: UnitSystemType;
   imperialDisplay?: ImperialDisplay;
@@ -269,6 +304,8 @@ export interface AppSettings {
   features?: Partial<FeatureFlags>;
   draftingVisuals?: Partial<DraftingVisualSettings>;
   specPresets?: SavedSpecPreset[];
+  uiTheme?: UiThemeMode;
+  dashboard?: DashboardConfig;
 }
 
 export interface CalculationResult {

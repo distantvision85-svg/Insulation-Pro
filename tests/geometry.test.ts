@@ -1,4 +1,6 @@
 import { computeImpliedInsulationThickness, computeScaleFromCaliper, matchNearestPipeByOD, measurePixelDistance, resolveReferencePipeOD, snapPointToStrongestEdge } from '../utils/cameraMeasureCalc';
+import { LAYOUT_FIELD_SCHEMAS, LAYOUT_CATEGORIES, getLayoutFieldSchema } from '../utils/layoutFieldSchema';
+import { APP_PAGE_DESTINATIONS, DASHBOARD_LAYOUT_STYLES, DEFAULT_DASHBOARD_CONFIG, resolveDashboardConfig, resolveDestinationNav } from '../utils/dashboardConfig';
 import { buildCutawayPipeScene } from '../utils/wireframe3d';
 import { BUILT_IN_SPEC_PRESETS } from '../utils/specPresets';
 import { createNotepadEntry, formatMediaSize } from '../utils/notepadStore';
@@ -1692,4 +1694,41 @@ test('v3.19.0: cutaway 3D, spec presets, multimedia notepad, management rollup, 
   const html = buildShopCutPacketHtml(sampleProj);
   assert.ok(html.includes('ROSE=CUT'), 'print packet includes daylight blueprint line legend');
   assert.ok(html.includes('<svg'), 'print packet embeds SVG layout blueprint');
+});
+
+test('v3.20.0: standardized 21-module input schemas and customizable dashboard tiles/styles', () => {
+  const allLayoutTypes = Object.keys(LAYOUT_FIELD_SCHEMAS);
+  assert.equal(allLayoutTypes.length, 21, 'all 21 layout modules have standardized input schemas');
+  for (const lt of allLayoutTypes) {
+    const schema = getLayoutFieldSchema(lt as any);
+    assert.ok(LAYOUT_CATEGORIES.includes(schema.category), `${lt} has valid category`);
+    assert.ok(schema.primaryFields.length >= 1, `${lt} has at least 1 primary measurement field`);
+    assert.ok(schema.shortLabel.length > 0, `${lt} has shortLabel`);
+  }
+
+  assert.equal(DASHBOARD_LAYOUT_STYLES.length, 4, '4 selectable dashboard layout styles');
+  assert.ok(APP_PAGE_DESTINATIONS.length >= 13, 'all app pages available as tile destinations');
+
+  for (const dest of APP_PAGE_DESTINATIONS) {
+    const nav = resolveDestinationNav(dest.target);
+    assert.ok(Boolean(nav.tab), `destination ${dest.target} resolves to a Tab`);
+  }
+
+  const fallbackCfg = resolveDashboardConfig(null);
+  assert.equal(fallbackCfg.layoutStyle, DEFAULT_DASHBOARD_CONFIG.layoutStyle);
+  assert.equal(fallbackCfg.tiles.length, 4);
+
+  const customCfg = resolveDashboardConfig({
+    dashboard: {
+      layoutStyle: 'hero-plus-grid',
+      tiles: [
+        { id: 'c1', label: 'My Layouts', subtitle: 'Fast', target: 'layout', accent: 'orange', enabled: true },
+        { id: 'c2', label: 'Thermal', subtitle: 'C680', target: 'thermal', accent: 'rose', enabled: true },
+        { id: 'c3', label: 'BOM', subtitle: 'Orders', target: 'projects', accent: 'indigo', enabled: true },
+      ],
+    },
+  });
+  assert.equal(customCfg.layoutStyle, 'hero-plus-grid');
+  assert.equal(customCfg.tiles.length, 3);
+  assert.equal(resolveDestinationNav(customCfg.tiles[1].target).subTool, 'thermal');
 });

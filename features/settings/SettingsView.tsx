@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import DashboardCustomizerSection from './DashboardCustomizerSection';
 import { AppSettings, DraftingVisualSettings, FeatureFlags, Project, SavedSpecPreset, UnitReadoutMode } from '../../types';
 import { DEFAULT_SPEC_PRESETS, INSULATION_TYPES, JACKET_TYPES, PIPE_SYSTEMS } from '../../constants';
 import { DEFAULT_LAP_MAX, DEFAULT_LAP_MIN, DEFAULT_LAP_STEP, formatLapOption, getLapOptions, getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode } from '../../utils/units';
@@ -71,7 +72,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
     const materialsGuide = loadMaterialsGuide();
     const payload = {
       app: 'Insulation Pro',
-      version: '3.19.0',
+      version: '3.20.0',
       exportedAt: new Date().toISOString(),
       settings,
       projects,
@@ -180,6 +181,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
 
   return (
     <div className="p-4 space-y-6 pb-6">
+      <DashboardCustomizerSection settings={settings} setSettings={setSettings} />
       <section className="space-y-3">
         <button
           type="button"
@@ -188,7 +190,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
         >
           <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest">Cloud Run AI Proxy Auth</h2>
           <div className="flex items-center gap-2">
-            <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest ${savedAuth ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}`}>
+            <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-widest ${savedAuth ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}`}>
               {savedAuth ? 'Configured' : 'Not Set'}
             </span>
             <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${openSections.auth ? 'rotate-180' : ''}`} />
@@ -314,7 +316,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div className="space-y-1">
-                <label className="text-[9px] font-black uppercase text-slate-500 ml-1">Min</label>
+                <label className="text-[11px] font-black uppercase text-slate-500 ml-1">Min</label>
                 <select
                   value={settings.lapMin ?? DEFAULT_LAP_MIN}
                   onChange={(e) => {
@@ -336,7 +338,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
                 </select>
               </div>
               <div className="space-y-1">
-                <label className="text-[9px] font-black uppercase text-slate-500 ml-1">Max</label>
+                <label className="text-[11px] font-black uppercase text-slate-500 ml-1">Max</label>
                 <select
                   value={settings.lapMax ?? DEFAULT_LAP_MAX}
                   onChange={(e) => {
@@ -358,7 +360,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
                 </select>
               </div>
               <div className="space-y-1">
-                <label className="text-[9px] font-black uppercase text-slate-500 ml-1">Step</label>
+                <label className="text-[11px] font-black uppercase text-slate-500 ml-1">Step</label>
                 <select
                   value={settings.lapStep ?? DEFAULT_LAP_STEP}
                   onChange={(e) => setSettings({ ...settings, lapStep: parseFloat(e.target.value) })}
@@ -602,7 +604,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     ) : (
-                      <span className="text-[9px] font-black uppercase text-slate-500 px-2">Built-in</span>
+                      <span className="text-[11px] font-black uppercase text-slate-500 px-2">Built-in</span>
                     )}
                   </div>
                 );
@@ -753,7 +755,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       <div className="pt-4 text-center space-y-1.5">
         <div className="inline-flex items-center gap-1.5 text-emerald-400">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.19.0</span>
+          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.20.0</span>
         </div>
         <p className="text-[10px] text-slate-500 uppercase tracking-widest">SMACNA / MICA / ASTM C585 Field Utility</p>
       </div>

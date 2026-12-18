@@ -1,4 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import LayoutInputForm from './LayoutInputForm';
+import { LAYOUT_CATEGORIES, LayoutCategory, getLayoutFieldSchema } from '../../utils/layoutFieldSchema';
 import { SubTab, DraftView, LayoutParams, Project, SavedItem, GlobalPipeSpecs, AppSettings } from '../../types';
 import SubTabNav from '../../components/SubTabNav';
 import { LAYOUT_LIST, loadLayoutModule } from './modules/registry';
@@ -124,6 +126,29 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
   const [activeModule, setActiveModule] = useState<LayoutModule | null>(null);
   const [moduleLoadError, setModuleLoadError] = useState<string | null>(null);
   const [moduleReloadNonce, setModuleReloadNonce] = useState(0);
+  const [layoutCategory, setLayoutCategory] = useState<'All' | LayoutCategory>('All');
+  const [recentLayouts, setRecentLayouts] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('insul_pro_recent_layouts_v1');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.slice(0, 4) : ['gored-elbow', 'tee', 'reducer'];
+    } catch {
+      return ['gored-elbow', 'tee', 'reducer'];
+    }
+  });
+
+  const selectLayoutType = (nextType: string) => {
+    const baseDef = FACTORY_DEFAULTS[nextType] || {};
+    setParams({ ...baseDef, lap: settings.defaultLap ?? baseDef.lap ?? 1.5, type: nextType as any });
+    setMarkedOrdinates(new Set());
+    setAuditReport(null);
+    setAuditError(null);
+    setRecentLayouts((prev) => {
+      const next = [nextType, ...prev.filter((t) => t !== nextType)].slice(0, 4);
+      try { localStorage.setItem('insul_pro_recent_layouts_v1', JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
 
   // Viewport State
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -475,42 +500,84 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
       <div className="flex-1 relative overflow-hidden">
         {activeSubTab === SubTab.INPUT && (
           <div className="h-full overflow-y-auto p-4 space-y-6 pb-6 no-scrollbar animate-in fade-in">
-            <div className="bg-slate-900 p-6 rounded-[32px] border border-white/5 shadow-xl space-y-4">
+            <div className="bg-slate-900 p-6 rounded-2xl border border-white/5 shadow-xl space-y-4">
               <div className="flex items-center gap-2 px-1">
                 <Compass className="w-4 h-4 text-indigo-500" />
                 <label className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Layout Template</label>
               </div>
+              {/* Recent Layouts Quick Strip */}
+              {recentLayouts.length > 0 && (
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                  <span className="text-[11px] font-bold text-slate-400 shrink-0">Recent:</span>
+                  {recentLayouts.map((rt) => {
+                    const item = LAYOUT_LIST.find((l) => l.type === rt);
+                    if (!item) return null;
+                    const active = params.type === rt;
+                    return (
+                      <button
+                        key={rt}
+                        type="button"
+                        onClick={() => selectLayoutType(rt)}
+                        className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all active:scale-95 ${
+                          active
+                            ? 'bg-orange-600 text-white'
+                            : 'bg-slate-800 text-slate-300 border border-white/10 hover:border-orange-400/50'
+                        }`}
+                      >
+                        {getLayoutFieldSchema(rt as any).shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* 4-Category Quick Filter */}
+              <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                {(['All', ...LAYOUT_CATEGORIES] as const).map((cat) => {
+                  const active = layoutCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setLayoutCategory(cat)}
+                      className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all active:scale-95 ${
+                        active
+                          ? 'bg-indigo-600 text-white'
+                          : 'bg-slate-800/70 text-slate-400 border border-white/10 hover:text-slate-200'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
+
               <div className="relative">
                 <select
                   value={params.type}
-                  onChange={(e) => {
-                    const nextType = e.target.value;
-                    const baseDef = FACTORY_DEFAULTS[nextType] || {};
-                    setParams({ ...baseDef, lap: settings.defaultLap ?? baseDef.lap ?? 1.5, type: nextType as any });
-                    setMarkedOrdinates(new Set());
-                    setAuditReport(null);
-                    setAuditError(null);
-                  }}
-                  className="w-full bg-slate-800 border-2 border-white/5 rounded-2xl p-4 text-sm font-black text-white appearance-none outline-none focus:border-indigo-600 transition-all uppercase tracking-widest"
+                  onChange={(e) => selectLayoutType(e.target.value)}
+                  className="w-full min-h-[48px] bg-slate-800 border-2 border-white/10 rounded-xl p-3.5 pr-10 text-sm font-black text-white appearance-none outline-none focus:border-orange-500 transition-all"
                 >
-                  {LAYOUT_LIST.map(item => (
+                  {LAYOUT_LIST.filter(
+                    (item) => layoutCategory === 'All' || getLayoutFieldSchema(item.type as any).category === layoutCategory || item.type === params.type
+                  ).map(item => (
                     <option key={item.type} value={item.type}>{item.label}</option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+                <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               </div>
 
               <div className="space-y-2 pt-1">
                 <div className="flex items-center justify-between px-1">
                   <div className="flex items-center gap-1.5">
                     <Bookmark className="w-3 h-3 text-orange-400" />
-                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Quick Presets</span>
+                    <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Quick Presets</span>
                   </div>
                   {onUpdateSettings && (
                     <button
                       type="button"
                       onClick={handleSaveLayoutPreset}
-                      className="px-2.5 py-1 rounded-xl bg-orange-600/20 border border-orange-500/30 text-[9px] font-black text-orange-300 uppercase tracking-wider active:scale-95 transition-all"
+                      className="px-2.5 py-1 rounded-xl bg-orange-600/20 border border-orange-500/30 text-[11px] font-black text-orange-300 uppercase tracking-wider active:scale-95 transition-all"
                     >
                       + Save Current
                     </button>
@@ -547,7 +614,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
               </div>
             </div>
 
-            {activeModule && <activeModule.Inputs params={params} setParams={setParams} pipeSpecs={pipeSpecs} onPipeSpecsChange={onPipeSpecsChange} settings={settings} />}
+            <LayoutInputForm params={params} setParams={setParams} pipeSpecs={pipeSpecs} onPipeSpecsChange={onPipeSpecsChange} settings={settings} />
 
             {ORDINATE_MODULE_TYPES.has(params.type) && (() => {
               const currentOrd = params.ordinateCount || 12;
@@ -557,7 +624,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                 setMarkedOrdinates(new Set());
               };
               return (
-                <div className="bg-slate-900/80 backdrop-blur-md rounded-[28px] p-4 border border-white/5 shadow-xl space-y-3">
+                <div className="bg-slate-900/80 backdrop-blur-md rounded-2xl p-4 border border-white/5 shadow-xl space-y-3">
                   <div className="flex items-center justify-between gap-2 px-1">
                     <div className="flex items-center gap-2">
                       <Hash className="w-3.5 h-3.5 text-cyan-400" />
@@ -600,7 +667,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                           }`}
                         >
                           <span className="block text-[11px] font-black tabular-nums leading-none">{preset.count}</span>
-                          <span className={`block text-[7px] font-black uppercase tracking-wider mt-0.5 ${active ? 'text-cyan-300' : 'text-slate-500'}`}>
+                          <span className={`block text-[11px] font-black uppercase tracking-wider mt-0.5 ${active ? 'text-cyan-300' : 'text-slate-500'}`}>
                             {preset.badge || 'pts'}
                           </span>
                         </button>
@@ -611,28 +678,43 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
               );
             })()}
 
-            <div className="grid grid-cols-2 gap-3 pt-1">
-              <button
-                type="button"
-                onClick={() => setActiveSubTab(SubTab.RESULTS)}
-                className="min-h-[48px] bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 rounded-2xl px-4 py-3 text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95 transition-all"
-              >
-                <Ruler className="w-4 h-4 text-cyan-400" /> Marking Guide
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveSubTab(SubTab.DRAWING)}
-                className="min-h-[48px] bg-orange-600 hover:bg-orange-500 text-white rounded-2xl px-4 py-3 text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-orange-950/50 active:scale-95 transition-all"
-              >
-                <PenTool className="w-4 h-4" /> Drafting Board
-              </button>
+            {/* Sticky Live Readout & Quick Action Bar */}
+            <div className="sticky bottom-0 z-20 -mx-4 px-4 py-2.5 bg-slate-950/95 backdrop-blur-md border-t border-white/10 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0 overflow-hidden">
+                {results.slice(0, 2).map((res, idx) => (
+                  <div key={idx} className="min-w-0">
+                    <span className="block text-[11px] font-semibold text-slate-400 truncate leading-none">{res.label}</span>
+                    <span className={`text-sm font-black tabular-nums ${idx === 0 ? 'text-orange-400' : 'text-emerald-400'}`}>
+                      {res.value} <small className="text-[11px] font-bold opacity-75">{res.unit}</small>
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveSubTab(SubTab.DRAWING)}
+                  className="min-h-[44px] px-3.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-black flex items-center gap-1.5 active:scale-95 transition-all"
+                >
+                  <PenTool className="w-4 h-4" /> Board
+                </button>
+                {onSave && (
+                  <button
+                    type="button"
+                    onClick={() => setShowSaveDialog(true)}
+                    className="min-h-[44px] px-3 rounded-xl bg-slate-800 border border-white/15 text-white text-xs font-bold active:scale-95 transition-all"
+                  >
+                    Save
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}
 
         {activeSubTab === SubTab.RESULTS && (
           <div className="h-full overflow-y-auto p-4 space-y-4 pb-6 animate-in fade-in no-scrollbar bg-slate-950">
-            <div className="bg-indigo-600 rounded-[40px] p-8 text-white shadow-2xl relative overflow-hidden">
+            <div className="bg-indigo-600 rounded-2xl p-8 text-white shadow-2xl relative overflow-hidden">
               <div className="absolute bottom-0 right-0 p-4 opacity-20"><Ruler className="w-20 h-20" /></div>
               <div className="relative z-10 space-y-6">
                 <div className="flex justify-between items-start">
@@ -643,7 +725,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                   <div className="flex flex-wrap justify-end gap-1.5">
                     <button
                       onClick={handleCopyCutList}
-                      className={`px-3 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 active:scale-95 transition-all ${copiedCutList ? 'bg-emerald-500 text-white' : 'bg-white/15 hover:bg-white/25'}`}
+                      className={`px-3 py-2 rounded-xl text-[11px] font-black uppercase tracking-widest flex items-center gap-1.5 active:scale-95 transition-all ${copiedCutList ? 'bg-emerald-500 text-white' : 'bg-white/15 hover:bg-white/25'}`}
                       title="Copy Cut List for SMS / Shop Sharing"
                     >
                       {copiedCutList ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
@@ -651,14 +733,14 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                     </button>
                     <button
                       onClick={() => printPattern1to1(fullParams, results, ordinates, settings)}
-                      className="px-3 py-2 bg-white/15 hover:bg-white/25 rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 active:scale-95 transition-all"
+                      className="px-3 py-2 bg-white/15 hover:bg-white/25 rounded-xl text-[11px] font-black uppercase tracking-widest flex items-center gap-1.5 active:scale-95 transition-all"
                       title="Print 1:1 Tiled Cut Sheet"
                     >
                       <Printer className="w-3.5 h-3.5" /> 1:1 Print
                     </button>
                     <button
                       onClick={() => downloadDxfPattern(fullParams, results, ordinates)}
-                      className="px-3 py-2 bg-white/15 hover:bg-white/25 rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 active:scale-95 transition-all"
+                      className="px-3 py-2 bg-white/15 hover:bg-white/25 rounded-xl text-[11px] font-black uppercase tracking-widest flex items-center gap-1.5 active:scale-95 transition-all"
                       title="Download AutoCAD R12 DXF"
                     >
                       <Download className="w-3.5 h-3.5" /> DXF
@@ -670,7 +752,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                     const formatted = formatResultValue(res.value, res.unit, settings.unitSystem, settings.precision, settings.imperialDisplay);
                     return (
                       <div key={i} className="bg-white/10 p-4 rounded-2xl backdrop-blur-md border border-white/10">
-                        <span className="block text-[8px] font-black uppercase tracking-widest opacity-60 mb-1">{res.label}</span>
+                        <span className="block text-[11px] font-black uppercase tracking-widest opacity-60 mb-1">{res.label}</span>
                         <span className="text-lg font-black tabular-nums">{formatted.value}<small className="text-[10px] ml-1 opacity-60 font-bold">{formatted.unit}</small></span>
                       </div>
                     );
@@ -680,13 +762,13 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
             </div>
 
             {/* Single-Fitting Sheet-Metal Yield & Interlocking Nesting Card */}
-            <div className="bg-slate-900 rounded-[36px] border border-white/10 p-6 space-y-4 shadow-xl">
+            <div className="bg-slate-900 rounded-2xl border border-white/10 p-6 space-y-4 shadow-xl">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Scissors className="w-4 h-4 text-orange-400" />
                   <div>
                     <span className="block text-[10px] font-black text-white uppercase tracking-widest">Shop Sheet-Metal Yield</span>
-                    <span className="text-[9px] font-bold text-slate-400">{singleNest.note}</span>
+                    <span className="text-[11px] font-bold text-slate-400">{singleNest.note}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl border border-white/10">
@@ -695,7 +777,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                       key={sid}
                       type="button"
                       onClick={() => setNestStock(sid)}
-                      className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all ${nestStock === sid ? 'bg-orange-600 text-white' : 'text-slate-400 hover:text-white'}`}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${nestStock === sid ? 'bg-orange-600 text-white' : 'text-slate-400 hover:text-white'}`}
                     >
                       {sid === '36x120' ? '36"×120"' : '48"×96"'}
                     </button>
@@ -705,20 +787,20 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
 
               <div className="grid grid-cols-3 gap-2.5">
                 <div className="bg-slate-800/80 rounded-2xl p-3 border border-white/5">
-                  <span className="block text-[8px] font-black text-slate-400 uppercase tracking-widest">Stock Req.</span>
+                  <span className="block text-[11px] font-black text-slate-400 uppercase tracking-widest">Stock Req.</span>
                   <span className="text-base font-black text-white tabular-nums">
-                    {singleNest.sheetFraction.toFixed(2)} <small className="text-[9px] text-slate-400">{nestStock === '36x120' ? 'strip' : 'sht'}</small>
+                    {singleNest.sheetFraction.toFixed(2)} <small className="text-[11px] text-slate-400">{nestStock === '36x120' ? 'strip' : 'sht'}</small>
                   </span>
                 </div>
                 <div className="bg-slate-800/80 rounded-2xl p-3 border border-white/5">
-                  <span className="block text-[8px] font-black text-slate-400 uppercase tracking-widest">Nested Run</span>
+                  <span className="block text-[11px] font-black text-slate-400 uppercase tracking-widest">Nested Run</span>
                   <span className="text-base font-black text-cyan-300 tabular-nums">
                     {formatLength(singleNest.nestedLinearIn, settings.unitSystem, 1, settings.imperialDisplay).value}{' '}
-                    <small className="text-[9px] text-slate-400">{formatLength(singleNest.nestedLinearIn, settings.unitSystem, 1, settings.imperialDisplay).unit}</small>
+                    <small className="text-[11px] text-slate-400">{formatLength(singleNest.nestedLinearIn, settings.unitSystem, 1, settings.imperialDisplay).unit}</small>
                   </span>
                 </div>
                 <div className="bg-slate-800/80 rounded-2xl p-3 border border-white/5">
-                  <span className="block text-[8px] font-black text-slate-400 uppercase tracking-widest">
+                  <span className="block text-[11px] font-black text-slate-400 uppercase tracking-widest">
                     {singleNest.interlocked && singleNest.savedPercent > 0 ? 'Interlock Save' : 'Metal Area'}
                   </span>
                   <span className={`text-base font-black tabular-nums ${singleNest.interlocked && singleNest.savedPercent > 0 ? 'text-emerald-400' : 'text-orange-300'}`}>
@@ -761,7 +843,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
               )}
             </div>
 
-            <div className="bg-slate-900 rounded-[40px] border border-white/5 overflow-hidden shadow-2xl">
+            <div className="bg-slate-900 rounded-2xl border border-white/5 overflow-hidden shadow-2xl">
               <div className="bg-white/5 px-6 py-4 border-b border-white/5 flex flex-wrap justify-between items-center gap-2">
                 <div className="flex items-center gap-2">
                   <Hash className="w-4 h-4 text-indigo-400" />
@@ -776,14 +858,14 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                         setParams({ ...params, ordinateCount: parseInt(e.target.value, 10) });
                         setMarkedOrdinates(new Set());
                       }}
-                      className="bg-slate-800 border border-white/10 rounded-lg px-2 py-1 text-[9px] font-black text-cyan-300 uppercase outline-none"
+                      className="bg-slate-800 border border-white/10 rounded-lg px-2 py-1 text-[11px] font-black text-cyan-300 uppercase outline-none"
                     >
                       {[8, 12, 16, 24, 32, 36, 48, 64, 96, 128].map(n => (
                         <option key={n} value={n}>{n} pt{n === 12 ? ' (Field)' : n === 48 ? ' (CNC)' : ''}</option>
                       ))}
                     </select>
                   )}
-                  <span className="text-[9px] font-black text-slate-500 uppercase tabular-nums">{markedOrdinates.size} / {ordinates.length} Marked</span>
+                  <span className="text-[11px] font-black text-slate-500 uppercase tabular-nums">{markedOrdinates.size} / {ordinates.length} Marked</span>
                 </div>
               </div>
               <div className="divide-y divide-white/5">
@@ -807,7 +889,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                         <div className="text-left">
                           <span className={`block text-[11px] font-black uppercase tracking-widest ${markedOrdinates.has(i) ? 'text-slate-600 line-through' : 'text-slate-200'}`}>Point {o.label}</span>
                           {chordFmt && !markedOrdinates.has(i) && (
-                            <span className="text-[8px] font-bold text-indigo-400 uppercase tracking-widest">Divider Step: {chordFmt.value} {chordFmt.unit}</span>
+                            <span className="text-[11px] font-bold text-indigo-400 uppercase tracking-widest">Divider Step: {chordFmt.value} {chordFmt.unit}</span>
                           )}
                         </div>
                       </div>
@@ -839,7 +921,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
 
             {!auditReport ? (
               <div className="bg-slate-900 border border-white/5 rounded-[48px] p-10 text-center space-y-6 shadow-2xl">
-                <div className="w-24 h-24 bg-indigo-600/10 rounded-[40px] mx-auto flex items-center justify-center text-indigo-500">
+                <div className="w-24 h-24 bg-indigo-600/10 rounded-2xl mx-auto flex items-center justify-center text-indigo-500">
                   <Sparkles className={`w-12 h-12 ${isAuditing ? 'animate-pulse' : ''}`} />
                 </div>
                 <div className="space-y-2">
@@ -856,7 +938,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
               </div>
             ) : (
               <div className="space-y-6 animate-in slide-in-from-bottom-8">
-                <div className="bg-slate-900 border border-white/5 rounded-[40px] p-8 space-y-6 shadow-2xl">
+                <div className="bg-slate-900 border border-white/5 rounded-2xl p-8 space-y-6 shadow-2xl">
                   <div className="flex justify-between items-end">
                     <div>
                       <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Design Confidence</h4>
@@ -912,7 +994,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                   </section>
 
                   <div className="pt-6 border-t border-slate-100">
-                    <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Compliance: {auditReport.standardCompliance}</p>
+                    <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Compliance: {auditReport.standardCompliance}</p>
                   </div>
                 </div>
 
@@ -952,7 +1034,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
 
               <div className="flex-1 overflow-y-auto p-8 space-y-10 no-scrollbar">
                 <div className="space-y-4">
-                  <h4 className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Perspective</h4>
+                  <h4 className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Perspective</h4>
                   <div className="grid grid-cols-1 gap-2">
                     {[
                       { id: DraftView.ELEVATION, label: 'Elevation', icon: <Box className="w-4 h-4" /> },
@@ -973,21 +1055,21 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                 </div>
 
                 <div className="space-y-4">
-                  <h4 className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Viewport Tools</h4>
+                  <h4 className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Viewport Tools</h4>
                   <div className="grid grid-cols-2 gap-2">
                     <button onClick={() => { setPan({ x: 0, y: 0 }); setZoom(1); setOrbit(DEFAULT_ORBIT); setAutoSpin(false); }} className="p-4 bg-slate-800 border border-white/5 rounded-2xl flex flex-col items-center gap-2 hover:border-indigo-600/50 transition-all text-slate-400">
                       <RefreshCw className="w-4 h-4" />
-                      <span className="text-[8px] font-black uppercase tracking-widest">Reset View</span>
+                      <span className="text-[11px] font-black uppercase tracking-widest">Reset View</span>
                     </button>
                     <button onClick={() => { setIsImmersive(!isImmersive); setIsSettingsOpen(false); }} className={`p-4 border rounded-2xl flex flex-col items-center gap-2 transition-all ${isImmersive ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-slate-800 border-white/5 text-slate-400'}`}>
                       <Maximize2 className="w-4 h-4" />
-                      <span className="text-[8px] font-black uppercase tracking-widest">Focus Mode</span>
+                      <span className="text-[11px] font-black uppercase tracking-widest">Focus Mode</span>
                     </button>
                   </div>
                   {hasMovedLabels && (
                     <button
                       onClick={resetCurrentViewLabels}
-                      className="w-full py-2.5 bg-slate-800 border border-amber-500/30 rounded-xl text-[9px] font-black uppercase tracking-widest text-amber-300 hover:bg-slate-700 transition-all"
+                      className="w-full py-2.5 bg-slate-800 border border-amber-500/30 rounded-xl text-[11px] font-black uppercase tracking-widest text-amber-300 hover:bg-slate-700 transition-all"
                     >
                       Reset Moved Labels
                     </button>
@@ -996,7 +1078,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
 
                 {onUpdateSettings && (
                   <div className="space-y-3">
-                    <h4 className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Labels &amp; Dimensions</h4>
+                    <h4 className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Labels &amp; Dimensions</h4>
                     <div className="grid grid-cols-4 gap-1.5">
                       {[
                         { label: 'S', scale: 0.85 },
@@ -1024,7 +1106,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                           key={t.key}
                           type="button"
                           onClick={() => onUpdateSettings({ draftingVisuals: { ...draftingVisuals, [t.key]: !t.val } })}
-                          className={`py-2 rounded-xl text-[9px] font-black uppercase border transition-all ${t.val ? 'bg-emerald-600/25 border-emerald-400/50 text-emerald-300' : 'bg-slate-800 border-white/5 text-slate-500'}`}
+                          className={`py-2 rounded-xl text-[11px] font-black uppercase border transition-all ${t.val ? 'bg-emerald-600/25 border-emerald-400/50 text-emerald-300' : 'bg-slate-800 border-white/5 text-slate-500'}`}
                         >
                           {t.label}
                         </button>
@@ -1034,7 +1116,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                 )}
 
                 <div className="space-y-4">
-                  <h4 className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Canvas Zoom</h4>
+                  <h4 className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Canvas Zoom</h4>
                   <div className="flex bg-slate-800 p-2 rounded-2xl border border-white/5 items-center justify-between">
                     <button onClick={() => setZoom(z => Math.max(0.5, z - 0.2))} className="w-12 h-12 rounded-xl bg-slate-900 flex items-center justify-center text-white active:scale-90 transition-all"><Minus className="w-4 h-4" /></button>
                     <span className="text-[10px] font-black text-white tabular-nums">{(zoom * 100).toFixed(0)}%</span>
@@ -1043,28 +1125,28 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                 </div>
 
                 <div className="space-y-3 pt-4">
-                  <h4 className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Shop Export</h4>
+                  <h4 className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Shop Export</h4>
                   <div className="grid grid-cols-3 gap-2">
                     <button
                       onClick={() => { printPattern1to1(fullParams, results, ordinates, settings); setIsSettingsOpen(false); }}
                       className="p-3 bg-slate-800 border border-white/5 rounded-2xl flex flex-col items-center gap-1.5 text-slate-300 hover:border-indigo-500/50 transition-all"
                     >
                       <Printer className="w-4 h-4" />
-                      <span className="text-[8px] font-black uppercase tracking-widest">1:1 PDF</span>
+                      <span className="text-[11px] font-black uppercase tracking-widest">1:1 PDF</span>
                     </button>
                     <button
                       onClick={() => { downloadDxfPattern(fullParams, results, ordinates); setIsSettingsOpen(false); }}
                       className="p-3 bg-slate-800 border border-white/5 rounded-2xl flex flex-col items-center gap-1.5 text-slate-300 hover:border-indigo-500/50 transition-all"
                     >
                       <Download className="w-4 h-4" />
-                      <span className="text-[8px] font-black uppercase tracking-widest">DXF</span>
+                      <span className="text-[11px] font-black uppercase tracking-widest">DXF</span>
                     </button>
                     <button
                       onClick={() => { downloadSvgPattern(svgRef.current, params.type); setIsSettingsOpen(false); }}
                       className="p-3 bg-slate-800 border border-white/5 rounded-2xl flex flex-col items-center gap-1.5 text-slate-300 hover:border-indigo-500/50 transition-all"
                     >
                       <Download className="w-4 h-4" />
-                      <span className="text-[8px] font-black uppercase tracking-widest">SVG</span>
+                      <span className="text-[11px] font-black uppercase tracking-widest">SVG</span>
                     </button>
                   </div>
                   <button
@@ -1095,7 +1177,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                       setShowSaveDialog(true);
                       setIsSettingsOpen(false);
                     }}
-                    className="w-full py-3.5 bg-slate-800 text-slate-300 border border-white/10 rounded-2xl font-black uppercase tracking-[0.18em] text-[9px] flex items-center justify-center gap-2 active:scale-95 transition-all"
+                    className="w-full py-3.5 bg-slate-800 text-slate-300 border border-white/10 rounded-2xl font-black uppercase tracking-[0.18em] text-[11px] flex items-center justify-center gap-2 active:scale-95 transition-all"
                   >
                     <Save className="w-3.5 h-3.5" /> Save With Custom Tag
                   </button>
@@ -1103,7 +1185,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
               </div>
 
               <div className="p-8 text-center opacity-30 border-t border-white/5">
-                <p className="text-[8px] font-black uppercase tracking-[0.4em]">Insulation Pro Engine</p>
+                <p className="text-[11px] font-black uppercase tracking-[0.4em]">Insulation Pro Engine</p>
               </div>
             </div>
 
@@ -1216,7 +1298,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                   <button
                     type="button"
                     onClick={resetCurrentViewLabels}
-                    className="px-3 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[9px] font-black uppercase tracking-wider backdrop-blur-md active:scale-95 transition-all"
+                    className="px-3 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[11px] font-black uppercase tracking-wider backdrop-blur-md active:scale-95 transition-all"
                   >
                     Reset Labels
                   </button>
@@ -1341,7 +1423,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                   <button
                     type="button"
                     onClick={() => setHudStowed(false)}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 backdrop-blur-md border border-white/15 shadow-xl text-[9px] font-black uppercase tracking-wider text-slate-200 active:scale-95 transition-all"
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 backdrop-blur-md border border-white/15 shadow-xl text-[11px] font-black uppercase tracking-wider text-slate-200 active:scale-95 transition-all"
                     title="Show bottom controls"
                   >
                     <span className="w-2 h-2 rounded-full bg-emerald-500" />
@@ -1357,7 +1439,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                   onTouchStart={e => e.stopPropagation()}
                 >
                   {draftView !== DraftView.GHOST && stepStage > 0 && (
-                    <div className="pointer-events-auto px-3 py-1 rounded-full bg-slate-900/90 border border-orange-500/40 text-[9px] font-black text-orange-300 uppercase tracking-wider shadow-lg whitespace-nowrap">
+                    <div className="pointer-events-auto px-3 py-1 rounded-full bg-slate-900/90 border border-orange-500/40 text-[11px] font-black text-orange-300 uppercase tracking-wider shadow-lg whitespace-nowrap">
                       {STEP_META[stepStage].tip}
                     </div>
                   )}
@@ -1369,7 +1451,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                           key={st}
                           type="button"
                           onClick={() => setStepStage(st)}
-                          className={`px-2.5 py-1 rounded-xl text-[8px] font-black uppercase tracking-wider transition-all ${stepStage === st ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}
+                          className={`px-2.5 py-1 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${stepStage === st ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}
                         >
                           {STEP_META[st].label}
                         </button>
@@ -1389,7 +1471,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                           key={v.id}
                           type="button"
                           onClick={() => setDraftView(v.id)}
-                          className={`px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all ${draftView === v.id ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}
+                          className={`px-3 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${draftView === v.id ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}
                         >
                           {v.label}
                         </button>
@@ -1401,7 +1483,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                         <button
                           type="button"
                           onClick={() => { setAutoSpin(s => !s); setHasRotated(true); }}
-                          className={`px-2.5 py-2 rounded-xl border flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 ${autoSpin ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg shadow-indigo-900/40' : 'bg-slate-900/90 backdrop-blur-md border-white/10 text-slate-300 hover:border-indigo-500/50'}`}
+                          className={`px-2.5 py-2 rounded-xl border flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest transition-all active:scale-95 ${autoSpin ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg shadow-indigo-900/40' : 'bg-slate-900/90 backdrop-blur-md border-white/10 text-slate-300 hover:border-indigo-500/50'}`}
                           title="Toggle 3D Auto-Spin"
                         >
                           {autoSpin ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -1431,10 +1513,10 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
 
                   <div className="flex items-center gap-2.5 px-2.5 py-0.5 rounded-full bg-slate-950/60 backdrop-blur-sm">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
-                    <span className={`text-[8px] font-black uppercase tracking-[0.2em] ${settings.daylightMode ? 'text-slate-900' : 'text-slate-300'}`}>
+                    <span className={`text-[11px] font-black uppercase tracking-[0.2em] ${settings.daylightMode ? 'text-slate-900' : 'text-slate-300'}`}>
                       {draftView}
                     </span>
-                    <span className={`text-[8px] font-black uppercase tabular-nums ${settings.daylightMode ? 'text-slate-600' : 'text-slate-400'}`}>
+                    <span className={`text-[11px] font-black uppercase tabular-nums ${settings.daylightMode ? 'text-slate-600' : 'text-slate-400'}`}>
                       Zoom: {(zoom * 100).toFixed(0)}%
                     </span>
                   </div>
@@ -1445,7 +1527,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none animate-pulse">
                   <div className="bg-white/5 backdrop-blur-md px-6 py-3 rounded-full border border-white/10 flex items-center gap-3">
                     {draftView === DraftView.GHOST ? <RotateCw className="w-4 h-4 text-orange-400" /> : <Move className="w-4 h-4 text-indigo-400" />}
-                    <span className="text-[8px] font-black text-indigo-200 uppercase tracking-widest">
+                    <span className="text-[11px] font-black text-indigo-200 uppercase tracking-widest">
                       {draftView === DraftView.GHOST ? 'Drag to rotate 3D model' : 'Drag to move model'}
                     </span>
                   </div>
@@ -1457,23 +1539,23 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
 
         {activeSubTab === SubTab.PROCEDURE && activeModule && (
           <div className="h-full overflow-y-auto p-6 space-y-6 pb-6 no-scrollbar animate-in fade-in">
-            <div className="bg-slate-900 p-6 rounded-[32px] border border-white/5 flex items-center gap-5 shadow-2xl">
+            <div className="bg-slate-900 p-6 rounded-2xl border border-white/5 flex items-center gap-5 shadow-2xl">
               <div className="w-16 h-16 bg-indigo-600/10 rounded-2xl flex items-center justify-center text-indigo-400">
                 <BookOpen className="w-8 h-8" />
               </div>
               <div>
                 <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Authority Reference</h4>
                 <p className="text-sm font-black text-white uppercase">{activeModule.procedure.authority || 'Industrial Standard'}</p>
-                <p className="text-[9px] font-bold text-indigo-400 uppercase tracking-widest mt-1">{activeModule.procedure.standardReference}</p>
+                <p className="text-[11px] font-bold text-indigo-400 uppercase tracking-widest mt-1">{activeModule.procedure.standardReference}</p>
               </div>
             </div>
             {activeModule.procedure.steps.map((step, i) => (
-              <div key={i} className="bg-slate-900 rounded-[32px] p-8 border border-white/5 relative group overflow-hidden shadow-xl">
+              <div key={i} className="bg-slate-900 rounded-2xl p-8 border border-white/5 relative group overflow-hidden shadow-xl">
                 <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
                   <span className="text-6xl font-black text-white">{i + 1}</span>
                 </div>
                 <div className="relative z-10 space-y-3">
-                  <span className="px-3 py-1 bg-indigo-600/20 text-indigo-400 rounded-full text-[8px] font-black uppercase tracking-widest">{step.phase}</span>
+                  <span className="px-3 py-1 bg-indigo-600/20 text-indigo-400 rounded-full text-[11px] font-black uppercase tracking-widest">{step.phase}</span>
                   <h4 className="text-lg font-black text-white uppercase tracking-tight">{step.title}</h4>
                   <p className="text-sm text-slate-400 font-bold leading-relaxed uppercase">{step.description}</p>
                 </div>
@@ -1489,7 +1571,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
           onClick={() => setShowSaveDialog(false)}
         >
           <div
-            className="bg-slate-900 w-full max-w-sm rounded-[40px] p-8 space-y-6 border border-white/10 animate-in slide-in-from-bottom-20 shadow-2xl"
+            className="bg-slate-900 w-full max-w-sm rounded-2xl p-8 space-y-6 border border-white/10 animate-in slide-in-from-bottom-20 shadow-2xl"
             onClick={e => e.stopPropagation()}
           >
             <h3 className="text-xl font-black text-white uppercase tracking-tight">Archive Specification</h3>
