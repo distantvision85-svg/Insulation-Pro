@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { FeatureFlags, Project, Tab, UiThemeMode } from '../types';
+import { FeatureFlags, Project, SavedItem, Tab, UiThemeMode } from '../types';
+import { findMatchingProjectItems } from '../utils/qrLookup';
 import { ICONS } from '../constants';
 import { AdvancedSubToolKey } from '../utils/dashboardConfig';
 import {
@@ -19,7 +20,9 @@ import {
   PackageCheck,
   Calculator,
   Sun,
-  Moon
+  Moon,
+  QrCode,
+  Camera
 } from 'lucide-react';
 
 interface LayoutWrapperProps {
@@ -33,6 +36,7 @@ interface LayoutWrapperProps {
   projects?: Project[];
   activeProjectId?: string;
   onSelectActiveProject?: (projectId: string) => void;
+  onJumpToItem?: (projectId: string, item: SavedItem) => void;
   features?: Partial<FeatureFlags>;
 }
 
@@ -47,11 +51,43 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
   projects = [],
   activeProjectId,
   onSelectActiveProject,
+  onJumpToItem,
   features
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isMgmtExpanded, setIsMgmtExpanded] = useState(false);
   const [isProjectPickerOpen, setIsProjectPickerOpen] = useState(false);
+  const [isQrLookupOpen, setIsQrLookupOpen] = useState(false);
+  const [qrQuery, setQrQuery] = useState('');
+  const [qrScanError, setQrScanError] = useState<string | null>(null);
+
+  const qrMatches = qrQuery.trim() ? findMatchingProjectItems(qrQuery, projects) : [];
+
+  const handleScanQrPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setQrScanError(null);
+    const Detector = (window as any).BarcodeDetector;
+    if (!Detector) {
+      setQrScanError('Camera QR decoder unavailable on this browser — type the equipment or line tag below.');
+      e.target.value = '';
+      return;
+    }
+    try {
+      const detector = new Detector({ formats: ['qr_code', 'code_128', 'code_39'] });
+      const bitmap = await createImageBitmap(file);
+      const codes = await detector.detect(bitmap);
+      if (codes && codes[0]?.rawValue) {
+        setQrQuery(codes[0].rawValue);
+      } else {
+        setQrScanError('No QR code detected in photo — try clearer lighting or type the tag.');
+      }
+    } catch {
+      setQrScanError('Could not scan QR image — type the tag below instead.');
+    } finally {
+      e.target.value = '';
+    }
+  };
   const isHome = activeTab === Tab.HOME;
 
   const activeProjects = projects.filter(p => p.status !== 'archived');
@@ -97,7 +133,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
               </h2>
               <div className="flex items-center gap-2">
                 <HardHat className="w-3.5 h-3.5 text-slate-400" />
-                <p className="text-[11px] font-bold text-slate-400 tracking-wide">Heat &amp; Frost v3.20.0</p>
+                <p className="text-[11px] font-bold text-slate-400 tracking-wide">Heat &amp; Frost v3.21.0</p>
               </div>
             </div>
             <button onClick={() => setIsMenuOpen(false)} className="w-11 h-11 bg-white/5 rounded-xl text-slate-300 flex items-center justify-center">
@@ -280,6 +316,73 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
         </div>
       )}
 
+      {/* QR Sticker & Equipment Tag Quick-Jump Modal */}
+      {isQrLookupOpen && (
+        <div
+          className="fixed inset-0 z-[225] bg-slate-950/80 backdrop-blur-md flex items-end sm:items-center justify-center p-4"
+          onClick={() => setIsQrLookupOpen(false)}
+        >
+          <div
+            className="bg-slate-900 w-full max-w-sm rounded-2xl border border-white/10 p-5 space-y-4 shadow-2xl animate-in slide-in-from-bottom-10"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-black text-white uppercase tracking-wider">QR Sticker / Tag Jump</h3>
+                <p className="text-xs text-slate-400 mt-0.5">Scan a field sticker or type a line/valve tag</p>
+              </div>
+              <button
+                onClick={() => setIsQrLookupOpen(false)}
+                className="w-10 h-10 rounded-xl bg-white/5 text-slate-300 flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={qrQuery}
+                onChange={(e) => setQrQuery(e.target.value)}
+                placeholder='Tag or code (e.g. FV-201, 6" Steam)'
+                className="flex-1 h-11 bg-slate-800 border border-white/10 rounded-xl px-3 text-xs font-bold text-white outline-none focus:border-orange-500"
+              />
+              <label className="w-11 h-11 rounded-xl bg-orange-600 text-white flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0" title="Scan QR via Camera">
+                <Camera className="w-4 h-4" />
+                <input type="file" accept="image/*" capture="environment" onChange={handleScanQrPhoto} className="hidden" />
+              </label>
+            </div>
+
+            {qrScanError && <p className="text-xs text-amber-300">{qrScanError}</p>}
+
+            <div className="space-y-2 max-h-60 overflow-y-auto no-scrollbar">
+              {qrQuery.trim() && qrMatches.length === 0 && (
+                <p className="text-xs text-slate-400 text-center py-4">No matching saved items found.</p>
+              )}
+              {qrMatches.map((m) => (
+                <button
+                  key={`${m.project.id}-${m.item.id}`}
+                  type="button"
+                  onClick={() => {
+                    onJumpToItem?.(m.project.id, m.item);
+                    setIsQrLookupOpen(false);
+                  }}
+                  className="w-full text-left p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-white/10 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-black text-white truncate">{m.item.name}</p>
+                    <p className="text-[11px] text-slate-400 truncate">{m.project.name} • {m.item.type}</p>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-lg bg-orange-500/20 text-orange-300 text-[11px] font-bold shrink-0">
+                    Open
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Main Header */}
       <header
         style={!isHome ? { backgroundColor: themeColor } : undefined}
@@ -302,6 +405,17 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
             )}
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            {onJumpToItem && (
+              <button
+                type="button"
+                onClick={() => { setQrQuery(''); setQrScanError(null); setIsQrLookupOpen(true); }}
+                title="Scan QR Sticker or Jump by Tag"
+                aria-label="Scan QR Sticker or Jump by Tag"
+                className="w-11 h-11 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-100 flex items-center justify-center active:scale-95 transition-all"
+              >
+                <QrCode className="w-4 h-4 text-orange-400" />
+              </button>
+            )}
             {onToggleUiTheme && (
               <button
                 type="button"

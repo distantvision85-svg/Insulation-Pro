@@ -1,4 +1,8 @@
 import { computeImpliedInsulationThickness, computeScaleFromCaliper, matchNearestPipeByOD, measurePixelDistance, resolveReferencePipeOD, snapPointToStrongestEdge } from '../utils/cameraMeasureCalc';
+import { buildZipArchive, crc32 } from '../utils/zipBuilder';
+import { buildProjectCncPackEntries } from '../utils/projectCncPack';
+import { extractFieldTags, findLinkedProjectItems } from '../utils/notepadStore';
+import { parseFieldQrPayload, findMatchingProjectItems } from '../utils/qrLookup';
 import { LAYOUT_FIELD_SCHEMAS, LAYOUT_CATEGORIES, getLayoutFieldSchema } from '../utils/layoutFieldSchema';
 import { APP_PAGE_DESTINATIONS, DASHBOARD_LAYOUT_STYLES, DEFAULT_DASHBOARD_CONFIG, resolveDashboardConfig, resolveDestinationNav } from '../utils/dashboardConfig';
 import { buildCutawayPipeScene } from '../utils/wireframe3d';
@@ -1731,4 +1735,80 @@ test('v3.20.0: standardized 21-module input schemas and customizable dashboard t
   assert.equal(customCfg.layoutStyle, 'hero-plus-grid');
   assert.equal(customCfg.tiles.length, 3);
   assert.equal(resolveDestinationNav(customCfg.tiles[1].target).subTool, 'thermal');
+});
+
+test('v3.21.0: zero-dependency ZIP builder, CNC Fab Pack, Notepad tag linking, Shop Packet notes, and QR tag lookup', () => {
+  const zipBytes = buildZipArchive([
+    { name: 'hello.txt', data: 'Insulation Pro v3.21.0' },
+    { name: 'dxf/01-test.dxf', data: '0\nSECTION\n2\nEOF\n' },
+  ]);
+  assert.equal(zipBytes[0], 0x50);
+  assert.equal(zipBytes[1], 0x4b);
+  assert.equal(zipBytes[2], 0x03);
+  assert.equal(zipBytes[3], 0x04);
+  assert.ok(crc32(new TextEncoder().encode('123456789')) === 0xcbf43926, 'IEEE CRC-32 matches standard check value');
+
+  const tags = extractFieldTags('Check valve FV-201 on 6" steam Line 104 near DN150 header');
+  assert.ok(tags.some(t => t.toUpperCase() === 'FV-201'), 'extracts valve tag FV-201');
+  assert.ok(tags.some(t => t.toUpperCase() === 'DN150'), 'extracts DN150 tag');
+
+  const proj: any = {
+    id: 'proj-21',
+    name: 'Boiler House',
+    client: 'Plant A',
+    location: 'Unit 3',
+    status: 'active',
+    createdAt: Date.now(),
+    notes: '',
+    items: [
+      {
+        id: 'itm-fv201',
+        type: 'layout',
+        name: 'FV-201 6" Gore Elbow',
+        summary: '4-piece gore',
+        timestamp: Date.now(),
+        parameters: {
+          type: 'gored-elbow',
+          mainDiameter: 6.625,
+          thickness: 2.0,
+          insulationThickness: 2.0,
+          angle: 90,
+          numPieces: 4,
+          radiusType: 'LR',
+          lap: 1.5,
+        },
+        results: [{ label: 'Stretchout', value: 34.88, unit: 'in' }],
+      },
+    ],
+    manifest: [],
+    logs: [],
+  };
+
+  const note = createNotepadEntry({
+    projectId: 'proj-21',
+    title: 'FV-201 Inspection',
+    body: 'Needs new aluminum cladding on FV-201 before startup.',
+    areaTag: 'Unit 3',
+  });
+  const linked = findLinkedProjectItems(note, [proj]);
+  assert.equal(linked.length, 1);
+  assert.equal(linked[0].itemId, 'itm-fv201');
+
+  const cncEntries = buildProjectCncPackEntries(proj, { notepadEntries: [note] });
+  const names = cncEntries.map(e => e.name);
+  assert.ok(names.includes('00-Shop-Cut-Packet.html'));
+  assert.ok(names.includes('01-Project-BOM.csv'));
+  assert.ok(names.includes('02-Sheet-Nesting-Cut-List.csv'));
+  assert.ok(names.some(n => n.startsWith('dxf/') && n.endsWith('.dxf')));
+  const packetEntry = cncEntries.find(e => e.name === '00-Shop-Cut-Packet.html')!;
+  assert.ok(String(packetEntry.data).includes('FV-201 Inspection'), 'Shop Cut Packet embeds Notepad entries');
+
+  const parsedQr = parseFieldQrPayload('INSPRO:proj-21:itm-fv201');
+  assert.equal(parsedQr.projectId, 'proj-21');
+  assert.equal(parsedQr.itemId, 'itm-fv201');
+  const qrMatches = findMatchingProjectItems('INSPRO:proj-21:itm-fv201', [proj]);
+  assert.equal(qrMatches.length, 1);
+  assert.equal(qrMatches[0].matchType, 'exact-id');
+  const tagMatches = findMatchingProjectItems('FV-201', [proj]);
+  assert.equal(tagMatches.length, 1);
 });

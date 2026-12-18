@@ -1,5 +1,7 @@
 import React, { useState, useRef } from 'react';
 import DashboardCustomizerSection from './DashboardCustomizerSection';
+import { loadMediaBlob, loadNotepadEntries } from '../../utils/notepadStore';
+import { downloadZipArchive, ZipEntryInput } from '../../utils/zipBuilder';
 import { AppSettings, DraftingVisualSettings, FeatureFlags, Project, SavedSpecPreset, UnitReadoutMode } from '../../types';
 import { DEFAULT_SPEC_PRESETS, INSULATION_TYPES, JACKET_TYPES, PIPE_SYSTEMS } from '../../constants';
 import { DEFAULT_LAP_MAX, DEFAULT_LAP_MIN, DEFAULT_LAP_STEP, formatLapOption, getLapOptions, getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode } from '../../utils/units';
@@ -29,6 +31,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
   const [statusMsg, setStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [backupMsg, setBackupMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const crewImportRef = useRef<HTMLInputElement | null>(null);
 
   const handleSaveAuth = () => {
     if (!username.trim() || !password) return;
@@ -54,6 +57,84 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
     setTesting(false);
   };
 
+
+  const handleExportFullZipBackup = async () => {
+    try {
+      const notes = loadNotepadEntries();
+      const entries: ZipEntryInput[] = [];
+      const payload = {
+        schema: 'insulation-pro-full-backup-v2',
+        version: '3.21.0',
+        exportedAt: new Date().toISOString(),
+        settings,
+        projects,
+        notepadEntries: notes,
+      };
+      entries.push({ name: 'insulation-pro-backup.json', data: JSON.stringify(payload, null, 2) });
+      let mediaCount = 0;
+      for (const note of notes) {
+        for (const att of note.attachments || []) {
+          const blob = await loadMediaBlob(att.id);
+          if (!blob) continue;
+          const buf = new Uint8Array(await blob.arrayBuffer());
+          const safeName = (att.name || `${att.id}.bin`).replace(/[^a-zA-Z0-9._-]+/g, '_');
+          entries.push({ name: `notepad-media/${att.id}-${safeName}`, data: buf });
+          mediaCount++;
+        }
+      }
+      const dateTag = new Date().toISOString().slice(0, 10);
+      downloadZipArchive(`insulation-pro-full-backup-${dateTag}.zip`, entries);
+      setBackupMsg({
+        ok: true,
+        text: `Exported portable ZIP backup with ${projects.length} project(s), ${notes.length} note(s), and ${mediaCount} media file(s).`,
+      });
+    } catch (err: any) {
+      setBackupMsg({ ok: false, text: err?.message || 'Could not build full ZIP backup.' });
+    }
+  };
+
+  const handleExportCrewPresetPack = () => {
+    const crewPack = {
+      schema: 'insulation-pro-crew-pack-v1',
+      exportedAt: new Date().toISOString(),
+      uiTheme: settings.uiTheme || 'daylight',
+      dashboard: settings.dashboard || null,
+      specPresets: settings.specPresets || [],
+      layoutPresets: settings.layoutPresets || [],
+    };
+    const blob = new Blob([JSON.stringify(crewPack, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `insulation-pro-crew-presets-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setBackupMsg({ ok: true, text: 'Exported Crew Spec & Dashboard Pack (no personal projects or notes included).' });
+  };
+
+  const handleImportCrewPresetPack = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (parsed.schema !== 'insulation-pro-crew-pack-v1') {
+        throw new Error('Not a valid Crew Spec & Dashboard Pack JSON.');
+      }
+      setSettings((prev) => ({
+        ...prev,
+        uiTheme: parsed.uiTheme || prev.uiTheme,
+        dashboard: parsed.dashboard || prev.dashboard,
+        specPresets: Array.isArray(parsed.specPresets) ? parsed.specPresets : prev.specPresets,
+        layoutPresets: Array.isArray(parsed.layoutPresets) ? parsed.layoutPresets : prev.layoutPresets,
+      }));
+      setBackupMsg({ ok: true, text: 'Imported Crew Spec Presets & Dashboard layout.' });
+    } catch (err: any) {
+      setBackupMsg({ ok: false, text: err?.message || 'Could not import Crew Pack.' });
+    } finally {
+      e.target.value = '';
+    }
+  };
+
   const handleExportBackup = async () => {
     const activePhotoIds = projects.flatMap(p => [
       ...p.items.map(i => i.photoId).filter(Boolean) as string[],
@@ -72,7 +153,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
     const materialsGuide = loadMaterialsGuide();
     const payload = {
       app: 'Insulation Pro',
-      version: '3.20.0',
+      version: '3.21.0',
       exportedAt: new Date().toISOString(),
       settings,
       projects,
@@ -743,6 +824,39 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
               className="hidden"
             />
           </div>
+          <button
+            type="button"
+            onClick={handleExportFullZipBackup}
+            className="w-full min-h-[44px] py-3 bg-emerald-600 text-white rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95 transition-all"
+          >
+            <Download className="w-4 h-4" /> Export Full Portable Backup (.zip + Notepad Media)
+          </button>
+          <div className="pt-2 border-t border-white/10 space-y-2">
+            <p className="text-xs font-bold text-slate-300">Crew Spec &amp; Dashboard Share</p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={handleExportCrewPresetPack}
+                className="flex-1 min-h-[42px] py-2.5 bg-slate-800 border border-white/10 text-cyan-300 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+              >
+                <Download className="w-3.5 h-3.5" /> Share Crew Pack
+              </button>
+              <button
+                type="button"
+                onClick={() => crewImportRef.current?.click()}
+                className="flex-1 min-h-[42px] py-2.5 bg-slate-800 border border-white/10 text-slate-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+              >
+                <Upload className="w-3.5 h-3.5" /> Load Crew Pack
+              </button>
+              <input
+                ref={crewImportRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={handleImportCrewPresetPack}
+                className="hidden"
+              />
+            </div>
+          </div>
           {backupMsg && (
             <div className={`p-3 rounded-xl border text-[11px] font-bold flex items-start gap-2 ${backupMsg.ok ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-rose-500/10 border-rose-500/30 text-rose-300'}`}>
               {backupMsg.ok ? <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" /> : <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />}
@@ -755,7 +869,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       <div className="pt-4 text-center space-y-1.5">
         <div className="inline-flex items-center gap-1.5 text-emerald-400">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.20.0</span>
+          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.21.0</span>
         </div>
         <p className="text-[10px] text-slate-500 uppercase tracking-widest">SMACNA / MICA / ASTM C585 Field Utility</p>
       </div>

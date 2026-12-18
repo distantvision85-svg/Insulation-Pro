@@ -16,6 +16,8 @@ import { computeProjectBom, computeProjectManagementRollup, buildProjectBomCsv, 
 import FieldNotepadView from '../notepad/FieldNotepadView';
 import { getPhotoThumbnail, getPhotoThumbnails } from '../../utils/photoStore';
 import { printShopCutPacket } from '../../utils/shopPacketPrint';
+import { loadNotepadEntries, loadNotepadPhotosAsDataUrls } from '../../utils/notepadStore';
+import { downloadProjectCncPack } from '../../utils/projectCncPack';
 import ProjectManifestTab from './ProjectManifestTab';
 import { computeProjectCutNesting, buildCutListCsv } from '../../utils/sheetNesting';
 import {
@@ -233,7 +235,24 @@ const ProjectList: React.FC<ProjectListProps> = ({
     if (!selectedProject) return;
     const photoIds = selectedProject.items.map(i => i.photoId).filter(Boolean) as string[];
     const photos = await getPhotoThumbnails(photoIds);
-    printShopCutPacket(selectedProject, photos);
+    const projectNotes = loadNotepadEntries().filter(n => n.projectId === selectedProject.id);
+    const notePhotos = await loadNotepadPhotosAsDataUrls(projectNotes);
+    printShopCutPacket(selectedProject, photos, { notepadEntries: projectNotes, notepadPhotosById: notePhotos });
+  };
+
+  const handleDownloadCncPack = async () => {
+    if (!selectedProject) return;
+    const photoIds = selectedProject.items.map(i => i.photoId).filter(Boolean) as string[];
+    const photos = await getPhotoThumbnails(photoIds);
+    const projectNotes = loadNotepadEntries().filter(n => n.projectId === selectedProject.id);
+    const notePhotos = await loadNotepadPhotosAsDataUrls(projectNotes);
+    downloadProjectCncPack(selectedProject, {
+      sheetWidth: stockDims.w,
+      sheetLength: stockDims.h,
+      photosById: photos,
+      notepadEntries: projectNotes,
+      notepadPhotosById: notePhotos,
+    });
   };
 
   const handleExportCutList = () => {
@@ -1162,6 +1181,13 @@ const ProjectList: React.FC<ProjectListProps> = ({
                   className="w-full py-4 bg-orange-600 text-white rounded-3xl font-black uppercase tracking-[0.14em] text-[10px] shadow-xl flex items-center justify-center gap-2 active:scale-95 disabled:opacity-40 transition-all"
                 >
                   <Printer className="w-4 h-4" /> Shop Packet
+                </button>
+                <button
+                  onClick={handleDownloadCncPack}
+                  disabled={p.items.length === 0}
+                  className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black uppercase tracking-wider text-xs shadow-xl flex items-center justify-center gap-2 active:scale-95 disabled:opacity-40 transition-all"
+                >
+                  <Download className="w-4 h-4" /> CNC Fab Pack (.zip)
                 </button>
                 <button
                   onClick={handleExportBom}

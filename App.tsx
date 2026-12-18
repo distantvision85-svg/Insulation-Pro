@@ -488,6 +488,15 @@ const App: React.FC = () => {
     setActiveTab(Tab.INSULATION);
   };
 
+  const handleJumpToItem = (projectId: string, item: SavedItem) => {
+    setActiveProjectId(projectId);
+    if (item.type === 'layout' && item.parameters) {
+      handleOpenLayoutInDrafting(item.parameters as LayoutParams);
+    } else {
+      handleOpenTakeOffInLab(projectId, item);
+    }
+  };
+
   const handleSelectActiveProject = (projectId: string) => {
     setActiveProjectId(projectId);
     setEditingTakeOff(null);
@@ -522,6 +531,7 @@ const App: React.FC = () => {
       projects={projects}
       activeProjectId={resolvedActiveProjectId}
       onSelectActiveProject={handleSelectActiveProject}
+      onJumpToItem={handleJumpToItem}
       features={settings.features}
     >
       <div className="h-full relative">

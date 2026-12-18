@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Project } from '../../types';
 import {
   createNotepadEntry,
+  extractFieldTags,
+  findLinkedProjectItems,
   deleteMediaBlob,
   formatMediaSize,
   loadMediaBlob,
@@ -60,6 +62,8 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
 
   // Audio recording state
   const [isRecording, setIsRecording] = useState(false);
+  const [isDictating, setIsDictating] = useState(false);
+  const speechRecRef = useRef<any>(null);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [mediaError, setMediaError] = useState<string | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -151,6 +155,43 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
       await attachFile(files[i], kind);
     }
     e.target.value = '';
+  };
+
+
+  const toggleDictation = () => {
+    if (isDictating && speechRecRef.current) {
+      try { speechRecRef.current.stop(); } catch {}
+      setIsDictating(false);
+      return;
+    }
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setMediaError('Voice-to-text is not available in this browser — use Voice Memo or type directly.');
+      return;
+    }
+    setMediaError(null);
+    const rec = new SpeechRec();
+    rec.lang = 'en-US';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = (event: any) => {
+      const transcript = event?.results?.[0]?.[0]?.transcript || '';
+      if (transcript) {
+        setBody((prev) => (prev ? `${prev.trimEnd()} ${transcript}` : transcript));
+      }
+    };
+    rec.onerror = () => {
+      setIsDictating(false);
+      setMediaError('Voice dictation failed. Check mic permission and try again.');
+    };
+    rec.onend = () => setIsDictating(false);
+    speechRecRef.current = rec;
+    try {
+      setIsDictating(true);
+      rec.start();
+    } catch {
+      setIsDictating(false);
+    }
   };
 
   const startAudioRecording = async () => {
@@ -404,7 +445,7 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
         />
 
         {/* Media Capture Bar */}
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <button
             type="button"
             onClick={() => photoInputRef.current?.click()}
@@ -420,6 +461,18 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
           >
             <Video className="w-4 h-4" />
             <span>Video</span>
+          </button>
+          <button
+            type="button"
+            onClick={toggleDictation}
+            className={`min-h-[44px] py-2.5 px-2 rounded-xl border flex items-center justify-center gap-1.5 text-xs font-bold active:scale-95 transition-all ${
+              isDictating
+                ? 'bg-emerald-600 border-emerald-400 text-white animate-pulse'
+                : 'bg-slate-800 hover:bg-slate-700 border-white/10 text-emerald-300'
+            }`}
+          >
+            <FileText className="w-4 h-4" />
+            <span>{isDictating ? 'Listening…' : 'Dictate'}</span>
           </button>
           <button
             type="button"
@@ -573,6 +626,25 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
                   </div>
                 </div>
 
+                {(() => {
+                  const tags = extractFieldTags(`${entry.title} ${entry.body} ${entry.areaTag || ''}`);
+                  const linked = findLinkedProjectItems(entry, projects);
+                  if (tags.length === 0 && linked.length === 0) return null;
+                  return (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {tags.map((tag) => (
+                        <span key={tag} className="px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-[11px] font-bold text-cyan-300">
+                          #{tag}
+                        </span>
+                      ))}
+                      {linked.map((lk) => (
+                        <span key={lk.itemId} className="px-2 py-0.5 rounded-lg bg-orange-500/15 border border-orange-500/30 text-[11px] font-bold text-orange-300">
+                          Linked: {lk.itemName}
+                        </span>
+                      ))}
+                    </div>
+                  );
+                })()}
                 {entry.body && (
                   <p className="text-xs font-semibold text-slate-200 whitespace-pre-wrap leading-relaxed">
                     {entry.body}

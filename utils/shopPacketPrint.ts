@@ -1,5 +1,6 @@
 import { Project } from '../types';
 import { computeProjectBom } from './projectBom';
+import { NotepadEntry } from './notepadStore';
 
 function esc(str: string | number | undefined): string {
   return String(str ?? '')
@@ -111,11 +112,49 @@ function buildLayoutBlueprintCardSvg(item: Project['items'][number]): string {
   </svg>`;
 }
 
+export interface ShopPacketOptions {
+  notepadEntries?: NotepadEntry[];
+  notepadPhotosById?: Record<string, string>;
+}
+
 export function buildShopCutPacketHtml(
   project: Project,
-  photosById: Record<string, string> = {}
+  photosById: Record<string, string> = {},
+  options: ShopPacketOptions = {}
 ): string {
   const bom = computeProjectBom(project);
+  const notepadEntries = options.notepadEntries || [];
+  const notepadPhotosById = options.notepadPhotosById || {};
+  const notepadCardsHtml = notepadEntries.map((note) => {
+    const photos = (note.attachments || []).filter((a) => a.kind === 'photo');
+    const audioCount = (note.attachments || []).filter((a) => a.kind === 'audio').length;
+    const videoCount = (note.attachments || []).filter((a) => a.kind === 'video').length;
+    const thumbs = photos.slice(0, 3).map((ph) => {
+      const src = notepadPhotosById[ph.id];
+      return src ? `<img src="${src}" alt="${esc(ph.name)}" style="width:92px;height:68px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;" />` : '';
+    }).join('');
+    const mediaMeta = [
+      photos.length ? `${photos.length} photo(s)` : '',
+      audioCount ? `${audioCount} audio memo(s)` : '',
+      videoCount ? `${videoCount} video(s)` : '',
+    ].filter(Boolean).join(' • ');
+    return `
+      <div class="cut-card" style="page-break-inside:avoid;">
+        <div class="card-head">
+          <div>
+            <span class="tag-pill" style="background:#065f46;">FIELD NOTE</span>
+            <h3>${esc(note.title)}</h3>
+          </div>
+          <span class="card-sub">${esc(new Date(note.createdAt).toLocaleString())}${note.areaTag ? ` • ${esc(note.areaTag)}` : ''}</span>
+        </div>
+        ${note.body ? `<p style="font-size:11px;line-height:1.45;color:#1e293b;margin:6px 0;white-space:pre-wrap;">${esc(note.body)}</p>` : ''}
+        ${thumbs ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${thumbs}</div>` : ''}
+        ${mediaMeta ? `<div style="font-size:9px;color:#64748b;margin-top:6px;font-weight:700;text-transform:uppercase;">Attachments: ${esc(mediaMeta)}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+
+
   const layoutItems = project.items.filter((it) => it.type === 'layout');
   const layoutBlueprintCards = layoutItems
     .map((it) => {
@@ -309,16 +348,24 @@ export function buildShopCutPacketHtml(
          <div class="cards-grid">${layoutBlueprintCards}</div>`
       : ''
   }
+  ${
+    notepadEntries.length > 0
+      ? `<div class="page-break"></div>
+         <h2>Field Notepad &amp; Site Observations (${notepadEntries.length} Notes)</h2>
+         <div class="cards-grid">${notepadCardsHtml}</div>`
+      : ''
+  }
 </body>
 </html>`;
 }
 
 export function printShopCutPacket(
   project: Project,
-  photosById: Record<string, string> = {}
+  photosById: Record<string, string> = {},
+  options: ShopPacketOptions = {}
 ): boolean {
   if (typeof window === 'undefined') return false;
-  const html = buildShopCutPacketHtml(project, photosById);
+  const html = buildShopCutPacketHtml(project, photosById, options);
   const win = window.open('', '_blank', 'width=900,height=1050');
   if (win) {
     win.document.open();
