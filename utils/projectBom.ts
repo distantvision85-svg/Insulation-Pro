@@ -1,4 +1,6 @@
 import { InsulationData, LayoutParams, Project } from '../types';
+import { reconcileManifestAgainstBom } from './materialManifest';
+import { computeProjectCutNesting } from './sheetNesting';
 import { getTakeOffSizing } from './fittingSizing';
 import {
   calculateValveBoxSpec,
@@ -413,4 +415,64 @@ export function buildSupplyHouseOrderText(project: Project, summary?: ProjectBom
   }
 
   return lines.join('\n');
+}
+
+export interface ProjectManagementRollup {
+  estimatedPipeLf: number;
+  receivedPipeLf: number;
+  receivingCoveragePct: number;
+  shortageLineCount: number;
+  sheetCount: number;
+  sheetScrapPct: number;
+  estimatedCrewHours: number;
+  estimatedLaborCost: number;
+  materialBudgetEst: number;
+  totalEstimatedCost: number;
+}
+
+/**
+ * Real-time management rollup combining Take-Off BOM, Material Receiving Manifest,
+ * Sheet-Metal Cut Nesting scrap %, and crew labor/cost estimation.
+ */
+export function computeProjectManagementRollup(
+  project: Project,
+  laborRatePerHr = 65,
+  complexityFactor = 1.2
+): ProjectManagementRollup {
+  const bom = computeProjectBom(project);
+  const manifestSummary = reconcileManifestAgainstBom(project);
+  const nesting = computeProjectCutNesting(project, 48, 96);
+
+  const estimatedPipeLf = bom.totalPipeFt;
+  const receivedPipeLf = manifestSummary.reconciliation.reduce((acc, r) => acc + (r.receivedLf || 0), 0);
+  const receivingCoveragePct =
+    estimatedPipeLf > 0
+      ? Math.min(100, Math.round((receivedPipeLf / estimatedPipeLf) * 100))
+      : receivedPipeLf > 0
+        ? 100
+        : 0;
+  const shortageLineCount = manifestSummary.reconciliation.filter((r) => r.status === 'short').length;
+
+  // Industry-aligned shop + field hours: straight jacket sqft + fittings + removable blankets
+  const baseHours =
+    bom.totalSqFt * 0.15 +
+    bom.totalFittings * 0.35 +
+    bom.blanketSchedule.length * 1.25;
+  const estimatedCrewHours = Number((baseHours * Math.max(0.5, complexityFactor)).toFixed(1));
+  const estimatedLaborCost = Math.round(estimatedCrewHours * Math.max(1, laborRatePerHr));
+  const materialBudgetEst = Math.round(bom.totalSqFt * 4.5 + bom.totalFittings * 18 + bom.totalBlanketSqFt * 14);
+  const totalEstimatedCost = estimatedLaborCost + materialBudgetEst;
+
+  return {
+    estimatedPipeLf: Number(estimatedPipeLf.toFixed(1)),
+    receivedPipeLf: Number(receivedPipeLf.toFixed(1)),
+    receivingCoveragePct,
+    shortageLineCount,
+    sheetCount: nesting.totalSheetCount,
+    sheetScrapPct: Number((nesting.overallScrapPercent || 0).toFixed(1)),
+    estimatedCrewHours,
+    estimatedLaborCost,
+    materialBudgetEst,
+    totalEstimatedCost,
+  };
 }

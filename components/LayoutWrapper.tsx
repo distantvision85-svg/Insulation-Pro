@@ -13,13 +13,16 @@ import {
   Briefcase,
   ChevronDown,
   Check,
-  FolderPlus
+  FolderPlus,
+  StickyNote,
+  PackageCheck,
+  Calculator
 } from 'lucide-react';
 
 interface LayoutWrapperProps {
   children: React.ReactNode;
   activeTab: Tab;
-  setActiveTab: (tab: Tab) => void;
+  setActiveTab: (tab: Tab, managementSubTool?: 'receiving' | 'labor') => void;
   title: string;
   themeColor?: string;
   projects?: Project[];
@@ -40,23 +43,24 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
   features
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isMgmtExpanded, setIsMgmtExpanded] = useState(false);
   const [isProjectPickerOpen, setIsProjectPickerOpen] = useState(false);
   const isHome = activeTab === Tab.HOME;
 
   const activeProjects = projects.filter(p => p.status !== 'archived');
   const activeProject = activeProjects.find(p => p.id === activeProjectId) || activeProjects[0];
 
-  const navItems = [
+  // Primary Tradesman Navigation (top-level)
+  const tradesNavItems = [
     { id: Tab.HOME, label: 'Home', icon: <Home className="w-5 h-5" />, enabled: true },
-    { id: Tab.PROJECTS, label: 'Projects', icon: ICONS.PROJECTS, enabled: true },
-    { id: Tab.INSULATION, label: 'Take-Off', icon: ICONS.INSULATION, enabled: true },
     { id: Tab.LAYOUT, label: 'Layouts', icon: ICONS.LAYOUT, enabled: features?.layoutLab !== false },
-    { id: Tab.ADVANCED, label: 'Tools', icon: ICONS.ADVANCED, enabled: features?.thermalAi !== false },
-    { id: Tab.SETTINGS, label: 'Settings', icon: ICONS.SETTINGS, enabled: true },
+    { id: Tab.INSULATION, label: 'Take-Off', icon: ICONS.INSULATION, enabled: true },
+    { id: Tab.ADVANCED, label: 'Field Tools', icon: ICONS.ADVANCED, enabled: features?.thermalAi !== false },
+    { id: Tab.NOTEPAD, label: 'Notepad', icon: <StickyNote className="w-5 h-5" />, enabled: true },
   ].filter(item => item.enabled);
 
-  const handleNav = (tab: Tab) => {
-    setActiveTab(tab);
+  const handleNav = (tab: Tab, managementSubTool?: 'receiving' | 'labor') => {
+    setActiveTab(tab, managementSubTool);
     setIsMenuOpen(false);
   };
 
@@ -80,7 +84,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
               </h2>
               <div className="flex items-center gap-2">
                 <HardHat className="w-3 h-3 text-slate-500" />
-                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Heat &amp; Frost v3.18.0</p>
+                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Heat &amp; Frost v3.19.0</p>
               </div>
             </div>
             <button onClick={() => setIsMenuOpen(false)} className="p-2 bg-white/5 rounded-xl text-slate-400">
@@ -89,7 +93,10 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
           </div>
 
           <div className="flex-1 overflow-y-auto p-5 space-y-2 no-scrollbar">
-            {navItems.map((item) => {
+            <p className="px-2 pb-1 text-[8px] font-black uppercase tracking-[0.22em] text-orange-400/80">
+              Tradesman Tools
+            </p>
+            {tradesNavItems.map((item) => {
               const isActive = activeTab === item.id;
               return (
                 <button
@@ -107,6 +114,58 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
                 </button>
               );
             })}
+
+            {/* Management & Estimating Accordion (Buried One Level Below) */}
+            <div className="pt-3 mt-3 border-t border-white/10 space-y-1.5">
+              <button
+                type="button"
+                onClick={() => setIsMgmtExpanded((v) => !v)}
+                className="w-full flex items-center justify-between px-3 py-3 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 transition-all"
+              >
+                <div className="flex items-center gap-3">
+                  <Briefcase className="w-4 h-4 text-indigo-400" />
+                  <span className="text-[10px] font-black uppercase tracking-widest">Management &amp; PM</span>
+                </div>
+                <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isMgmtExpanded ? 'rotate-180' : ''}`} />
+              </button>
+
+              {isMgmtExpanded && (
+                <div className="pl-2 space-y-1 animate-in fade-in">
+                  <button
+                    type="button"
+                    onClick={() => handleNav(Tab.PROJECTS)}
+                    className={`w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all ${activeTab === Tab.PROJECTS ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-white/5'}`}
+                  >
+                    {ICONS.PROJECTS}
+                    <span className="text-[10px] font-black uppercase tracking-widest">Projects &amp; BOM</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleNav(Tab.ADVANCED, 'receiving')}
+                    className="w-full flex items-center gap-3 p-3 rounded-xl text-left text-slate-400 hover:bg-white/5 transition-all"
+                  >
+                    <PackageCheck className="w-4 h-4 text-cyan-400" />
+                    <span className="text-[10px] font-black uppercase tracking-widest">Material Receiving</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleNav(Tab.ADVANCED, 'labor')}
+                    className="w-full flex items-center gap-3 p-3 rounded-xl text-left text-slate-400 hover:bg-white/5 transition-all"
+                  >
+                    <Calculator className="w-4 h-4 text-amber-400" />
+                    <span className="text-[10px] font-black uppercase tracking-widest">Labor &amp; Estimating</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleNav(Tab.SETTINGS)}
+                    className={`w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all ${activeTab === Tab.SETTINGS ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-white/5'}`}
+                  >
+                    {ICONS.SETTINGS}
+                    <span className="text-[10px] font-black uppercase tracking-widest">Settings</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="p-6 bg-slate-950/50 border-t border-white/5 space-y-4">
@@ -145,7 +204,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
               <div>
                 <h3 className="text-sm font-black text-white uppercase tracking-wider">Active Job</h3>
                 <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
-                  Auto-saves drafts & one-tap logs go here
+                  Auto-saves drafts &amp; one-tap logs go here
                 </p>
               </div>
               <button
@@ -202,7 +261,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
               }}
               className="w-full py-3.5 rounded-2xl bg-indigo-600 text-white text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-95 transition-all"
             >
-              <FolderPlus className="w-4 h-4" /> Manage / Create Jobs
+              <FolderPlus className="w-4 h-4" /> Open Management / Jobs
             </button>
           </div>
         </div>
@@ -251,39 +310,6 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
           {children}
         </div>
       </main>
-
-      {!isHome && (
-        <nav
-          aria-label="Primary Navigation"
-          className="shrink-0 z-[140] bg-slate-900/95 backdrop-blur-xl border-t border-white/10 pb-[env(safe-area-inset-bottom)]"
-        >
-          <div
-            style={{ gridTemplateColumns: `repeat(${navItems.filter(item => item.id !== Tab.SETTINGS).length}, minmax(0, 1fr))` }}
-            className="w-full max-w-3xl mx-auto grid px-2 py-1.5 gap-1"
-          >
-            {navItems
-              .filter(item => item.id !== Tab.SETTINGS)
-              .map((item) => {
-                const isActive = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleNav(item.id)}
-                    className={`min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-1 transition-all active:scale-95 ${
-                      isActive
-                        ? 'bg-orange-500/15 text-orange-400 border border-orange-500/30'
-                        : 'text-slate-400 hover:text-slate-200 hover:bg-white/5 border border-transparent'
-                    }`}
-                  >
-                    <span className={isActive ? 'text-orange-400' : 'text-slate-400'}>{item.icon}</span>
-                    <span className="text-[9px] font-black uppercase tracking-wider leading-none">{item.label}</span>
-                  </button>
-                );
-              })}
-          </div>
-        </nav>
-      )}
     </div>
   );
 };

@@ -14,6 +14,7 @@ import { DEFAULT_SPEC_PRESETS, PIPE_SYSTEMS, INSULATION_TYPES, JACKET_TYPES, PIP
 import { getTakeOffSizing } from '../../utils/fittingSizing';
 import { resolveInsulationOuterOD, FITTING_EQUIV_FT, computeHardwareTally } from '../../utils/pipingCatalog';
 import { buildAutoTakeOffName } from '../../utils/projectBom';
+import { loadSpecPresets, IndustrialSpecPreset } from '../../utils/specPresets';
 import { buildTakeOffCutListText } from '../../utils/patternExport';
 import { parseVoiceTakeOff } from '../../utils/voiceParser';
 import { formatLength, formatNominalDisplay, formatResultValue, formatThicknessDisplay, FT_TO_M, getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode, formatLapOption, getLapOptions } from '../../utils/units';
@@ -122,6 +123,24 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
   const [showManualVoice, setShowManualVoice] = useState(false);
   const [manualVoiceText, setManualVoiceText] = useState('');
   const speechRecRef = useRef<any>(null);
+
+  const specPresets = useMemo(() => loadSpecPresets(), []);
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
+
+  const applyIndustrialPreset = (preset: IndustrialSpecPreset) => {
+    setActivePresetId(preset.id);
+    onPipeSpecsChange({ thickness: preset.thickness });
+    setData(prev => ({
+      ...prev,
+      pipeSystem: preset.pipeSystem,
+      insulationType: preset.insulationType,
+      jacketType: preset.jacketType,
+      thickness: preset.thickness,
+      layerCount: preset.layerCount,
+      rollWidth: preset.rollWidth,
+      overlap: preset.overlap,
+    }));
+  };
 
   const applyVoiceTranscript = (transcript: string) => {
     const parsed = parseVoiceTakeOff(transcript);
@@ -495,6 +514,37 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
       case SubTab.INPUT:
         return (
           <div className="p-4 space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300 pb-6">
+            {/* 1-Tap Industrial Spec Presets */}
+            <section className="space-y-1.5">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">1-Tap Plant Spec Presets</span>
+                {activePresetId && (
+                  <span className="text-[8px] font-black text-emerald-600 uppercase tracking-wider">Spec Synced</span>
+                )}
+              </div>
+              <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                {specPresets.map(preset => {
+                  const isActive = activePresetId === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => applyIndustrialPreset(preset)}
+                      className={`flex-none px-3 py-2 rounded-2xl border text-left transition-all active:scale-95 ${
+                        isActive
+                          ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                          : 'bg-white text-slate-700 border-slate-200 hover:border-orange-300'
+                      }`}
+                    >
+                      <div className="text-[10px] font-black uppercase tracking-tight leading-none">{preset.name}</div>
+                      <div className={`text-[8px] font-bold mt-1 ${isActive ? 'text-orange-300' : 'text-slate-400'}`}>
+                        {preset.thickness}&quot; {preset.insulationType.split(' ')[0]} · {preset.badge}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
             <section className="space-y-3">
               <div className="flex items-center justify-between gap-2 px-1">
                 <div>

@@ -414,3 +414,77 @@ export function circleYZ(x: number, cy: number, cz: number, r: number, segs = 28
   }
   return pts;
 }
+
+/**
+ * 3-Layer Concentric Cutaway 3D Model:
+ * Bare steel pipe core (inner) + Insulation wall (middle, 270° cutaway) + Outer jacketing shell (240° cutaway)
+ * with color-coded heel/throat/lap seam markers.
+ */
+export function buildCutawayPipeScene(
+  bareOdIn: number,
+  insulThkIn: number,
+  orbit: OrbitAngles = DEFAULT_ORBIT,
+  daylightMode = false
+): WireframeScene {
+  const rPipe = Math.max(0.75, (Number.isFinite(bareOdIn) && bareOdIn > 0 ? bareOdIn : 6.625) / 2);
+  const thk = Math.max(0.25, Number.isFinite(insulThkIn) && insulThkIn > 0 ? insulThkIn : 1.5);
+  const rInsul = rPipe + thk;
+  const rJacket = rInsul + Math.max(0.08, thk * 0.08);
+  const halfLen = Math.max(rJacket * 1.45, 6);
+
+  const arcRing = (y: number, r: number, startDeg: number, endDeg: number, segs = 24): Vec3[] => {
+    const pts: Vec3[] = [];
+    for (let i = 0; i <= segs; i++) {
+      const a = ((startDeg + ((endDeg - startDeg) * i) / segs) * Math.PI) / 180;
+      pts.push([r * Math.cos(a), y, r * Math.sin(a)]);
+    }
+    return pts;
+  };
+
+  const rawLines: RawWireLine[] = [
+    // Inner bare steel pipe (full 360° core extending slightly beyond insulation)
+    { pts3: circleXZ(0, -halfLen * 1.12, 0, rPipe, 24), closed: true, stroke: daylightMode ? '#475569' : '#94a3b8', strokeWidth: 1.5 },
+    { pts3: circleXZ(0, halfLen * 1.12, 0, rPipe, 24), closed: true, stroke: daylightMode ? '#475569' : '#94a3b8', strokeWidth: 1.5 },
+    { pts3: [[rPipe, -halfLen * 1.12, 0], [rPipe, halfLen * 1.12, 0]], stroke: daylightMode ? '#475569' : '#94a3b8', strokeWidth: 1.0 },
+    { pts3: [[-rPipe, -halfLen * 1.12, 0], [-rPipe, halfLen * 1.12, 0]], stroke: daylightMode ? '#475569' : '#94a3b8', strokeWidth: 1.0 },
+
+    // Insulation wall (cut away front 90° window: 45° to 315°)
+    { pts3: arcRing(-halfLen * 0.92, rInsul, 45, 315, 22), stroke: '#f59e0b', strokeWidth: 1.6 },
+    { pts3: arcRing(halfLen * 0.92, rInsul, 45, 315, 22), stroke: '#f59e0b', strokeWidth: 1.6 },
+    // Cutaway radial cross-section walls showing insulation thickness
+    {
+      pts3: [
+        [rPipe * Math.cos(Math.PI / 4), -halfLen * 0.92, rPipe * Math.sin(Math.PI / 4)],
+        [rInsul * Math.cos(Math.PI / 4), -halfLen * 0.92, rInsul * Math.sin(Math.PI / 4)],
+        [rInsul * Math.cos(Math.PI / 4), halfLen * 0.92, rInsul * Math.sin(Math.PI / 4)],
+        [rPipe * Math.cos(Math.PI / 4), halfLen * 0.92, rPipe * Math.sin(Math.PI / 4)],
+      ],
+      closed: true,
+      stroke: '#f59e0b',
+      strokeWidth: 1.3,
+    },
+    {
+      pts3: [
+        [rPipe * Math.cos(-Math.PI / 4), -halfLen * 0.92, rPipe * Math.sin(-Math.PI / 4)],
+        [rInsul * Math.cos(-Math.PI / 4), -halfLen * 0.92, rInsul * Math.sin(-Math.PI / 4)],
+        [rInsul * Math.cos(-Math.PI / 4), halfLen * 0.92, rInsul * Math.sin(-Math.PI / 4)],
+        [rPipe * Math.cos(-Math.PI / 4), halfLen * 0.92, rPipe * Math.sin(-Math.PI / 4)],
+      ],
+      closed: true,
+      stroke: '#f59e0b',
+      strokeWidth: 1.3,
+    },
+
+    // Outer jacketing shell (cut away wider front window: 70° to 290°)
+    { pts3: arcRing(-halfLen * 0.72, rJacket, 70, 290, 20), stroke: daylightMode ? '#0369a1' : '#38bdf8', strokeWidth: 1.9 },
+    { pts3: arcRing(halfLen * 0.72, rJacket, 70, 290, 20), stroke: daylightMode ? '#0369a1' : '#38bdf8', strokeWidth: 1.9 },
+    // Lap seam marker at 180° (watershed / CLR seam)
+    { pts3: [[-rJacket, -halfLen * 0.72, 0], [-rJacket, halfLen * 0.72, 0]], stroke: '#f43f5e', strokeWidth: 2.2, dash: '5 2' },
+  ];
+
+  return buildWireframeScene(rawLines, 210, 175, orbit, {
+    shaded: true,
+    hiddenLines: true,
+    daylightMode,
+  });
+}

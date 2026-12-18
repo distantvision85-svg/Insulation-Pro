@@ -1,4 +1,8 @@
 import { computeImpliedInsulationThickness, computeScaleFromCaliper, matchNearestPipeByOD, measurePixelDistance, resolveReferencePipeOD, snapPointToStrongestEdge } from '../utils/cameraMeasureCalc';
+import { buildCutawayPipeScene } from '../utils/wireframe3d';
+import { BUILT_IN_SPEC_PRESETS } from '../utils/specPresets';
+import { createNotepadEntry, formatMediaSize } from '../utils/notepadStore';
+import { computeProjectManagementRollup } from '../utils/projectBom';
 import { DEFAULT_DRAFTING_VISUALS, resolveDraftingVisuals, getZoomLabelScale } from '../features/layout/DraftingPrimitives';
 import { TRADE_NOTEBOOKS } from '../utils/tradeNotebooks';
 import { DRAFTING_DATABASE } from '../features/layout/DraftingDatabase';
@@ -1606,4 +1610,86 @@ test('v3.18.0: Drafting visualization engine supports shaded 3D, hidden lines, r
   assert.ok(impScale.barLabel.endsWith('"') && impScale.barLengthSvg >= 14);
   const metScale = computePatternScaleInfo(24, 'metric', 2);
   assert.ok((metScale.barLabel.includes('mm') || metScale.barLabel.includes('m')) && metScale.barLengthSvg >= 14);
+});
+
+test('v3.19.0: cutaway 3D, spec presets, multimedia notepad, management rollup, and daylight blueprint packet', () => {
+  const cutaway = buildCutawayPipeScene(6.625, 2.0);
+  assert.ok(cutaway.lines.length >= 10, 'cutaway scene includes pipe, insulation, jacket, and seam lines');
+  assert.ok((cutaway.faces?.length || 0) >= 4, 'cutaway scene includes shaded 3-layer faces');
+
+  assert.ok(BUILT_IN_SPEC_PRESETS.length >= 5, 'at least 5 industrial spec presets');
+  assert.ok(BUILT_IN_SPEC_PRESETS.some(p => p.id === 'spec-steam-600'), 'includes 600# Mill Steam preset');
+
+  const note = createNotepadEntry({
+    title: 'Rack 4 Flange Leak Check',
+    body: 'Needs 2-inch Cal-Sil and 0.016 aluminum jacket.',
+    attachments: [
+      { id: 'att-1', kind: 'audio', name: 'voice-memo.webm', mimeType: 'audio/webm', sizeBytes: 42000, durationSec: 12, createdAt: Date.now() },
+      { id: 'att-2', kind: 'video', name: 'walkdown.mp4', mimeType: 'video/mp4', sizeBytes: 2450000, createdAt: Date.now() },
+    ],
+  });
+  assert.equal(note.attachments.length, 2);
+  assert.equal(formatMediaSize(2048), '2 KB');
+
+  const sampleProj: any = {
+    id: 'p-19',
+    name: 'Boiler Feed Line',
+    client: 'Mill Ops',
+    location: 'Bldg 3',
+    status: 'active',
+    createdAt: Date.now(),
+    notes: '',
+    items: [
+      {
+        id: 'i-1',
+        type: 'insulation',
+        name: '6" Steam Run',
+        summary: '40 LF',
+        timestamp: Date.now(),
+        parameters: {
+          nominalSize: '6"',
+          pipeOD: 6.625,
+          thickness: 2.0,
+          length: 40,
+          rollWidth: 36,
+          overlap: 1.5,
+          jacketType: 'Aluminum (Smooth)',
+          insulationType: 'Calcium Silicate',
+          fittings: { elbow90: 2 },
+        },
+        results: [{ label: 'Net Surface Area', value: 140, unit: 'sq ft' }, { label: 'Roll Lin. Ft', value: 48, unit: 'ft' }],
+      },
+      {
+        id: 'i-2',
+        type: 'layout',
+        name: '6" 90 Gore',
+        summary: '4-piece gore',
+        timestamp: Date.now(),
+        parameters: {
+          type: 'miter_elbow',
+          pipeOD: 6.625,
+          insulationThickness: 2.0,
+          pipeRadius: 5.3125,
+          angle: 90,
+          segments: 4,
+          radius: 14,
+          overlap: 1.5,
+        },
+        results: [{ label: 'Stretchout', value: 34.88, unit: 'in' }, { label: 'Max Height', value: 7.2, unit: 'in' }],
+      },
+    ],
+    manifest: [
+      { id: 'm-1', timestamp: Date.now(), supplier: 'Supply House', lines: [{ id: 'ml-1', nominalSize: '6"', thickness: 2.0, quantity: 20, unit: 'ft', materialType: 'Calcium Silicate', category: 'pipe_insulation' }] },
+    ],
+    logs: [],
+  };
+
+  const rollup = computeProjectManagementRollup(sampleProj, 70, 1.2);
+  assert.ok(rollup.estimatedPipeLf >= 40, 'rollup captures BOM linear feet');
+  assert.ok(rollup.estimatedCrewHours > 0, 'rollup estimates crew hours');
+  assert.ok(rollup.totalEstimatedCost > rollup.estimatedLaborCost, 'rollup includes material + labor cost');
+
+  const html = buildShopCutPacketHtml(sampleProj);
+  assert.ok(html.includes('ROSE=CUT'), 'print packet includes daylight blueprint line legend');
+  assert.ok(html.includes('<svg'), 'print packet embeds SVG layout blueprint');
 });

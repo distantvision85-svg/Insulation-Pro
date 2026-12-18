@@ -25,6 +25,7 @@ const ProjectList = lazy(() => import('./features/projects/ProjectList'));
 const InsulationCalc = lazy(() => import('./features/insulation/InsulationCalc'));
 const LayoutCalc = lazy(() => import('./features/layout/LayoutCalc'));
 const AdvancedTools = lazy(() => import('./features/advanced/AdvancedToolsView'));
+const FieldNotepadView = lazy(() => import('./features/notepad/FieldNotepadView'));
 const SettingsView = lazy(() => import('./features/settings/SettingsView'));
 
 const PROJECTS_STORAGE_KEY = 'ironmaster_projects_v4';
@@ -74,6 +75,7 @@ interface ToastState {
 
 const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<Tab>(Tab.HOME);
+  const [managementSubTool, setManagementSubTool] = useState<'receiving' | 'labor' | null>(null);
   const [settings, setSettings] = useState<AppSettings>(() => ({
     ...DEFAULT_SETTINGS,
     ...safeReadJson<Partial<AppSettings>>(SETTINGS_STORAGE_KEY, {})
@@ -448,6 +450,11 @@ const App: React.FC = () => {
     }));
   };
 
+  const handleNavigate = (tab: Tab, subTool?: 'receiving' | 'labor') => {
+    setManagementSubTool(subTool ?? null);
+    setActiveTab(tab);
+  };
+
   const handleOpenLayoutInDrafting = (params: LayoutParams) => {
     setEditingParams({ ...params });
     setActiveTab(Tab.LAYOUT);
@@ -493,7 +500,7 @@ const App: React.FC = () => {
   return (
     <LayoutWrapper
       activeTab={activeTab}
-      setActiveTab={setActiveTab}
+      setActiveTab={handleNavigate}
       title="Insulation Pro"
       themeColor={settings.themeColor}
       projects={projects}
@@ -504,7 +511,7 @@ const App: React.FC = () => {
       <div className="h-full relative">
         {activeTab === Tab.HOME && (
           <CoverPage
-            onNavigate={setActiveTab}
+            onNavigate={handleNavigate}
             projects={projects}
             pipeSpecs={globalPipeSpecs}
             features={settings.features}
@@ -564,8 +571,15 @@ const App: React.FC = () => {
             onUpdateSettings={(patch) => setSettings(prev => ({ ...prev, ...patch }))}
           />
         )}
+        {activeTab === Tab.NOTEPAD && (
+          <FieldNotepadView
+            projects={nonArchivedProjects}
+            activeProject={resolvedActiveProject}
+          />
+        )}
         {activeTab === Tab.ADVANCED && (
           <AdvancedTools
+            initialSubTab={managementSubTool || undefined}
             pipeSpecs={globalPipeSpecs}
             settings={settings}
             activeProject={resolvedActiveProject}

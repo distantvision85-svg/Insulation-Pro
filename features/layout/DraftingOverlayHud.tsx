@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AppSettings, DraftView, Ordinate, UnitSystemType } from '../../types';
 import { formatLength } from '../../utils/units';
 import {
+  buildCutawayPipeScene,
   buildRollFoldScene,
   ORBIT_PRESETS,
   OrbitAngles,
@@ -85,6 +86,55 @@ export function computePatternScaleInfo(
 }
 
 /** SVG overlay for the interactive 2D <-> 3D Roll/Fold preview inside the 3D view. */
+
+/** SVG overlay for the 3-Layer Concentric Cutaway (Bare Pipe + Insulation + Jacket). */
+export const Cutaway3DSvg: React.FC<{
+  bareOdIn: number;
+  insulThkIn: number;
+  orbit: OrbitAngles;
+  daylightMode: boolean;
+}> = ({ bareOdIn, insulThkIn, orbit, daylightMode }) => {
+  const scene = buildCutawayPipeScene(bareOdIn, insulThkIn, orbit, daylightMode);
+  const jacketOd = bareOdIn + 2 * insulThkIn;
+  return (
+    <g transform="translate(0, -10)">
+      {scene.faces.map((f, idx) => (
+        <path key={`cut-f-${idx}`} d={ptsToPath(f.pts, true)} fill={f.fill} fillOpacity={f.opacity} stroke="none" />
+      ))}
+      {scene.lines.map((l, idx) => (
+        <path
+          key={`cut-l-${idx}`}
+          d={ptsToPath(l.pts, l.closed)}
+          fill="none"
+          stroke={l.stroke}
+          strokeWidth={l.strokeWidth ?? 1.4}
+          strokeDasharray={l.dash}
+          opacity={l.opacity ?? 0.94}
+          vectorEffect="non-scaling-stroke"
+        />
+      ))}
+      <AxisTriad3D />
+      <DraftLabel
+        id="cutaway-title"
+        x={0}
+        y={scene.height / 2 + 18}
+        text="3-Layer Cutaway (Pipe • Insul • Jacket)"
+        color="#f59e0b"
+        fontSize={8.2}
+        className="uppercase tracking-[0.12em]"
+      />
+      <DraftLabel
+        id="cutaway-sub"
+        x={0}
+        y={scene.height / 2 + 32}
+        text={`Pipe ${bareOdIn.toFixed(2)}" + ${insulThkIn.toFixed(2)}" Wall → Jacket ${jacketOd.toFixed(2)}" Ø • Rose = Seam`}
+        color="#94a3b8"
+        fontSize={6.3}
+      />
+    </g>
+  );
+};
+
 export const RollFold3DSvg: React.FC<{
   ordinates: Ordinate[];
   stretchoutIn: number;
@@ -295,6 +345,8 @@ interface DraftingOverlayHudProps {
   onToggleHiddenLines3D: () => void;
   rollFoldMode: boolean;
   onToggleRollFoldMode: () => void;
+  cutaway3D: boolean;
+  onToggleCutaway3D: () => void;
   foldProgress: number;
   onChangeFoldProgress: (val: number) => void;
   isImmersive: boolean;
@@ -321,6 +373,8 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
   onToggleHiddenLines3D,
   rollFoldMode,
   onToggleRollFoldMode,
+  cutaway3D,
+  onToggleCutaway3D,
   foldProgress,
   onChangeFoldProgress,
   isImmersive,
@@ -536,6 +590,15 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
               }`}
             >
               Hidden Dash
+            </button>
+            <button
+              type="button"
+              onClick={onToggleCutaway3D}
+              className={`px-2.5 py-1.5 rounded-xl border text-[8px] font-black uppercase tracking-wider backdrop-blur-md ${
+                cutaway3D ? 'bg-amber-500 border-amber-400 text-slate-950' : cardSurface
+              }`}
+            >
+              Cutaway
             </button>
             {ordinates.length >= 2 && (
               <button

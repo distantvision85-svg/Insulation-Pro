@@ -57,6 +57,7 @@ interface AdvancedToolsProps {
   onBatchSaveToProject?: (projectId: string, items: Omit<SavedItem, 'id' | 'timestamp'>[]) => void;
   onAddManifestEntry?: (projectId: string, entry: Omit<MaterialManifestEntry, 'id' | 'timestamp'>) => void;
   onOpenInDrafting?: (params: LayoutParams) => void;
+  initialSubTab?: 'thermal' | 'tape' | 'cam' | 'vision' | 'receiving' | 'labor' | 'library';
 }
 
 interface WalkdownQueueEntry {
@@ -82,11 +83,19 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
   onSaveToProject,
   onBatchSaveToProject,
   onAddManifestEntry,
-  onOpenInDrafting
+  onOpenInDrafting,
+  initialSubTab
 }) => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'thermal' | 'tape' | 'cam' | 'vision' | 'receiving' | 'labor' | 'library'>('thermal');
+  const [activeTab, setActiveTab] = useState<'thermal' | 'tape' | 'cam' | 'vision' | 'receiving' | 'labor' | 'library'>(initialSubTab || 'thermal');
+  const [showMgmtSubBar, setShowMgmtSubBar] = useState(initialSubTab === 'receiving' || initialSubTab === 'labor');
+  useEffect(() => {
+    if (initialSubTab) {
+      setActiveTab(initialSubTab);
+      if (initialSubTab === 'receiving' || initialSubTab === 'labor') setShowMgmtSubBar(true);
+    }
+  }, [initialSubTab]);
   const [materialsGuide, setMaterialsGuide] = useState<MaterialGuideEntry[]>(() => loadMaterialsGuide());
 
   // Offline ASTM C680 Thermal & Condensation State
@@ -424,26 +433,59 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
 
   return (
     <div className="flex flex-col h-full bg-slate-50">
-      <div className="bg-white border-b border-slate-200 p-2 flex gap-1 sticky top-0 z-30 shadow-sm overflow-x-auto no-scrollbar">
-        {[
-          { id: 'thermal', label: 'Thermal', icon: <Zap className="w-3.5 h-3.5" /> },
-          { id: 'tape', label: 'Tape', icon: <Ruler className="w-3.5 h-3.5" /> },
-          { id: 'cam', label: 'Cam Measure', icon: <Camera className="w-3.5 h-3.5" /> },
-          { id: 'vision', label: 'Plates', icon: <ScanLine className="w-3.5 h-3.5" /> },
-          { id: 'receiving', label: 'Receiving', icon: <PackageCheck className="w-3.5 h-3.5" /> },
-          { id: 'labor', label: 'Labor', icon: <Clock className="w-3.5 h-3.5" /> },
-          { id: 'library', label: 'Guide', icon: <Library className="w-3.5 h-3.5" /> },
-        ].map((tab) => (
+      <div className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div className="p-2 flex gap-1 overflow-x-auto no-scrollbar">
+          {[
+            { id: 'thermal', label: 'Thermal', icon: <Zap className="w-3.5 h-3.5" /> },
+            { id: 'tape', label: 'Tape', icon: <Ruler className="w-3.5 h-3.5" /> },
+            { id: 'cam', label: 'Cam', icon: <Camera className="w-3.5 h-3.5" /> },
+            { id: 'vision', label: 'Plates', icon: <ScanLine className="w-3.5 h-3.5" /> },
+            { id: 'library', label: 'Guide', icon: <Library className="w-3.5 h-3.5" /> },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => switchTab(tab.id as any)}
+              className={`flex-1 min-w-[60px] shrink-0 flex items-center justify-center gap-1 py-3 px-2 rounded-2xl text-[9px] font-black uppercase tracking-wider transition-all ${
+                activeTab === tab.id ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-500 hover:bg-slate-50'
+              }`}
+            >
+              {tab.icon} {tab.label}
+            </button>
+          ))}
+        </div>
+        {/* Buried 1-Level-Below Management Calculators Strip */}
+        <div className="px-3 pb-2 flex items-center justify-between gap-2 border-t border-slate-100 pt-1.5 bg-slate-50/70">
           <button
-            key={tab.id}
-            onClick={() => switchTab(tab.id as any)}
-            className={`flex-1 min-w-[64px] shrink-0 flex items-center justify-center gap-1 py-3 px-2 rounded-2xl text-[9px] font-black uppercase tracking-wider transition-all ${
-              activeTab === tab.id ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-400 hover:bg-slate-50'
-            }`}
+            type="button"
+            onClick={() => setShowMgmtSubBar((s) => !s)}
+            className="text-[8.5px] font-black uppercase tracking-widest text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
           >
-            {tab.icon} {tab.label}
+            <span>{showMgmtSubBar ? '▾ Hide Management Calculators' : '▸ PM / Management Calculators (Receiving & Labor)'}</span>
           </button>
-        ))}
+          {(activeTab === 'receiving' || activeTab === 'labor') && (
+            <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[8px] font-black uppercase">
+              PM Mode
+            </span>
+          )}
+        </div>
+        {showMgmtSubBar && (
+          <div className="px-3 pb-2.5 flex gap-2 bg-slate-50/70">
+            {[
+              { id: 'receiving', label: 'Material Receiving', icon: <PackageCheck className="w-3.5 h-3.5" /> },
+              { id: 'labor', label: 'Labor & Crew Estimator', icon: <Clock className="w-3.5 h-3.5" /> },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => switchTab(tab.id as any)}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all ${
+                  activeTab === tab.id ? 'bg-indigo-600 text-white shadow-md' : 'bg-white border border-slate-200 text-slate-600 hover:bg-indigo-50'
+                }`}
+              >
+                {tab.icon} {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-5 pb-6 no-scrollbar">

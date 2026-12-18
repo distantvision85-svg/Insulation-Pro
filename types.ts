@@ -5,6 +5,7 @@ export enum Tab {
   INSULATION = 'insulation',
   LAYOUT = 'layout',
   ADVANCED = 'advanced',
+  NOTEPAD = 'notepad',
   SETTINGS = 'settings'
 }
 

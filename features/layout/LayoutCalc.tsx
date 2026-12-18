@@ -15,6 +15,7 @@ import DraftingOverlayHud, {
   CaliperPoint,
   CaliperSvgOverlay,
   computePatternScaleInfo,
+  Cutaway3DSvg,
   RollFold3DSvg,
   SelectedStationSvgOverlay,
 } from './DraftingOverlayHud';
@@ -154,6 +155,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
   const [shaded3D, setShaded3D] = useState(true);
   const [hiddenLines3D, setHiddenLines3D] = useState(true);
   const [rollFoldMode, setRollFoldMode] = useState(false);
+  const [cutaway3D, setCutaway3D] = useState(false);
   const [foldProgress, setFoldProgress] = useState(0.65);
   const [selectedOrdinateIndex, setSelectedOrdinateIndex] = useState<number | null>(null);
   const [caliperActive, setCaliperActive] = useState(false);
@@ -1248,7 +1250,9 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                 hiddenLines3D={hiddenLines3D}
                 onToggleHiddenLines3D={() => setHiddenLines3D((h) => !h)}
                 rollFoldMode={rollFoldMode}
-                onToggleRollFoldMode={() => setRollFoldMode((r) => !r)}
+                onToggleRollFoldMode={() => { setRollFoldMode((r) => !r); setCutaway3D(false); }}
+                cutaway3D={cutaway3D}
+                onToggleCutaway3D={() => { setCutaway3D((c) => !c); setRollFoldMode(false); }}
                 foldProgress={foldProgress}
                 onChangeFoldProgress={setFoldProgress}
                 isImmersive={isImmersive}
@@ -1280,7 +1284,14 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                       }}
                     >
                       <WireframeOrbitContext.Provider value={orbit}>
-                        {draftView === DraftView.GHOST && rollFoldMode && ordinates.length >= 2 ? (
+                        {draftView === DraftView.GHOST && cutaway3D ? (
+                          <Cutaway3DSvg
+                            bareOdIn={Number(fullParams.mainDiameter || pipeSpecs.od || 6.625)}
+                            insulThkIn={Number(fullParams.insulationThickness ?? pipeSpecs.thickness ?? 1.5)}
+                            orbit={orbit}
+                            daylightMode={!!settings.daylightMode}
+                          />
+                        ) : draftView === DraftView.GHOST && rollFoldMode && ordinates.length >= 2 ? (
                           <RollFold3DSvg
                             ordinates={ordinates}
                             stretchoutIn={patternStretchoutIn}

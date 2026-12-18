@@ -47,11 +47,95 @@ function buildFieldTagMatrixSvg(payload: string): string {
   return `<svg width="${dim}" height="${dim}" viewBox="0 0 ${dim} ${dim}" xmlns="http://www.w3.org/2000/svg">${cells.join('')}</svg>`;
 }
 
+
+function buildLayoutBlueprintCardSvg(item: Project['items'][number]): string {
+  const ords = item.ordinates || [];
+  const stretchRes = item.results.find((r) => /stretchout|circumference|blank width/i.test(r.label));
+  const stretchIn = stretchRes ? parseFloat(String(stretchRes.value)) : 24;
+  const safeStretch = Number.isFinite(stretchIn) && stretchIn > 1 ? stretchIn : 24;
+  const w = 320;
+  const h = 110;
+  const padX = 24;
+  const padY = 18;
+  const plotW = w - padX * 2 - 22;
+  const plotH = h - padY * 2 - 14;
+
+  let pathMarkup = '';
+  if (ords.length >= 2) {
+    const vals = ords.map((o) => Math.max(0.2, Number(o.value) || 1));
+    const maxV = Math.max(...vals, 1);
+    const pts = vals.map((v, i) => {
+      const x = padX + (i / (vals.length - 1)) * plotW;
+      const y = padY + plotH - (v / maxV) * plotH;
+      return { x, y, label: ords[i].label };
+    });
+    const curveD =
+      `M ${padX} ${padY + plotH} ` +
+      pts.map((p) => `L ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ') +
+      ` L ${(padX + plotW).toFixed(1)} ${padY + plotH} Z`;
+    const stations = pts
+      .map(
+        (p, idx) =>
+          `<line x1="${p.x.toFixed(1)}" y1="${padY + plotH}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="#94a3b8" stroke-width="0.6" stroke-dasharray="2 2"/>` +
+          (idx % Math.max(1, Math.floor(pts.length / 8)) === 0
+            ? `<text x="${p.x.toFixed(1)}" y="${padY + plotH + 9}" text-anchor="middle" font-size="6.5" font-weight="800" fill="#334155">#${esc(p.label)}</text>`
+            : '')
+      )
+      .join('');
+    // Lap allowance zone
+    const lapX = padX + plotW;
+    pathMarkup = `
+      <path d="${curveD}" fill="rgba(2,132,199,0.08)" stroke="#be123c" stroke-width="1.6"/>
+      <rect x="${lapX.toFixed(1)}" y="${pts[pts.length - 1].y.toFixed(1)}" width="16" height="${(padY + plotH - pts[pts.length - 1].y).toFixed(1)}" fill="rgba(29,78,216,0.08)" stroke="#1d4ed8" stroke-width="1" stroke-dasharray="4 2"/>
+      ${stations}
+    `;
+  } else {
+    pathMarkup = `
+      <rect x="${padX}" y="${padY + 10}" width="${plotW}" height="${plotH - 10}" fill="rgba(2,132,199,0.06)" stroke="#be123c" stroke-width="1.5"/>
+      <line x1="${padX}" y1="${padY + 10 + (plotH - 10) / 2}" x2="${padX + plotW}" y2="${padY + 10 + (plotH - 10) / 2}" stroke="#047857" stroke-width="1" stroke-dasharray="4 2"/>
+    `;
+  }
+
+  const barIn = safeStretch > 36 ? 6 : 2;
+  const barPx = Math.max(24, Math.min(72, (barIn / safeStretch) * plotW));
+
+  return `<svg width="100%" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;">
+    ${pathMarkup}
+    <g transform="translate(${padX}, 11)">
+      <line x1="0" y1="0" x2="${barPx.toFixed(1)}" y2="0" stroke="#0f172a" stroke-width="1.4"/>
+      <line x1="0" y1="-3" x2="0" y2="3" stroke="#0f172a" stroke-width="1.2"/>
+      <line x1="${barPx.toFixed(1)}" y1="-3" x2="${barPx.toFixed(1)}" y2="3" stroke="#0f172a" stroke-width="1.2"/>
+      <text x="${(barPx + 5).toFixed(1)}" y="2.5" font-size="7" font-weight="800" fill="#0f172a">SCALE ${barIn}" (STRETCH ${safeStretch.toFixed(1)}")</text>
+    </g>
+    <text x="${w - 8}" y="13" text-anchor="end" font-size="6.5" font-weight="800" fill="#475569">ROSE=CUT • BLUE=LAP • GREEN=BEAD</text>
+  </svg>`;
+}
+
 export function buildShopCutPacketHtml(
   project: Project,
   photosById: Record<string, string> = {}
 ): string {
   const bom = computeProjectBom(project);
+  const layoutItems = project.items.filter((it) => it.type === 'layout');
+  const layoutBlueprintCards = layoutItems
+    .map((it) => {
+      const topResults = (it.results || []).slice(0, 4).map(
+        (r) => `<div class="spec-box"><label>${esc(r.label)}</label><span>${esc(r.value)} ${esc(r.unit)}</span></div>`
+      ).join('');
+      return `
+      <div class="cut-card">
+        <div class="card-head">
+          <div>
+            <div class="tag-pill">${esc((it.parameters?.type || 'LAYOUT').toUpperCase())}</div>
+            <h3>${esc(it.name)}</h3>
+          </div>
+        </div>
+        ${buildLayoutBlueprintCardSvg(it)}
+        ${topResults ? `<div class="spec-grid" style="margin-top:8px;">${topResults}</div>` : ''}
+      </div>`;
+    })
+    .join('');
+
   const itemPhotoById = new Map<string, string>();
   for (const it of project.items) {
     if (it.photoId && photosById[it.photoId]) {
@@ -215,6 +299,14 @@ export function buildShopCutPacketHtml(
              )
              .join('')}
          </div>`
+      : ''
+  }
+
+  ${
+    layoutItems.length > 0
+      ? `<div class="page-break"></div>
+         <h2>Daylight Fabrication Blueprints &amp; Scale Cut Cards (${layoutItems.length} Patterns)</h2>
+         <div class="cards-grid">${layoutBlueprintCards}</div>`
       : ''
   }
 </body>
