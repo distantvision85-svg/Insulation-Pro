@@ -24,13 +24,13 @@ const SubTabNav: React.FC<SubTabNavProps> = ({ activeSubTab, setActiveSubTab, la
             key={st}
             type="button"
             onClick={() => setActiveSubTab(st)}
-            className={`min-w-0 min-h-[44px] py-2 px-1 sm:px-2 flex items-center justify-center text-center text-[11px] leading-tight font-black uppercase tracking-normal sm:tracking-wider transition-all border-b-2 rounded-t-xl ${
+            className={`min-w-0 min-h-[44px] py-2 px-0.5 sm:px-2 flex items-center justify-center text-center text-[10px] sm:text-[11px] leading-tight font-black uppercase tracking-normal sm:tracking-wider transition-all border-b-2 rounded-t-xl ${
               isActive
                 ? 'ip-subtab-active'
                 : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/5'
             }`}
           >
-            <span className="line-clamp-2 break-words">{labels[st] || st}</span>
+            <span className="line-clamp-2 break-normal">{labels[st] || st}</span>
           </button>
         );
       })}

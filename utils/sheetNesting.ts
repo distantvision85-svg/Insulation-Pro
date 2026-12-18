@@ -284,8 +284,10 @@ export function computeProjectCutNesting(
       const insul = Math.max(0, Number(p.insulationThickness ?? p.thickness ?? 1.5));
       const od = Number(p.mainDiameter || 6.625) + 2 * insul;
       const lap = Math.max(0, Number(p.lap ?? 2.0));
-      const incAngle = Math.max(20, Math.min(160, Number(p.angle || 60)));
-      const maxCut = od * Math.tan(((incAngle / 2) * Math.PI) / 180);
+      const incAngle = Math.max(30, Math.min(150, Number(p.angle || 90)));
+      const halfRad = ((incAngle / 2) * Math.PI) / 180;
+      const r = od / 2;
+      const maxCut = Math.max(r / Math.tan(halfRad), r * Math.tan(halfRad / 2));
       const legH = maxCut + Math.max(maxCut * 0.5, 2.5);
       rawPieces.push({
         id: `${item.id}_wye`,

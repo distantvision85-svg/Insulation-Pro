@@ -304,30 +304,77 @@ export const OffsetTeeModule: LayoutModule = {
 };
 
 /* ============================================================================
- * 2. TRUE Y / WYE & BREECHING (Symmetric Split)
+ * 2. TRUE Y / WYE & BREECHING (3-Way Symmetrical Equal-Diameter Split)
  * ============================================================================ */
 const TRUE_WYE_PROCEDURE = {
   method: 'Parallel Line' as const,
   authority: 'Kidder (1920) / Neubecker (1922) / NAVEDTRA 14251',
-  standardReference: 'True Y / Wye & Breeching Split',
+  standardReference: '3-Way Equal True Y (Double-Miter Parallel-Line Development)',
   steps: [
     {
       phase: 'Descriptive' as const,
-      title: 'Set Common Pipe OD & Included Angle',
-      description: 'Add 2 × insulation thickness to pipe OD and choose the included split angle θ (e.g., 60°, 90°, or 120°). Each leg miters at θ/2.',
+      title: 'Set Common Pipe OD & Included Split Angle',
+      description: 'Add 2 × insulation thickness to the common pipe OD and set the included split angle α between the two branches (e.g., 60°, 90°, or 120°). Each branch departs the vertical axis at half-angle θ = α / 2.',
+      technicalNote: 'All 3 miter planes meet at the centerline vertex O: vertical crotch plane (x = 0) between branches, plus two outer bisector planes at θ / 2 against the vertical trunk.',
     },
     {
       phase: 'Projection' as const,
-      title: 'Establish V-Miter Cut Line',
-      description: 'Both split legs meet on the vertical centerline at half-angle α = θ / 2. Miter drop at station φ is R·(1 + cos φ) / tan(90° − α) = R·(1 + cos φ)·cot(α/2)...',
-      technicalNote: 'Exact miter cutback on each leg relative to its straight end: y(φ) = R·(1 − cos φ)·tan(θ / 4) for 2-way, or R·(1 + |sin φ|)·tan(θ / 2) for crotch.',
+      title: 'Project Half-Profile to Crotch & Trunk Miter Planes',
+      description: 'Draw a half-profile semicircle on the square end of a branch, divide into equal stations, and project parallel elements onto both miter lines—the inner crotch plane (x = 0) and the outer trunk bisector plane.',
+      technicalNote: 'Exact axial cutback from vertex O: s_crotch(φ) = R·cos(φ)·cot(θ) on the inner half (cos φ ≥ 0), and s_trunk(φ) = R·(−cos φ)·tan(θ / 2) on the outer half (cos φ ≤ 0). At α = 120°, cot(60°) = tan(30°) = 1/√3 so all 3 legs are identical.',
     },
     {
       phase: 'Development' as const,
-      title: 'Unfold Each Identical Leg & Assemble',
-      description: 'Cut identical leg patterns with lap allowance, roll into cylinders, match the crotch seam cleanly, and rivet/band.',
+      title: 'Unfold Stretchout (Seam on Outer Heel) & Roll',
+      description: 'Place seam #1 on the accessible outer heel (φ = 180°), step off π·D + lap, and transfer ordinates from the deepest notch baseline so vertex peaks (#4, #10) reach full miter length and inner crotch (#7) forms the mating V-notch.',
+      technicalNote: 'Cut 2× mirror branch patterns (or 3× identical legs at 120°). Trunk V-miter cutback is R·|cos φ|·tan(θ / 2).',
     },
   ],
+};
+
+const computeTrueWyeGeometry = (params: any) => {
+  const insul = Math.max(0, params.insulationThickness ?? 1.5);
+  const pipeOD = (params.mainDiameter || getPipeOD(params.mainNominal, 8.625)) + 2 * insul;
+  const r = pipeOD / 2;
+  const incAngle = Math.max(30, Math.min(150, params.angle || 90));
+  const halfAngle = incAngle / 2;
+  const halfRad = (halfAngle * Math.PI) / 180;
+  const cotHalf = 1 / Math.tan(halfRad);
+  const tanQuarter = Math.tan(halfRad / 2);
+  const crotchCut = r * cotHalf;
+  const trunkCut = r * tanQuarter;
+  const maxCut = Math.max(crotchCut, trunkCut);
+  const lap = Math.max(0, params.lap ?? 1.5);
+  const ordCount = params.ordinateCount || 12;
+  const circ = Math.PI * pipeOD;
+  const isEqualThreeWay = Math.abs(incAngle - 120) < 0.25;
+
+  const miterCutAt = (phi: number) => {
+    const c = Math.cos(phi);
+    return c >= 0 ? r * c * cotHalf : r * (-c) * tanQuarter;
+  };
+
+  const ordinateAt = (phi: number) => Math.max(0, maxCut - miterCutAt(phi));
+
+  return {
+    insul,
+    pipeOD,
+    r,
+    incAngle,
+    halfAngle,
+    halfRad,
+    cotHalf,
+    tanQuarter,
+    crotchCut,
+    trunkCut,
+    maxCut,
+    lap,
+    ordCount,
+    circ,
+    isEqualThreeWay,
+    miterCutAt,
+    ordinateAt,
+  };
 };
 
 export const TrueWyeModule: LayoutModule = {
@@ -336,38 +383,30 @@ export const TrueWyeModule: LayoutModule = {
   procedure: TRUE_WYE_PROCEDURE,
 
   calculate: (params) => {
-    const insul = Math.max(0, params.insulationThickness ?? 1.5);
-    const pipeOD = (params.mainDiameter || getPipeOD(params.mainNominal, 6.625)) + 2 * insul;
-    const r = pipeOD / 2;
-    const incAngle = Math.max(20, Math.min(160, params.angle || 60));
-    const miterDeg = incAngle / 2;
-    const tanMiter = Math.tan((miterDeg * Math.PI) / 180);
-    const lap = Math.max(0, params.lap ?? 2.0);
-    const ordCount = params.ordinateCount || 12;
-    const circ = Math.PI * pipeOD;
-    const divStep = circ / ordCount;
+    const g = computeTrueWyeGeometry(params);
+    const divStep = g.circ / g.ordCount;
 
+    // Station #1 placed on accessible Outer Heel (phi = PI),
+    // Vertex Peaks at #4 (3PI/2) & #10 (PI/2), Inner Crotch Notch at #7 (2PI = 0).
     const ordinates = [];
-    for (let i = 0; i <= ordCount; i++) {
-      const phi = (i / ordCount) * Math.PI * 2;
-      const cut = r * (1 - Math.cos(phi)) * tanMiter;
+    for (let i = 0; i <= g.ordCount; i++) {
+      const phi = Math.PI + (i / g.ordCount) * Math.PI * 2;
       ordinates.push({
         index: i,
-        label: i === ordCount ? '1' : `${i + 1}`,
-        value: cut,
+        label: i === g.ordCount ? '1' : `${i + 1}`,
+        value: g.ordinateAt(phi),
         chordValue: divStep,
       });
     }
 
-    const maxCut = 2 * r * tanMiter;
     return {
       results: [
-        { label: 'Insulated OD', value: pipeOD.toFixed(3), unit: 'in' },
-        { label: 'Included Split Angle', value: incAngle.toFixed(1), unit: 'deg' },
-        { label: 'Half Miter Angle', value: miterDeg.toFixed(2), unit: 'deg' },
-        { label: 'Max Crotch Cutback', value: maxCut.toFixed(3), unit: 'in' },
+        { label: 'Insulated OD', value: g.pipeOD.toFixed(3), unit: 'in' },
+        { label: 'Included Split Angle', value: g.incAngle.toFixed(1), unit: 'deg' },
+        { label: 'Crotch Miter Depth', value: g.crotchCut.toFixed(3), unit: 'in' },
+        { label: 'Trunk V-Miter Depth', value: g.trunkCut.toFixed(3), unit: 'in' },
         { label: 'Division Step', value: divStep.toFixed(3), unit: 'in' },
-        { label: 'Leg Stretchout (+Lap)', value: (circ + lap).toFixed(3), unit: 'in' },
+        { label: 'Leg Stretchout (+Lap)', value: (g.circ + g.lap).toFixed(3), unit: 'in' },
       ],
       ordinates,
       validation: { isFeasible: true, metrics: [] },
@@ -383,9 +422,9 @@ export const TrueWyeModule: LayoutModule = {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Pipe NPS</label>
+            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Common Pipe NPS</label>
             <select
-              value={params.mainNominal || '6'}
+              value={params.mainNominal || '8'}
               onChange={(e) => {
                 const s = PIPE_SIZES.find((p) => p.nominal === e.target.value);
                 if (s) setParams({ ...params, mainNominal: s.nominal, mainDiameter: s.ips });
@@ -396,9 +435,9 @@ export const TrueWyeModule: LayoutModule = {
             </select>
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Split Angle</label>
+            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Included Split Angle</label>
             <select
-              value={params.angle || 60}
+              value={params.angle || 90}
               onChange={(e) => setParams({ ...params, angle: parseInt(e.target.value, 10) })}
               className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none"
             >
@@ -422,11 +461,11 @@ export const TrueWyeModule: LayoutModule = {
           <div className="space-y-1">
             <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Lap</label>
             <select
-              value={params.lap ?? settings?.defaultLap ?? 2}
+              value={params.lap ?? settings?.defaultLap ?? 1.5}
               onChange={(e) => setParams({ ...params, lap: parseFloat(e.target.value) })}
               className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none"
             >
-              {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 2).map((v) => (
+              {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 1.5).map((v) => (
                 <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}</option>
               ))}
             </select>
@@ -437,51 +476,164 @@ export const TrueWyeModule: LayoutModule = {
   ),
 
   Renderer: ({ view, params, ordinates }) => {
-    const insul = Math.max(0, params.insulationThickness ?? 1.5);
-    const pipeOD = (params.mainDiameter || getPipeOD(params.mainNominal, 6.625)) + 2 * insul;
-    const r = pipeOD / 2;
-    const incAngle = Math.max(20, Math.min(160, params.angle || 60));
-    const halfRad = ((incAngle / 2) * Math.PI) / 180;
-    const lap = Math.max(0, params.lap ?? 2.0);
-    const scale = 42 / Math.max(r, 4);
-    const sr = r * scale;
+    const g = computeTrueWyeGeometry(params);
+    const { pipeOD, r, incAngle, halfAngle, halfRad, cotHalf, tanQuarter, crotchCut, trunkCut, maxCut, lap, circ, isEqualThreeWay, ordinateAt } = g;
 
     if (view === DraftView.ELEVATION || view === DraftView.PROFILE) {
-      const legL = 72;
-      const dx = legL * Math.sin(halfRad);
-      const dy = legL * Math.cos(halfRad);
-      const nx = Math.cos(halfRad) * sr;
-      const ny = Math.sin(halfRad) * sr;
+      const sinH = Math.sin(halfRad);
+      const cosH = Math.cos(halfRad);
+      // Unit-radius geometry extents for clean auto-fit across 30°–150°
+      const crotchUnitY = 1 / sinH;
+      const trunkMiterUnitY = tanQuarter;
+      const legUnitL = Math.max(cotHalf, trunkMiterUnitY) + 1.35;
+      const trunkUnitBot = trunkMiterUnitY + 1.45;
+      const extraSemiUnit = view === DraftView.PROFILE ? 1.0 : 0;
+      const topUnit = Math.max(crotchUnitY, (legUnitL + extraSemiUnit) * cosH + sinH);
+      const halfWUnit = Math.max(1, (legUnitL + extraSemiUnit) * sinH + cosH);
+      const totalHUnit = topUnit + trunkUnitBot;
+
+      const sr = Math.min(25, 96 / Math.max(halfWUnit, 1), 132 / Math.max(totalHUnit, 1));
+      const legL = legUnitL * sr;
+      const trunkBot = trunkUnitBot * sr;
+      const yShift = ((topUnit - trunkUnitBot) * sr) / 2 - 4;
+
+      // Exact shared miter vertices in SVG (+Y down)
+      const crotchY = -sr / sinH;
+      const outMiterY = sr * tanQuarter;
+
+      // Right branch square end corners (axis = (sinH, -cosH), outer normal = (cosH, sinH))
+      const rEndCx = legL * sinH;
+      const rEndCy = -legL * cosH;
+      const rOutX = rEndCx + sr * cosH;
+      const rOutY = rEndCy + sr * sinH;
+      const rInX = rEndCx - sr * cosH;
+      const rInY = rEndCy - sr * sinH;
+
+      // Exact non-overlapping polygons meeting at O=(0,0), C=(0,crotchY), and (±sr, outMiterY)
+      const trunkPath = `M ${(-sr).toFixed(1)} ${trunkBot.toFixed(1)} L ${(-sr).toFixed(1)} ${outMiterY.toFixed(1)} L 0 0 L ${sr.toFixed(1)} ${outMiterY.toFixed(1)} L ${sr.toFixed(1)} ${trunkBot.toFixed(1)} Z`;
+      const rightPath = `M 0 0 L ${sr.toFixed(1)} ${outMiterY.toFixed(1)} L ${rOutX.toFixed(1)} ${rOutY.toFixed(1)} L ${rInX.toFixed(1)} ${rInY.toFixed(1)} L 0 ${crotchY.toFixed(1)} Z`;
+      const leftPath = `M 0 0 L ${(-sr).toFixed(1)} ${outMiterY.toFixed(1)} L ${(-rOutX).toFixed(1)} ${rOutY.toFixed(1)} L ${(-rInX).toFixed(1)} ${rInY.toFixed(1)} L 0 ${crotchY.toFixed(1)} Z`;
+
+      // Included split angle arc between branch centerlines
+      const arcR = Math.min(legL * 0.52, Math.max(22, Math.abs(crotchY) * 0.55));
+      const arcStartX = -arcR * sinH;
+      const arcStartY = -arcR * cosH;
+      const arcEndX = arcR * sinH;
+      const arcEndY = -arcR * cosH;
+
+      // Profile construction: half-profile semicircle & parallel projection drop lines on Right Branch
+      const profileStations = [0, 1, 2, 3, 4, 5, 6].map((k) => {
+        // k=0 -> #1 Outer Heel (phi=PI), k=3 -> #4 Vertex (phi=3PI/2), k=6 -> #7 Inner Crotch (phi=0)
+        const phi = Math.PI + (k / 6) * Math.PI;
+        const c = Math.cos(phi); // -1 at outer heel -> +1 at inner crotch
+        const s = Math.abs(Math.sin(phi)); // 0 at ends -> 1 at #4 apex of semicircle
+        // Radial position along branch end face: inner vector = (-cosH, -sinH), axis = (sinH, -cosH)
+        const baseX = rEndCx + (-c * cosH) * sr;
+        const baseY = rEndCy + (-c * sinH) * sr;
+        const semiX = baseX + s * sinH * sr;
+        const semiY = baseY - s * cosH * sr;
+        // Exact axial distance from O to miter plane at this phi
+        const sMiter = (c >= 0 ? c * cotHalf : -c * tanQuarter) * sr;
+        const mitX = sMiter * sinH + (-c * cosH) * sr;
+        const mitY = -sMiter * cosH + (-c * sinH) * sr;
+        return { k, label: `${k + 1}`, baseX, baseY, semiX, semiY, mitX, mitY };
+      });
+
+      const semiArcD = Array.from({ length: 25 }).map((_, idx) => {
+        const a = (idx / 24) * Math.PI; // 0 (outer) -> PI (inner)
+        const c = -Math.cos(a); // -1 -> +1
+        const s = Math.sin(a);
+        const px = rEndCx + (-c * cosH + s * sinH) * sr;
+        const py = rEndCy + (-c * sinH - s * cosH) * sr;
+        return `${idx === 0 ? 'M' : 'L'} ${px.toFixed(1)} ${py.toFixed(1)}`;
+      }).join(' ');
+
       return (
-        <g transform="translate(0, 26)">
-          {/* Trunk */}
-          <rect x={-sr} y={0} width={sr * 2} height={46} fill="rgba(148,163,184,0.14)" stroke={COLORS.HEADER} strokeWidth="2" />
-          {/* Left & Right Legs */}
-          <path d={`M ${-sr} 0 L 0 0 L ${-dx + nx} ${-dy - ny} L ${-dx - nx} ${-dy + ny} Z`} fill="rgba(56,189,248,0.14)" stroke={COLORS.PROJECTION} strokeWidth="2" />
-          <path d={`M ${sr} 0 L 0 0 L ${dx - nx} ${-dy - ny} L ${dx + nx} ${-dy + ny} Z`} fill="rgba(249,115,22,0.14)" stroke={COLORS.BRANCH_ARC} strokeWidth="2" />
-          <line x1={0} y1={-40} x2={0} y2={52} stroke={COLORS.AXIS} strokeWidth="0.9" strokeDasharray="5 3" />
-          <DraftLabel id="wye-lbl-elev" x={0} y={64} text={`TRUE WYE ${incAngle}° • OD ${pipeOD.toFixed(2)}" • MITER ${(incAngle / 2).toFixed(1)}°`} fontSize={7.2} color={COLORS.DIM} textAnchor="middle" />
+        <g transform={`translate(0, ${yShift.toFixed(1)})`}>
+          {/* Trunk with V-miter */}
+          <path d={trunkPath} fill="rgba(148,163,184,0.14)" stroke={COLORS.HEADER} strokeWidth="1.9" strokeLinejoin="round" />
+          {/* Left & Right symmetrical branches */}
+          <path d={leftPath} fill="rgba(56,189,248,0.14)" stroke={COLORS.PROJECTION} strokeWidth="1.9" strokeLinejoin="round" />
+          <path d={rightPath} fill="rgba(249,115,22,0.14)" stroke={COLORS.BRANCH_ARC} strokeWidth="1.9" strokeLinejoin="round" />
+
+          {/* Exact Miter Seams (Crotch + Trunk V-Miter) */}
+          <line x1={0} y1={0} x2={0} y2={crotchY} stroke={COLORS.INTERSECT} strokeWidth="2.3" strokeLinecap="round" />
+          <line x1={0} y1={0} x2={-sr} y2={outMiterY} stroke={COLORS.INTERSECT} strokeWidth="2.1" strokeLinecap="round" />
+          <line x1={0} y1={0} x2={sr} y2={outMiterY} stroke={COLORS.INTERSECT} strokeWidth="2.1" strokeLinecap="round" />
+
+          {/* Centerlines */}
+          <line x1={0} y1={crotchY - 12} x2={0} y2={trunkBot + 8} stroke={COLORS.AXIS} strokeWidth="0.85" strokeDasharray="5 3" />
+          <line x1={0} y1={0} x2={rEndCx * 1.08} y2={rEndCy * 1.08} stroke={COLORS.AXIS} strokeWidth="0.85" strokeDasharray="5 3" />
+          <line x1={0} y1={0} x2={-rEndCx * 1.08} y2={rEndCy * 1.08} stroke={COLORS.AXIS} strokeWidth="0.85" strokeDasharray="5 3" />
+
+          {/* Included angle indicator in Elevation view */}
+          {view === DraftView.ELEVATION && (
+            <>
+              <path
+                d={`M ${arcStartX.toFixed(1)} ${arcStartY.toFixed(1)} A ${arcR.toFixed(1)} ${arcR.toFixed(1)} 0 0 1 ${arcEndX.toFixed(1)} ${arcEndY.toFixed(1)}`}
+                fill="none"
+                stroke={COLORS.BEND}
+                strokeWidth="1.1"
+                strokeDasharray="3 2"
+              />
+              <DraftLabel id="wye-ang-lbl" x={0} y={-arcR - 5} text={`${incAngle.toFixed(0)}°`} fontSize={6.5} color={COLORS.BEND} textAnchor="middle" />
+              <DimensionLine x1={-sr} y1={trunkBot + 11} x2={sr} y2={trunkBot + 11} label={`OD ${pipeOD.toFixed(2)}"`} color={COLORS.TEXT_CYAN} />
+            </>
+          )}
+
+          {/* Parallel-Line Half-Profile Projection in Profile view */}
+          {view === DraftView.PROFILE && (
+            <g>
+              <path d={semiArcD} fill="rgba(56,189,248,0.08)" stroke={COLORS.PROJECTION} strokeWidth="1.2" />
+              {profileStations.map((st) => (
+                <g key={st.k}>
+                  <line x1={st.semiX} y1={st.semiY} x2={st.mitX} y2={st.mitY} stroke={COLORS.PROJECTION} strokeWidth="0.7" strokeDasharray="2.5 2" opacity="0.75" />
+                  <circle cx={st.mitX} cy={st.mitY} r="1.5" fill={COLORS.INTERSECT} />
+                  {(st.k === 0 || st.k === 3 || st.k === 6) && (
+                    <DraftLabel
+                      id={`wye-prof-st-${st.k}`}
+                      x={st.semiX + (st.k === 0 ? 6 : st.k === 6 ? -6 : 5)}
+                      y={st.semiY + (st.k === 3 ? -4 : 0)}
+                      text={`#${st.label}`}
+                      fontSize={5.8}
+                      color={COLORS.TEXT_CYAN}
+                      textAnchor="middle"
+                    />
+                  )}
+                </g>
+              ))}
+            </g>
+          )}
+
+          <circle cx={0} cy={0} r="2.1" fill={COLORS.INTERSECT} />
+          <DraftLabel
+            id="wye-lbl-elev"
+            x={0}
+            y={trunkBot + (view === DraftView.ELEVATION ? 24 : 15)}
+            text={`TRUE WYE ${incAngle.toFixed(0)}° (θ=${halfAngle.toFixed(1)}°) • CROTCH ${crotchCut.toFixed(2)}" • TRUNK ${trunkCut.toFixed(2)}"`}
+            fontSize={6.8}
+            color={COLORS.DIM}
+            textAnchor="middle"
+          />
         </g>
       );
     }
 
     if (view === DraftView.PATTERN) {
-      const circ = Math.PI * pipeOD;
       const totalStretch = circ + lap;
-      const maxVal = Math.max(...ordinates.map((o) => o.value), 1);
-      const collar = Math.max(maxVal * 0.5, 2.5);
-      const totalH = collar + maxVal;
+      const collar = Math.max(maxCut * 0.5, 2.5);
+      const totalH = collar + maxCut;
       const pxPerIn = Math.min(256 / Math.max(totalStretch, 1), 116 / Math.max(totalH, 1));
       const drawW = totalStretch * pxPerIn;
       const circW = circ * pxPerIn;
       const sx = -drawW / 2;
       const topY = -(totalH * pxPerIn) / 2;
-      const tanMiter = Math.tan(halfRad);
-      const curvePts = Array.from({ length: 65 }).map((_, s) => {
-        const frac = s / 64;
-        const phi = frac * Math.PI * 2;
-        const cut = r * (1 - Math.cos(phi)) * tanMiter;
-        return { x: sx + frac * circW, y: topY + (collar + cut) * pxPerIn };
+      const samples = 96;
+      const curvePts = Array.from({ length: samples + 1 }).map((_, s) => {
+        const frac = s / samples;
+        const phi = Math.PI + frac * Math.PI * 2;
+        const ord = ordinateAt(phi);
+        return { x: sx + frac * circW, y: topY + (collar + ord) * pxPerIn };
       });
       const lastY = curvePts[curvePts.length - 1].y;
       const bodyD = [
@@ -493,6 +645,7 @@ export const TrueWyeModule: LayoutModule = {
       ].join(' ');
       const lapPx = lap * pxPerIn;
       const ordLen = Math.max(ordinates.length - 1, 1);
+
       return (
         <g transform="translate(0, 6)">
           <path d={bodyD} fill="rgba(56,189,248,0.09)" stroke={COLORS.HEADER} strokeWidth="1.5" />
@@ -507,7 +660,7 @@ export const TrueWyeModule: LayoutModule = {
             const y = topY + (collar + o.value) * pxPerIn;
             return (
               <g key={i}>
-                <line x1={x} y1={topY} x2={x} y2={y} stroke={COLORS.PROJECTION} strokeWidth="0.6" opacity="0.5" />
+                <line x1={x} y1={topY} x2={x} y2={y} stroke={COLORS.PROJECTION} strokeWidth="0.6" opacity="0.55" />
                 {(i % Math.max(1, Math.round(ordLen / 4)) === 0 || i === ordLen) && (
                   <DraftLabel id={`wye-st-${i}`} x={x} y={topY - 6} text={o.label} fontSize={6.2} color={COLORS.TEXT_CYAN} textAnchor="middle" />
                 )}
@@ -515,22 +668,102 @@ export const TrueWyeModule: LayoutModule = {
             );
           })}
           <path d={curvePts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ')} fill="none" stroke={COLORS.INTERSECT} strokeWidth="2.4" />
-          <DimensionLine x1={sx} y1={topY + totalH * pxPerIn + 14} x2={sx + circW} y2={topY + totalH * pxPerIn + 14} label={`π·D: ${circ.toFixed(2)}" (1:1)`} color={COLORS.TEXT_CYAN} />
-          <DraftLabel id="wye-lbl-pat" x={0} y={topY + totalH * pxPerIn + 28} text={`WYE LEG PATTERN (CUT 2×) • STRETCHOUT ${totalStretch.toFixed(2)}"`} fontSize={6.8} color={COLORS.DIM} textAnchor="middle" />
+          {/* Feature Callouts: Heel Seam #1, Vertex Peaks #4 & #10, Crotch Notch #7 */}
+          <DraftLabel id="wye-pat-heel" x={sx + 2} y={topY + 10} text="HEEL #1" fontSize={5.4} color={COLORS.TEXT_ORANGE} textAnchor="start" />
+          <DraftLabel id="wye-pat-v1" x={sx + circW * 0.25} y={topY + (collar + maxCut) * pxPerIn + 9} text="VERTEX" fontSize={5.4} color={COLORS.TEXT_CYAN} textAnchor="middle" />
+          <DraftLabel id="wye-pat-crotch" x={sx + circW * 0.5} y={topY + collar * pxPerIn - 4} text="CROTCH #7" fontSize={5.4} color={COLORS.INTERSECT} textAnchor="middle" />
+          <DraftLabel id="wye-pat-v2" x={sx + circW * 0.75} y={topY + (collar + maxCut) * pxPerIn + 9} text="VERTEX" fontSize={5.4} color={COLORS.TEXT_CYAN} textAnchor="middle" />
+          <DimensionLine x1={sx} y1={topY + totalH * pxPerIn + 18} x2={sx + circW} y2={topY + totalH * pxPerIn + 18} label={`π·D: ${circ.toFixed(2)}" (1:1)`} color={COLORS.TEXT_CYAN} />
+          <DraftLabel
+            id="wye-lbl-pat"
+            x={0}
+            y={topY + totalH * pxPerIn + 31}
+            text={
+              isEqualThreeWay
+                ? `120° EQUAL TRUE WYE (CUT 3× IDENTICAL) • STRETCHOUT ${totalStretch.toFixed(2)}"`
+                : `WYE BRANCH PATTERN (CUT 2×) • TRUNK V-MITER ${trunkCut.toFixed(2)}" • W/ LAP ${totalStretch.toFixed(2)}"`
+            }
+            fontSize={6.4}
+            color={COLORS.DIM}
+            textAnchor="middle"
+          />
         </g>
       );
     }
 
     if (view === DraftView.GHOST) {
-      const h = Math.max(pipeOD * 1.1, 8);
+      const sinH = Math.sin(halfRad);
+      const cosH = Math.cos(halfRad);
+      const trunkLen = r * (tanQuarter + 1.5);
+      const legLen = r * (Math.max(cotHalf, tanQuarter) + 1.4);
+
+      const branchPoint = (side: 1 | -1, s: number, phi: number): Vec3 => {
+        const c = Math.cos(phi);
+        const sn = Math.sin(phi);
+        // Right branch (side=+1): u=(sinH, cosH, 0), v_in=(-cosH, sinH, 0), w=(0,0,1)
+        const xR = s * sinH - r * c * cosH;
+        const y = s * cosH + r * c * sinH;
+        const z = r * sn;
+        return [side * xR, y, z];
+      };
+
+      const miterS = (phi: number) => {
+        const c = Math.cos(phi);
+        return c >= 0 ? r * c * cotHalf : r * (-c) * tanQuarter;
+      };
+
       const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; dash?: string; opacity?: number }[] = [
-        { pts3: circleXZ(0, -h, 0, r, 24), closed: true, stroke: COLORS.HEADER, strokeWidth: 1.7 },
-        { pts3: circleXZ(0, 0, 0, r, 24), closed: true, stroke: COLORS.INTERSECT, strokeWidth: 1.7 },
-        { pts3: [[0, -h, 0], [0, 0, 0]], stroke: COLORS.AXIS, strokeWidth: 0.8, dash: '4 2' },
-        { pts3: [[0, 0, 0], [h * Math.sin(halfRad), h * Math.cos(halfRad), 0]], stroke: COLORS.BRANCH_ARC, strokeWidth: 1.4, dash: '4 2' },
-        { pts3: [[0, 0, 0], [-h * Math.sin(halfRad), h * Math.cos(halfRad), 0]], stroke: COLORS.PROJECTION, strokeWidth: 1.4, dash: '4 2' },
+        // Trunk bottom circle
+        { pts3: circleXZ(0, -trunkLen, 0, r, 28), closed: true, stroke: COLORS.HEADER, strokeWidth: 1.7 },
       ];
-      return <Wireframe3D rawLines={rawLines} title={`3D True Wye (${incAngle}°)`} subtitle={`OD ${pipeOD.toFixed(2)}" • Miter ${(incAngle / 2).toFixed(1)}°`} />;
+
+      // Trunk V-miter curve & vertical generators
+      const trunkMiterCurve: Vec3[] = [];
+      for (let i = 0; i <= 28; i++) {
+        const a = (i / 28) * Math.PI * 2;
+        const tx = r * Math.cos(a);
+        const tz = r * Math.sin(a);
+        const ty = -Math.abs(tx) * tanQuarter;
+        trunkMiterCurve.push([tx, ty, tz]);
+        if (i < 28 && i % 4 === 0) {
+          rawLines.push({ pts3: [[tx, -trunkLen, tz], [tx, ty, tz]], stroke: COLORS.HEADER, strokeWidth: 0.9, opacity: 0.65 });
+        }
+      }
+      rawLines.push({ pts3: trunkMiterCurve, closed: true, stroke: COLORS.INTERSECT, strokeWidth: 2.0 });
+
+      // Left & Right Branch end circles, miter curves, and generators
+      for (const side of [1, -1] as const) {
+        const stroke = side === 1 ? COLORS.BRANCH_ARC : COLORS.PROJECTION;
+        const endCircle: Vec3[] = [];
+        const miterLoop: Vec3[] = [];
+        for (let i = 0; i <= 28; i++) {
+          const phi = (i / 28) * Math.PI * 2;
+          const pEnd = branchPoint(side, legLen, phi);
+          const pMit = branchPoint(side, miterS(phi), phi);
+          endCircle.push(pEnd);
+          miterLoop.push(pMit);
+          if (i < 28 && i % 4 === 0) {
+            rawLines.push({ pts3: [pMit, pEnd], stroke, strokeWidth: 0.9, opacity: 0.7 });
+          }
+        }
+        rawLines.push({ pts3: endCircle, closed: true, stroke, strokeWidth: 1.8 });
+        rawLines.push({ pts3: miterLoop, closed: true, stroke: COLORS.INTERSECT, strokeWidth: 1.9 });
+      }
+
+      // Centerlines
+      rawLines.push(
+        { pts3: [[0, -trunkLen, 0], [0, 0, 0]], stroke: COLORS.AXIS, strokeWidth: 0.9, dash: '4 2' },
+        { pts3: [[0, 0, 0], [legLen * sinH, legLen * cosH, 0]], stroke: COLORS.AXIS, strokeWidth: 0.9, dash: '4 2' },
+        { pts3: [[0, 0, 0], [-legLen * sinH, legLen * cosH, 0]], stroke: COLORS.AXIS, strokeWidth: 0.9, dash: '4 2' },
+      );
+
+      return (
+        <Wireframe3D
+          rawLines={rawLines}
+          title={`3D True Wye (${incAngle.toFixed(0)}°)`}
+          subtitle={`OD ${pipeOD.toFixed(2)}" • Crotch ${crotchCut.toFixed(2)}" • Trunk ${trunkCut.toFixed(2)}"`}
+        />
+      );
     }
     return null;
   },

@@ -1907,5 +1907,32 @@ test('v3.24.0: real ISO/IEC 18004 QR encoder, ZIP CRC-32 validation, metric mm D
   assert.ok(metDxf.includes('134.9375'), 'metric DXF emits exact 25.4x mm radius');
 
   // 4. Unified version constant
-  assert.equal(APP_VERSION, '3.24.0');
+  assert.equal(APP_VERSION, '3.24.1');
+});
+
+test('v3.24.1: TrueWyeModule computes exact 3-way double-miter geometry for 90° and 120° splits', () => {
+  // 90° included split (half-angle 45°): pipeOD = 8.625 + 2*1.5 = 11.625, R = 5.8125
+  const r90 = 5.8125;
+  const out90 = TrueWyeModule.calculate(makeParams('true-wye', { mainDiameter: 8.625, insulationThickness: 1.5, angle: 90, lap: 1.5, ordinateCount: 12 }));
+  const crotch90 = parseFloat(String(out90.results.find(r => r.label === 'Crotch Miter Depth')?.value));
+  const trunk90 = parseFloat(String(out90.results.find(r => r.label === 'Trunk V-Miter Depth')?.value));
+  assert.ok(Math.abs(crotch90 - r90) < 0.002, `90° crotch cutback should equal R=${r90}, got ${crotch90}`);
+  assert.ok(Math.abs(trunk90 - r90 * Math.tan((22.5 * Math.PI) / 180)) < 0.002, `90° trunk V-miter should equal R*tan(22.5°), got ${trunk90}`);
+  // Station #1 (idx 0) = Outer Heel, #4 (idx 3) & #10 (idx 9) = Vertex Peaks (maxCut = R), #7 (idx 6) = Inner Crotch (0)
+  assert.ok(Math.abs(out90.ordinates[0].value - (r90 - trunk90)) < 0.002, 'Station #1 outer heel ordinate mismatch');
+  assert.ok(Math.abs(out90.ordinates[3].value - r90) < 0.002, 'Station #4 vertex peak should equal maxCut');
+  assert.ok(Math.abs(out90.ordinates[6].value - 0) < 0.002, 'Station #7 inner crotch notch should be 0');
+  assert.ok(Math.abs(out90.ordinates[9].value - r90) < 0.002, 'Station #10 vertex peak should equal maxCut');
+  assert.ok(Math.abs(out90.ordinates[12].value - out90.ordinates[0].value) < 0.001, 'Closed pattern seam #1 must match start');
+
+  // 120° included split (half-angle 60°): cot(60°) === tan(30°) === 1/sqrt(3) -> all 3 legs identical
+  const out120 = TrueWyeModule.calculate(makeParams('true-wye', { mainDiameter: 8.625, insulationThickness: 1.5, angle: 120, lap: 1.5, ordinateCount: 12 }));
+  const crotch120 = parseFloat(String(out120.results.find(r => r.label === 'Crotch Miter Depth')?.value));
+  const trunk120 = parseFloat(String(out120.results.find(r => r.label === 'Trunk V-Miter Depth')?.value));
+  const expected120 = r90 / Math.sqrt(3);
+  assert.ok(Math.abs(crotch120 - expected120) < 0.002, `120° crotch cutback should equal R/sqrt(3), got ${crotch120}`);
+  assert.ok(Math.abs(trunk120 - expected120) < 0.002, `120° trunk V-miter should equal R/sqrt(3), got ${trunk120}`);
+  assert.ok(Math.abs(out120.ordinates[0].value - 0) < 0.002, '120° outer heel #1 should be 0');
+  assert.ok(Math.abs(out120.ordinates[6].value - 0) < 0.002, '120° inner crotch #7 should be 0');
+  assert.ok(Math.abs(out120.ordinates[3].value - expected120) < 0.002, '120° vertex peak #4 should equal R/sqrt(3)');
 });

@@ -484,7 +484,7 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
       {/* Bottom-Left Compact Scale Bar & Shop Line-Type Legend */}
       {!is3D && layers.scaleBar && (
         <div
-          className={`absolute bottom-24 left-4 z-[105] pointer-events-none flex flex-col gap-1.5 transition-opacity ${isImmersive ? 'opacity-20' : 'opacity-95'}`}
+          className={`absolute bottom-36 sm:bottom-28 left-4 z-[105] pointer-events-none flex flex-col gap-1.5 transition-opacity ${isImmersive ? 'opacity-20' : 'opacity-95'}`}
         >
           <div className={`px-2.5 py-1.5 rounded-xl border backdrop-blur-md flex items-center gap-2 ${cardSurface}`}>
             <Ruler className="w-3 h-3 text-amber-400 shrink-0" />

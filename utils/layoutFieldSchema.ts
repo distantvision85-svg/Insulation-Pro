@@ -121,14 +121,13 @@ export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
     type: 'true-wye',
     category: 'Elbows & Tees',
     shortLabel: 'True Y / Wye',
-    summary: 'Symmetrical two-branch wye convergence.',
+    summary: 'Equal-diameter 3-way symmetrical Y-branch with double-miter junction.',
     primaryFields: [
-      { ...F_MAIN_NOMINAL, label: 'Main Trunk OD' },
-      { ...F_BRANCH_NOMINAL, label: 'Branch Leg OD' },
+      { ...F_MAIN_NOMINAL, label: 'Common Pipe OD' },
       F_INSUL_THK,
     ],
     geometryFields: [
-      { key: 'angle', label: 'Half-Spread Angle', kind: 'number', unit: 'deg', min: 15, max: 75, step: 5 },
+      { key: 'angle', label: 'Included Split Angle', kind: 'number', unit: 'deg', min: 30, max: 150, step: 5 },
     ],
     advancedFields: [F_LAP, F_BEAD],
   },

@@ -103,7 +103,7 @@ const FACTORY_DEFAULTS: Record<string, any> = {
   'offset': { offset: 6, height: 12, ordinateCount: 12, insulationThickness: 1.5 },
   'square-to-round': { sideLength: 10, sideWidth: 10, height: 12, offset: 0, branchDiameter: 6, ordinateCount: 12 },
   'offset-tee': { mainDiameter: 10.75, branchDiameter: 6.625, offset: 2, angle: 90, lap: 1.5, ordinateCount: 12, insulationThickness: 1.5 },
-  'true-wye': { mainDiameter: 8.625, branchDiameter: 6.625, angle: 45, lap: 1.5, ordinateCount: 12, insulationThickness: 1.5 },
+  'true-wye': { mainDiameter: 8.625, angle: 90, lap: 1.5, ordinateCount: 12, insulationThickness: 1.5 },
   'pipe-on-cone': { mainDiameter: 16, branchDiameter: 6.625, height: 12, lap: 1.5, ordinateCount: 12, insulationThickness: 1.5 },
   'oblique-cone': { mainDiameter: 14, branchDiameter: 8, height: 12, offset: 3, lap: 1.5, ordinateCount: 12, insulationThickness: 1.5 },
   'oval-to-round': { sideLength: 16, sideWidth: 10, branchDiameter: 8, height: 12, lap: 1.5, ordinateCount: 12, insulationThickness: 1.5 },
