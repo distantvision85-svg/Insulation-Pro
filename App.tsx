@@ -14,6 +14,7 @@ import {
   AppPageDestination
 } from './types';
 import { AdvancedSubToolKey, resolveDestinationNav } from './utils/dashboardConfig';
+import { applyThemeToDocument, getNextAppThemeId, resolveAppTheme } from './utils/appThemes';
 import { DEFAULT_SETTINGS, PIPE_SIZES, PIPE_MATERIALS, JACKET_TYPES, INSULATION_TYPES, PIPE_SYSTEMS } from './constants';
 import LayoutWrapper from './components/LayoutWrapper';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -462,11 +463,24 @@ const App: React.FC = () => {
     handleNavigate(resolved.tab, resolved.subTool);
   };
 
+  const activeAppTheme = resolveAppTheme(settings);
+
+  useEffect(() => {
+    applyThemeToDocument(activeAppTheme);
+  }, [activeAppTheme]);
+
   const handleToggleUiTheme = () => {
-    setSettings(prev => ({
-      ...prev,
-      uiTheme: (prev.uiTheme || 'daylight') === 'dark' ? 'daylight' : 'dark',
-    }));
+    setSettings(prev => {
+      const cur = resolveAppTheme(prev);
+      const nextId = getNextAppThemeId(cur.id);
+      const nextTheme = resolveAppTheme({ ...prev, appTheme: nextId });
+      return {
+        ...prev,
+        appTheme: nextTheme.id,
+        uiTheme: nextTheme.mode,
+        themeColor: nextTheme.statusBarColor,
+      };
+    });
   };
 
   const handleOpenLayoutInDrafting = (params: LayoutParams) => {
@@ -526,8 +540,10 @@ const App: React.FC = () => {
       setActiveTab={handleNavigate}
       title="Insulation Pro"
       themeColor={settings.themeColor}
-      uiTheme={settings.uiTheme || 'daylight'}
+      uiTheme={activeAppTheme.mode}
+      appTheme={activeAppTheme}
       onToggleUiTheme={handleToggleUiTheme}
+      hapticEnabled={settings.hapticFeedback}
       projects={projects}
       activeProjectId={resolvedActiveProjectId}
       onSelectActiveProject={handleSelectActiveProject}

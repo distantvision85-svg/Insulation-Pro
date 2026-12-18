@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
-import { FeatureFlags, Project, SavedItem, Tab, UiThemeMode } from '../types';
+import React, { useEffect, useRef, useState } from 'react';
+import { AppThemeId, FeatureFlags, Project, SavedItem, Tab, UiThemeMode } from '../types';
+import { AppThemeDefinition, APP_THEMES } from '../utils/appThemes';
+import { triggerHaptic } from '../utils/haptics';
 import { findMatchingProjectItems } from '../utils/qrLookup';
 import { ICONS } from '../constants';
 import { AdvancedSubToolKey } from '../utils/dashboardConfig';
@@ -32,7 +34,9 @@ interface LayoutWrapperProps {
   title: string;
   themeColor?: string;
   uiTheme?: UiThemeMode;
+  appTheme?: AppThemeDefinition;
   onToggleUiTheme?: () => void;
+  hapticEnabled?: boolean;
   projects?: Project[];
   activeProjectId?: string;
   onSelectActiveProject?: (projectId: string) => void;
@@ -47,7 +51,9 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
   title,
   themeColor = '#0f172a',
   uiTheme = 'daylight',
+  appTheme = APP_THEMES[0],
   onToggleUiTheme,
+  hapticEnabled = true,
   projects = [],
   activeProjectId,
   onSelectActiveProject,
@@ -60,6 +66,70 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
   const [isQrLookupOpen, setIsQrLookupOpen] = useState(false);
   const [qrQuery, setQrQuery] = useState('');
   const [qrScanError, setQrScanError] = useState<string | null>(null);
+  const [isLiveScanning, setIsLiveScanning] = useState(false);
+  const liveVideoRef = useRef<HTMLVideoElement | null>(null);
+  const liveStreamRef = useRef<MediaStream | null>(null);
+  const scanRafRef = useRef<number | null>(null);
+
+  const stopLiveQrScan = () => {
+    if (scanRafRef.current) {
+      cancelAnimationFrame(scanRafRef.current);
+      scanRafRef.current = null;
+    }
+    if (liveStreamRef.current) {
+      liveStreamRef.current.getTracks().forEach((t) => t.stop());
+      liveStreamRef.current = null;
+    }
+    setIsLiveScanning(false);
+  };
+
+  useEffect(() => {
+    if (!isQrLookupOpen) stopLiveQrScan();
+    return () => stopLiveQrScan();
+  }, [isQrLookupOpen]);
+
+  const startLiveQrScan = async () => {
+    setQrScanError(null);
+    const Detector = (window as any).BarcodeDetector;
+    if (!Detector || !navigator.mediaDevices?.getUserMedia) {
+      setQrScanError('Live camera viewfinder is unavailable here — use photo snap or type the tag.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+        audio: false,
+      });
+      liveStreamRef.current = stream;
+      setIsLiveScanning(true);
+      const detector = new Detector({ formats: ['qr_code', 'code_128', 'code_39'] });
+      requestAnimationFrame(async () => {
+        if (liveVideoRef.current) {
+          liveVideoRef.current.srcObject = stream;
+          await liveVideoRef.current.play().catch(() => {});
+        }
+        const tick = async () => {
+          if (!liveVideoRef.current || !liveStreamRef.current) return;
+          try {
+            if (liveVideoRef.current.readyState >= 2) {
+              const codes = await detector.detect(liveVideoRef.current);
+              if (codes && codes[0]?.rawValue) {
+                triggerHaptic('success', hapticEnabled);
+                setQrQuery(codes[0].rawValue);
+                stopLiveQrScan();
+                return;
+              }
+            }
+          } catch {}
+          scanRafRef.current = requestAnimationFrame(tick);
+        };
+        scanRafRef.current = requestAnimationFrame(tick);
+      });
+    } catch {
+      stopLiveQrScan();
+      setQrScanError('Camera permission denied — use photo snap or type the tag.');
+    }
+  };
 
   const qrMatches = qrQuery.trim() ? findMatchingProjectItems(qrQuery, projects) : [];
 
@@ -106,13 +176,15 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
   const bottomTradesTabs = tradesNavItems.filter(item => item.id !== Tab.HOME);
 
   const handleNav = (tab: Tab, subTool?: AdvancedSubToolKey) => {
+    triggerHaptic('tap', hapticEnabled);
     setActiveTab(tab, subTool);
     setIsMenuOpen(false);
   };
 
   return (
     <div
-      data-ui-theme={uiTheme}
+      data-app-theme={appTheme.id}
+      data-ui-theme={appTheme.mode}
       className="flex flex-col h-[100dvh] w-full bg-slate-950 overflow-hidden relative"
     >
       {/* Sidebar Navigation Drawer */}
@@ -133,7 +205,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
               </h2>
               <div className="flex items-center gap-2">
                 <HardHat className="w-3.5 h-3.5 text-slate-400" />
-                <p className="text-[11px] font-bold text-slate-400 tracking-wide">Heat &amp; Frost v3.21.0</p>
+                <p className="text-[11px] font-bold text-slate-400 tracking-wide">Heat &amp; Frost v3.22.0</p>
               </div>
             </div>
             <button onClick={() => setIsMenuOpen(false)} className="w-11 h-11 bg-white/5 rounded-xl text-slate-300 flex items-center justify-center">
@@ -353,6 +425,28 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
               </label>
             </div>
 
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={isLiveScanning ? stopLiveQrScan : startLiveQrScan}
+                className={`flex-1 min-h-[40px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                  isLiveScanning
+                    ? 'bg-rose-600 text-white'
+                    : 'bg-slate-800 border border-white/10 text-cyan-300'
+                }`}
+              >
+                <QrCode className="w-4 h-4" />
+                {isLiveScanning ? 'Stop Live Camera' : 'Live Camera Viewfinder'}
+              </button>
+            </div>
+            {isLiveScanning && (
+              <div className="rounded-xl overflow-hidden border border-orange-500/40 bg-black relative">
+                <video ref={liveVideoRef} playsInline muted className="w-full h-44 object-cover" />
+                <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+                  <div className="w-28 h-28 border-2 border-orange-400 rounded-xl shadow-[0_0_0_999px_rgba(0,0,0,0.35)]" />
+                </div>
+              </div>
+            )}
             {qrScanError && <p className="text-xs text-amber-300">{qrScanError}</p>}
 
             <div className="space-y-2 max-h-60 overflow-y-auto no-scrollbar">
@@ -419,8 +513,8 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
             {onToggleUiTheme && (
               <button
                 type="button"
-                onClick={onToggleUiTheme}
-                title={uiTheme === 'dark' ? 'Switch to Daylight High-Contrast' : 'Switch to Dark Field Mode'}
+                onClick={() => { triggerHaptic('tap', hapticEnabled); onToggleUiTheme(); }}
+                title={`Theme: ${appTheme.name} (tap to cycle Piping & Salamander themes)`}
                 aria-label="Toggle field theme"
                 className="w-11 h-11 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-100 flex items-center justify-center active:scale-95 transition-all"
               >

@@ -6,6 +6,7 @@ import {
   DashboardTileAccent,
   DashboardTileConfig,
 } from '../../types';
+import { APP_THEMES, resolveAppTheme } from '../../utils/appThemes';
 import {
   APP_PAGE_DESTINATIONS,
   DASHBOARD_LAYOUT_STYLES,
@@ -43,7 +44,7 @@ const DashboardCustomizerSection: React.FC<DashboardCustomizerSectionProps> = ({
   setSettings,
 }) => {
   const dashboard = resolveDashboardConfig(settings);
-  const uiTheme = settings.uiTheme || 'daylight';
+  const activeTheme = resolveAppTheme(settings);
 
   const commitDashboard = (next: { layoutStyle?: DashboardLayoutStyle; tiles?: DashboardTileConfig[] }) => {
     setSettings((prev) => ({
@@ -117,41 +118,62 @@ const DashboardCustomizerSection: React.FC<DashboardCustomizerSectionProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* App-Wide Field Theme */}
+      {/* Global Piping & Salamander Theme Engine */}
       <section className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-900">
-              Field Theme Mode
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Keep every screen consistent for bright sunlight or dim mechanical rooms.
-            </p>
-          </div>
+        <div>
+          <h3 className="text-xs font-black uppercase tracking-wider text-slate-900">
+            Piping &amp; Salamander Global Theme
+          </h3>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Applies app-wide across headers, cards, controls, bottom nav, and status bar.
+          </p>
         </div>
-        <div className="grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={() => setSettings((prev) => ({ ...prev, uiTheme: 'daylight' }))}
-            className={`min-h-[48px] px-3 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-95 ${
-              uiTheme === 'daylight'
-                ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
-                : 'bg-slate-50 text-slate-700 border-slate-200'
-            }`}
-          >
-            <Sun className="w-4 h-4" /> Daylight Contrast
-          </button>
-          <button
-            type="button"
-            onClick={() => setSettings((prev) => ({ ...prev, uiTheme: 'dark' }))}
-            className={`min-h-[48px] px-3 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-95 ${
-              uiTheme === 'dark'
-                ? 'bg-slate-900 text-white border-orange-500 shadow-sm'
-                : 'bg-slate-50 text-slate-700 border-slate-200'
-            }`}
-          >
-            <Moon className="w-4 h-4 text-cyan-400" /> Dark Field
-          </button>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {APP_THEMES.map((theme) => {
+            const isSelected = activeTheme.id === theme.id;
+            return (
+              <button
+                key={theme.id}
+                type="button"
+                onClick={() =>
+                  setSettings((prev) => ({
+                    ...prev,
+                    appTheme: theme.id,
+                    uiTheme: theme.mode,
+                    themeColor: theme.statusBarColor,
+                  }))
+                }
+                className={`p-3 rounded-xl border text-left transition-all active:scale-[0.98] space-y-1.5 ${
+                  isSelected
+                    ? 'border-orange-500 ring-1 ring-orange-500 bg-orange-50/40'
+                    : 'border-slate-200 bg-slate-50 hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black text-slate-900 truncate">{theme.name}</span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {theme.swatches.map((hex, i) => (
+                      <span
+                        key={i}
+                        style={{ backgroundColor: hex }}
+                        className="w-4 h-4 rounded-full border border-black/20"
+                      />
+                    ))}
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-500 leading-snug">{theme.tagline}</p>
+                <div className="flex items-center gap-1.5 pt-0.5">
+                  <span className="px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-700 text-[10px] font-bold">
+                    {theme.category}
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-700 text-[10px] font-bold">
+                    {theme.mode === 'daylight' ? <Sun className="w-3 h-3 text-amber-600" /> : <Moon className="w-3 h-3 text-indigo-600" />}
+                    {theme.mode === 'daylight' ? 'Daylight' : 'Dark'}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </section>
 

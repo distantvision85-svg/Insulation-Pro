@@ -253,6 +253,14 @@ export interface SavedSpecPreset {
 
 export type UiThemeMode = 'daylight' | 'dark';
 
+export type AppThemeId =
+  | 'salamander-forge'
+  | 'salamander-ember'
+  | 'aluminum-jacket'
+  | 'refinery-piping'
+  | 'copper-process'
+  | 'cryo-frost';
+
 export type DashboardLayoutStyle = 'grid-2x2' | 'list-compact' | 'hero-plus-grid' | 'bento-3col';
 
 export type AppPageDestination =
@@ -305,6 +313,7 @@ export interface AppSettings {
   draftingVisuals?: Partial<DraftingVisualSettings>;
   specPresets?: SavedSpecPreset[];
   uiTheme?: UiThemeMode;
+  appTheme?: AppThemeId;
   dashboard?: DashboardConfig;
 }
 

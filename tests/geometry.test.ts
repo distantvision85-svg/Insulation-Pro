@@ -1,4 +1,6 @@
 import { computeImpliedInsulationThickness, computeScaleFromCaliper, matchNearestPipeByOD, measurePixelDistance, resolveReferencePipeOD, snapPointToStrongestEdge } from '../utils/cameraMeasureCalc';
+import { APP_THEMES, getNextAppThemeId, resolveAppTheme } from '../utils/appThemes';
+import { readZipArchive, decodeZipEntryText } from '../utils/zipReader';
 import { buildZipArchive, crc32 } from '../utils/zipBuilder';
 import { buildProjectCncPackEntries } from '../utils/projectCncPack';
 import { extractFieldTags, findLinkedProjectItems } from '../utils/notepadStore';
@@ -1811,4 +1813,36 @@ test('v3.21.0: zero-dependency ZIP builder, CNC Fab Pack, Notepad tag linking, S
   assert.equal(qrMatches[0].matchType, 'exact-id');
   const tagMatches = findMatchingProjectItems('FV-201', [proj]);
   assert.equal(tagMatches.length, 1);
+});
+
+test('v3.22.0: 6 Piping & Salamander global themes and full ZIP build/restore round-trip', () => {
+  assert.equal(APP_THEMES.length, 6, 'includes 6 Piping & Salamander themes');
+  assert.ok(APP_THEMES.some(t => t.category === 'Salamander'), 'includes Salamander themes');
+  assert.ok(APP_THEMES.some(t => t.category === 'Piping'), 'includes Piping themes');
+
+  const forge = resolveAppTheme({ appTheme: 'salamander-forge' });
+  assert.equal(forge.id, 'salamander-forge');
+  assert.equal(forge.mode, 'dark');
+
+  let cur = APP_THEMES[0].id;
+  const visited = new Set<string>();
+  for (let i = 0; i < APP_THEMES.length; i++) {
+    visited.add(cur);
+    cur = getNextAppThemeId(cur);
+  }
+  assert.equal(visited.size, 6, 'theme cycle visits all 6 themes');
+  assert.equal(cur, APP_THEMES[0].id, 'theme cycle wraps cleanly back to start');
+
+  const backupJson = JSON.stringify({ schema: 'insulation-pro-full-backup-v2', projects: [{ id: 'p1', name: 'Mill' }] });
+  const fakePhoto = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+  const archive = buildZipArchive([
+    { name: 'insulation-pro-backup.json', data: backupJson },
+    { name: 'notepad-media/att1-photo.jpg', data: fakePhoto },
+  ]);
+  const extracted = readZipArchive(archive);
+  assert.equal(extracted.length, 2, 'reads both ZIP entries cleanly');
+  assert.equal(extracted[0].name, 'insulation-pro-backup.json');
+  assert.equal(decodeZipEntryText(extracted[0]), backupJson);
+  assert.equal(extracted[1].name, 'notepad-media/att1-photo.jpg');
+  assert.deepEqual(Array.from(extracted[1].data), Array.from(fakePhoto));
 });

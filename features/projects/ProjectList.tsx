@@ -19,6 +19,7 @@ import { printShopCutPacket } from '../../utils/shopPacketPrint';
 import { loadNotepadEntries, loadNotepadPhotosAsDataUrls } from '../../utils/notepadStore';
 import { downloadProjectCncPack } from '../../utils/projectCncPack';
 import ProjectManifestTab from './ProjectManifestTab';
+import SheetNestingMapSvg from './SheetNestingMapSvg';
 import { computeProjectCutNesting, buildCutListCsv } from '../../utils/sheetNesting';
 import {
   ArrowLeft,
@@ -1057,6 +1058,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
               {/* Sheet-Metal Cut List & Nesting Optimizer */}
               {cutNesting && cutNesting.totalSheetCount > 0 && (
                 <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                  <SheetNestingMapSvg nesting={cutNesting} />
                   <div className="flex items-center justify-between gap-2 px-1">
                     <div>
                       <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-800">Sheet-Metal Nesting Optimizer</h4>

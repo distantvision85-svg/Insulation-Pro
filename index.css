@@ -122,3 +122,125 @@ body {
   color: #f8fafc;
   border-color: rgba(255, 255, 255, 0.14);
 }
+
+
+/* =====================================================================
+   Global App-Wide Piping & Salamander Theme Engine (v3.22.0)
+   ===================================================================== */
+:root {
+  --ip-bg: #020617;
+  --ip-surface: #0f172a;
+  --ip-surface-2: #1e293b;
+  --ip-accent: #ea580c;
+  --ip-accent-soft: #fb923c;
+  --ip-accent-2: #06b6d4;
+  --ip-border: rgba(255, 255, 255, 0.1);
+}
+
+/* 1. Salamander Forge (Dark Charcoal + Molten Ember Orange & Gold) */
+[data-app-theme="salamander-forge"] {
+  --ip-bg: #120e0c;
+  --ip-surface: #1c1512;
+  --ip-surface-2: #291f1a;
+  --ip-accent: #ea580c;
+  --ip-accent-soft: #fb923c;
+  --ip-accent-2: #f59e0b;
+  --ip-border: rgba(251, 146, 60, 0.18);
+}
+
+/* 2. Salamander Ember (Daylight Warm Stone + Burnt Ember & Iron Slate) */
+[data-app-theme="salamander-ember"] {
+  --ip-bg: #f5efe6;
+  --ip-surface: #fffdf9;
+  --ip-surface-2: #ede4d6;
+  --ip-accent: #c2410c;
+  --ip-accent-soft: #ea580c;
+  --ip-accent-2: #b45309;
+  --ip-border: rgba(68, 64, 60, 0.18);
+}
+
+/* 3. Aluminum Jacket (Daylight Brushed Mill Silver + Blueprint Slate) */
+[data-app-theme="aluminum-jacket"] {
+  --ip-bg: #e2e8f0;
+  --ip-surface: #f8fafc;
+  --ip-surface-2: #cbd5e1;
+  --ip-accent: #ea580c;
+  --ip-accent-soft: #f97316;
+  --ip-accent-2: #0284c7;
+  --ip-border: rgba(30, 41, 59, 0.16);
+}
+
+/* 4. Refinery Piping (Dark Carbon Steel + ASME Steam Yellow & Process Cyan) */
+[data-app-theme="refinery-piping"] {
+  --ip-bg: #0b1119;
+  --ip-surface: #131c28;
+  --ip-surface-2: #1d2a3b;
+  --ip-accent: #ca8a04;
+  --ip-accent-soft: #facc15;
+  --ip-accent-2: #06b6d4;
+  --ip-border: rgba(56, 189, 248, 0.18);
+}
+
+/* 5. Copper Process (Dark Boiler Slate + Oxidized Copper & Verdigris Teal) */
+[data-app-theme="copper-process"] {
+  --ip-bg: #121012;
+  --ip-surface: #1d181a;
+  --ip-surface-2: #2b2325;
+  --ip-accent: #c26a26;
+  --ip-accent-soft: #e08e45;
+  --ip-accent-2: #14b8a6;
+  --ip-border: rgba(224, 142, 69, 0.2);
+}
+
+/* 6. Cryo Frost (Sub-Zero Deep Navy + Glacial Ice Cyan & Frost White) */
+[data-app-theme="cryo-frost"] {
+  --ip-bg: #06101e;
+  --ip-surface: #0c1d34;
+  --ip-surface-2: #142b4a;
+  --ip-accent: #0284c7;
+  --ip-accent-soft: #38bdf8;
+  --ip-accent-2: #67e8f9;
+  --ip-border: rgba(56, 189, 248, 0.22);
+}
+
+/* Apply CSS variables globally across dark Piping & Salamander themes */
+[data-app-theme][data-ui-theme="dark"] .bg-slate-950 {
+  background-color: var(--ip-bg) !important;
+}
+[data-app-theme][data-ui-theme="dark"] .bg-slate-900,
+[data-app-theme][data-ui-theme="dark"] .bg-white {
+  background-color: var(--ip-surface) !important;
+}
+[data-app-theme][data-ui-theme="dark"] .bg-slate-800,
+[data-app-theme][data-ui-theme="dark"] .bg-slate-800\/70,
+[data-app-theme][data-ui-theme="dark"] .bg-slate-800\/80 {
+  background-color: var(--ip-surface-2) !important;
+}
+[data-app-theme][data-ui-theme="dark"] .border-white\/10,
+[data-app-theme][data-ui-theme="dark"] .border-white\/5 {
+  border-color: var(--ip-border) !important;
+}
+
+/* Apply CSS variables globally across Daylight Piping & Salamander themes */
+[data-app-theme][data-ui-theme="daylight"] .bg-slate-50,
+[data-app-theme][data-ui-theme="daylight"] .bg-slate-100 {
+  background-color: var(--ip-bg) !important;
+}
+[data-app-theme][data-ui-theme="daylight"] .bg-white {
+  background-color: var(--ip-surface) !important;
+}
+[data-app-theme][data-ui-theme="daylight"] .border-slate-200 {
+  border-color: var(--ip-border) !important;
+}
+
+/* Global accent tinting (headers, primary buttons, active indicators) */
+[data-app-theme] .bg-orange-600 {
+  background-color: var(--ip-accent) !important;
+}
+[data-app-theme] .text-orange-400,
+[data-app-theme] .text-orange-500 {
+  color: var(--ip-accent-soft) !important;
+}
+[data-app-theme] .border-orange-500 {
+  border-color: var(--ip-accent-soft) !important;
+}

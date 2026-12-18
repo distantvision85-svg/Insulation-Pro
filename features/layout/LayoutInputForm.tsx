@@ -4,6 +4,7 @@ import { PIPE_SIZES } from '../../constants';
 import { getLayoutFieldSchema, LayoutFieldDef } from '../../utils/layoutFieldSchema';
 import { formatLapOption, formatLength, formatNominalDisplay, formatThicknessDisplay, getLapOptions } from '../../utils/units';
 import { ChevronDown, Ruler, Sliders, Wrench } from 'lucide-react';
+import { triggerHaptic } from '../../utils/haptics';
 
 interface LayoutInputFormProps {
   params: LayoutParams;
@@ -92,7 +93,7 @@ const LayoutInputForm: React.FC<LayoutInputFormProps> = ({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => applyNum(val - step)}
+            onClick={() => { triggerHaptic('step', settings.hapticFeedback); applyNum(val - step); }}
             className="w-11 h-11 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-lg font-black flex items-center justify-center active:scale-95 transition-all shrink-0"
             aria-label={`Decrease ${field.label}`}
           >
@@ -101,6 +102,7 @@ const LayoutInputForm: React.FC<LayoutInputFormProps> = ({
           <input
             type="number"
             inputMode="decimal"
+            onFocus={(e) => e.currentTarget.select()}
             step={step}
             min={min}
             max={max}
@@ -113,7 +115,7 @@ const LayoutInputForm: React.FC<LayoutInputFormProps> = ({
           />
           <button
             type="button"
-            onClick={() => applyNum(val + step)}
+            onClick={() => { triggerHaptic('step', settings.hapticFeedback); applyNum(val + step); }}
             className="w-11 h-11 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-lg font-black flex items-center justify-center active:scale-95 transition-all shrink-0"
             aria-label={`Increase ${field.label}`}
           >
@@ -176,6 +178,7 @@ const LayoutInputForm: React.FC<LayoutInputFormProps> = ({
           <input
             type="number"
             inputMode="decimal"
+            onFocus={(e) => e.currentTarget.select()}
             step={0.125}
             min={0.5}
             value={odVal}

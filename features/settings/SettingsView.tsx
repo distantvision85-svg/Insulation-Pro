@@ -1,7 +1,8 @@
 import React, { useState, useRef } from 'react';
 import DashboardCustomizerSection from './DashboardCustomizerSection';
-import { loadMediaBlob, loadNotepadEntries } from '../../utils/notepadStore';
+import { loadMediaBlob, loadNotepadEntries, saveMediaBlob, saveNotepadEntries } from '../../utils/notepadStore';
 import { downloadZipArchive, ZipEntryInput } from '../../utils/zipBuilder';
+import { decodeZipEntryText, readZipArchive } from '../../utils/zipReader';
 import { AppSettings, DraftingVisualSettings, FeatureFlags, Project, SavedSpecPreset, UnitReadoutMode } from '../../types';
 import { DEFAULT_SPEC_PRESETS, INSULATION_TYPES, JACKET_TYPES, PIPE_SYSTEMS } from '../../constants';
 import { DEFAULT_LAP_MAX, DEFAULT_LAP_MIN, DEFAULT_LAP_STEP, formatLapOption, getLapOptions, getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode } from '../../utils/units';
@@ -32,6 +33,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
   const [backupMsg, setBackupMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const crewImportRef = useRef<HTMLInputElement | null>(null);
+  const zipRestoreRef = useRef<HTMLInputElement | null>(null);
 
   const handleSaveAuth = () => {
     if (!username.trim() || !password) return;
@@ -64,7 +66,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       const entries: ZipEntryInput[] = [];
       const payload = {
         schema: 'insulation-pro-full-backup-v2',
-        version: '3.21.0',
+        version: '3.22.0',
         exportedAt: new Date().toISOString(),
         settings,
         projects,
@@ -90,6 +92,57 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       });
     } catch (err: any) {
       setBackupMsg({ ok: false, text: err?.message || 'Could not build full ZIP backup.' });
+    }
+  };
+
+
+  const handleRestoreFullZipBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const entries = readZipArchive(bytes);
+      const manifestEntry = entries.find((en) => en.name === 'insulation-pro-backup.json');
+      if (!manifestEntry) {
+        throw new Error('ZIP archive is missing insulation-pro-backup.json.');
+      }
+      const parsed = JSON.parse(decodeZipEntryText(manifestEntry));
+      const importedProjects = Array.isArray(parsed.projects) ? parsed.projects : [];
+      if (importedProjects.length > 0 && onImportProjects) {
+        onImportProjects(importedProjects, parsed.settings);
+      } else if (parsed.settings) {
+        setSettings((prev) => ({ ...prev, ...parsed.settings }));
+      }
+      const notes = Array.isArray(parsed.notepadEntries) ? parsed.notepadEntries : [];
+      if (notes.length > 0) {
+        saveNotepadEntries(notes);
+      }
+      let restoredMedia = 0;
+      const attMimeMap = new Map<string, string>();
+      for (const n of notes) {
+        for (const a of n.attachments || []) {
+          attMimeMap.set(a.id, a.mimeType || 'application/octet-stream');
+        }
+      }
+      for (const entry of entries) {
+        if (!entry.name.startsWith('notepad-media/')) continue;
+        const fname = entry.name.slice('notepad-media/'.length);
+        const dashIdx = fname.indexOf('-');
+        const attId = dashIdx > 0 ? fname.slice(0, dashIdx) : fname;
+        if (!attId) continue;
+        const mime = attMimeMap.get(attId) || 'application/octet-stream';
+        const blob = new Blob([entry.data.buffer as ArrayBuffer], { type: mime });
+        await saveMediaBlob(attId, blob);
+        restoredMedia++;
+      }
+      setBackupMsg({
+        ok: true,
+        text: `Restored ${importedProjects.length} project(s), ${notes.length} note(s), and ${restoredMedia} media file(s) from ZIP backup.`,
+      });
+    } catch (err: any) {
+      setBackupMsg({ ok: false, text: err?.message || 'Could not restore ZIP backup.' });
+    } finally {
+      e.target.value = '';
     }
   };
 
@@ -153,7 +206,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
     const materialsGuide = loadMaterialsGuide();
     const payload = {
       app: 'Insulation Pro',
-      version: '3.21.0',
+      version: '3.22.0',
       exportedAt: new Date().toISOString(),
       settings,
       projects,
@@ -824,13 +877,29 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
               className="hidden"
             />
           </div>
-          <button
-            type="button"
-            onClick={handleExportFullZipBackup}
-            className="w-full min-h-[44px] py-3 bg-emerald-600 text-white rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95 transition-all"
-          >
-            <Download className="w-4 h-4" /> Export Full Portable Backup (.zip + Notepad Media)
-          </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={handleExportFullZipBackup}
+              className="min-h-[44px] py-3 px-3 bg-emerald-600 text-white rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95 transition-all"
+            >
+              <Download className="w-4 h-4" /> Export Full ZIP
+            </button>
+            <button
+              type="button"
+              onClick={() => zipRestoreRef.current?.click()}
+              className="min-h-[44px] py-3 px-3 bg-slate-800 border border-emerald-500/40 text-emerald-300 rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95 transition-all"
+            >
+              <Upload className="w-4 h-4" /> Restore Full ZIP
+            </button>
+            <input
+              ref={zipRestoreRef}
+              type="file"
+              accept="application/zip,.zip"
+              onChange={handleRestoreFullZipBackup}
+              className="hidden"
+            />
+          </div>
           <div className="pt-2 border-t border-white/10 space-y-2">
             <p className="text-xs font-bold text-slate-300">Crew Spec &amp; Dashboard Share</p>
             <div className="flex gap-2">
@@ -869,7 +938,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       <div className="pt-4 text-center space-y-1.5">
         <div className="inline-flex items-center gap-1.5 text-emerald-400">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.21.0</span>
+          <span className="text-[10px] font-black uppercase tracking-widest">Insulation Pro v3.22.0</span>
         </div>
         <p className="text-[10px] text-slate-500 uppercase tracking-widest">SMACNA / MICA / ASTM C585 Field Utility</p>
       </div>
