@@ -23,6 +23,7 @@ import {
   Sparkles,
   X,
   Crosshair,
+  Settings,
 } from 'lucide-react';
 
 export interface CaliperPoint {
@@ -350,6 +351,7 @@ interface DraftingOverlayHudProps {
   foldProgress: number;
   onChangeFoldProgress: (val: number) => void;
   isImmersive: boolean;
+  onOpenSettings?: () => void;
 }
 
 export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
@@ -378,6 +380,7 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
   foldProgress,
   onChangeFoldProgress,
   isImmersive,
+  onOpenSettings,
 }) => {
   const [layersOpen, setLayersOpen] = useState(false);
   const is3D = draftView === DraftView.GHOST;
@@ -399,33 +402,33 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
 
   return (
     <>
-      {/* Top-Right Compact Tools: Layers Drawer + On-Canvas Caliper */}
+      {/* Top-Right Compact Tools: Caliper + Layers Drawer + Settings Gear (zero overlap) */}
       <div
-        className={`absolute top-6 right-6 z-[115] flex flex-col items-end gap-2 transition-opacity ${isImmersive ? 'opacity-25 hover:opacity-100' : 'opacity-100'}`}
+        className={`absolute top-3 right-3 sm:top-4 sm:right-4 z-[120] flex flex-col items-end gap-1.5 transition-opacity ${isImmersive ? 'opacity-25 hover:opacity-100' : 'opacity-100'}`}
         onMouseDown={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1 sm:gap-1.5">
           {!is3D && (
             <button
               type="button"
               onClick={onToggleCaliper}
-              className={`px-3 h-10 rounded-2xl border flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider backdrop-blur-md active:scale-95 transition-all ${
+              className={`px-2 sm:px-3 h-9 sm:h-10 rounded-xl sm:rounded-2xl border flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-black uppercase tracking-wide sm:tracking-wider backdrop-blur-md active:scale-95 transition-all ${
                 caliperActive
                   ? 'bg-amber-500 border-amber-400 text-slate-950 shadow-lg'
                   : cardSurface
               }`}
               title="Tap 2 points on blueprint to measure distance & squareness"
             >
-              <Crosshair className="w-3.5 h-3.5" />
-              <span>{caliperActive ? (caliperPoints.length === 1 ? 'Pt 2...' : 'Caliper On') : 'Tape'}</span>
+              <Crosshair className="w-3.5 h-3.5 shrink-0" />
+              <span>{caliperActive ? (caliperPoints.length === 1 ? 'Pt 2...' : 'On') : 'Tape'}</span>
             </button>
           )}
           {caliperActive && caliperPoints.length > 0 && (
             <button
               type="button"
               onClick={onClearCaliper}
-              className="w-10 h-10 rounded-2xl bg-slate-900/90 border border-amber-400/40 text-amber-300 flex items-center justify-center active:scale-95"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-slate-900/90 border border-amber-400/40 text-amber-300 flex items-center justify-center active:scale-95"
               title="Clear caliper points"
             >
               <X className="w-3.5 h-3.5" />
@@ -434,16 +437,27 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
           <button
             type="button"
             onClick={() => setLayersOpen((o) => !o)}
-            className={`px-3 h-10 rounded-2xl border flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider backdrop-blur-md active:scale-95 transition-all ${
+            className={`px-2 sm:px-3 h-9 sm:h-10 rounded-xl sm:rounded-2xl border flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-black uppercase tracking-wide sm:tracking-wider backdrop-blur-md active:scale-95 transition-all ${
               layersOpen
                 ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg'
                 : cardSurface
             }`}
             title="Toggle drafting layers & legend"
           >
-            <Layers className="w-3.5 h-3.5" />
+            <Layers className="w-3.5 h-3.5 shrink-0" />
             <span>Layers</span>
           </button>
+          {onOpenSettings && (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="w-9 h-9 sm:w-10 sm:h-10 bg-indigo-600 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-xl active:scale-90 transition-all border border-indigo-400/30 shrink-0"
+              aria-label="Open drafting controls"
+              title="Drafting controls"
+            >
+              <Settings className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+            </button>
+          )}
         </div>
 
         {layersOpen && (
@@ -515,7 +529,7 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
       {/* Synced Station Inspector Bar (Pattern view or 3D Roll/Fold mode when ordinates exist) */}
       {(isPattern || (is3D && rollFoldMode)) && ordinates.length > 0 && (
         <div
-          className={`absolute top-20 inset-x-4 z-[108] flex justify-center pointer-events-none transition-opacity ${isImmersive ? 'opacity-20 hover:opacity-100' : 'opacity-100'}`}
+          className={`absolute top-16 sm:top-20 inset-x-3 sm:inset-x-4 z-[108] flex justify-center pointer-events-none transition-opacity ${isImmersive ? 'opacity-20 hover:opacity-100' : 'opacity-100'}`}
           onMouseDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
         >
@@ -547,7 +561,7 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
       {/* 3D Camera Presets, Shaded/Hidden-Line Toggles & 2D <-> 3D Roll/Fold Slider */}
       {is3D && (
         <div
-          className={`absolute top-20 left-6 z-[112] flex flex-col gap-1.5 transition-opacity ${isImmersive ? 'opacity-25 hover:opacity-100' : 'opacity-100'}`}
+          className={`absolute top-16 sm:top-20 left-3 sm:left-4 z-[112] flex flex-col gap-1.5 transition-opacity ${isImmersive ? 'opacity-25 hover:opacity-100' : 'opacity-100'}`}
           onMouseDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
         >

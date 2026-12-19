@@ -1029,14 +1029,6 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
         {/* DRAFTING BOARD TAB */}
         {activeSubTab === SubTab.DRAWING && (
           <div className={`absolute inset-0 flex flex-col animate-in fade-in duration-700 ${settings.daylightMode ? 'bg-slate-100 drafting-daylight' : 'bg-slate-950'} ${stepStage > 0 ? `drafting-step-${stepStage}` : ''}`}>
-            <div className={`absolute top-6 right-6 z-[120] transition-opacity ${isImmersive ? 'opacity-0' : 'opacity-100'}`}>
-              <button
-                onClick={() => setIsSettingsOpen(true)}
-                className="w-12 h-12 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-2xl active:scale-90 transition-all border border-indigo-400/30"
-              >
-                <Settings className="w-6 h-6 text-white" />
-              </button>
-            </div>
 
             <div className={`fixed inset-y-0 right-0 w-72 bg-slate-900/95 backdrop-blur-2xl z-[150] shadow-[-20px_0_60px_rgba(0,0,0,0.5)] border-l border-white/10 transition-transform duration-500 ease-in-out flex flex-col ${isSettingsOpen ? 'translate-x-0' : 'translate-x-full'}`}>
               <div className="p-8 flex justify-between items-center border-b border-white/5">
@@ -1255,15 +1247,15 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
             >
               {/* On-screen Zoom & Reset Labels Pill */}
               <div
-                className={`absolute top-6 left-6 z-[115] flex items-center gap-1.5 transition-opacity ${isImmersive ? 'opacity-25 hover:opacity-100' : 'opacity-100'}`}
+                className={`absolute top-3 left-3 sm:top-4 sm:left-4 z-[115] flex flex-wrap items-center gap-1 sm:gap-1.5 max-w-[44%] sm:max-w-none transition-opacity ${isImmersive ? 'opacity-25 hover:opacity-100' : 'opacity-100'}`}
                 onMouseDown={e => e.stopPropagation()}
                 onTouchStart={e => e.stopPropagation()}
               >
-                <div className="flex items-center bg-slate-900/90 backdrop-blur-md border border-white/10 rounded-2xl p-1 shadow-xl">
+                <div className="flex items-center h-9 sm:h-10 bg-slate-900/90 backdrop-blur-md border border-white/10 rounded-xl sm:rounded-2xl p-0.5 sm:p-1 shadow-xl">
                   <button
                     type="button"
                     onClick={() => setZoom(z => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
-                    className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-200 hover:bg-white/10 active:scale-90 transition-all"
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl flex items-center justify-center text-slate-200 hover:bg-white/10 active:scale-90 transition-all"
                     aria-label="Zoom out"
                   >
                     <Minus className="w-3.5 h-3.5" />
@@ -1271,7 +1263,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                   <button
                     type="button"
                     onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}
-                    className="px-2.5 h-8 text-[11px] font-black text-white tabular-nums"
+                    className="px-1.5 sm:px-2.5 h-7 sm:h-8 text-[10px] sm:text-[11px] font-black text-white tabular-nums"
                     title="Tap to reset zoom & pan"
                   >
                     {Math.round(zoom * 100)}%
@@ -1279,7 +1271,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                   <button
                     type="button"
                     onClick={() => setZoom(z => Math.min(5, Number((z + 0.25).toFixed(2))))}
-                    className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-200 hover:bg-white/10 active:scale-90 transition-all"
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl flex items-center justify-center text-slate-200 hover:bg-white/10 active:scale-90 transition-all"
                     aria-label="Zoom in"
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -1295,7 +1287,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                         const next = UNIT_MODE_OPTIONS[(idx + 1) % UNIT_MODE_OPTIONS.length];
                         onUpdateSettings(unitSettingsForMode(next.id));
                       }}
-                      className="px-3 h-10 rounded-2xl bg-slate-900/90 border border-white/10 text-indigo-300 text-[11px] font-black uppercase tracking-wider backdrop-blur-md active:scale-95 transition-all shadow-xl"
+                      className="px-2 sm:px-3 h-9 sm:h-10 rounded-xl sm:rounded-2xl bg-slate-900/90 border border-white/10 text-indigo-300 text-[10px] sm:text-[11px] font-black uppercase tracking-wide sm:tracking-wider backdrop-blur-md active:scale-95 transition-all shadow-xl"
                       title="Tap to cycle unit mode (1/16, 1/32, Dec, mm, SI)"
                     >
                       {UNIT_MODE_OPTIONS.find(o => o.id === getUnitReadoutMode(settings))?.shortLabel}
@@ -1303,7 +1295,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                     <button
                       type="button"
                       onClick={() => onUpdateSettings({ daylightMode: !settings.daylightMode })}
-                      className={`w-10 h-10 rounded-2xl border flex items-center justify-center backdrop-blur-md active:scale-95 transition-all shadow-xl ${settings.daylightMode ? 'bg-amber-400 border-amber-500 text-slate-950' : 'bg-slate-900/90 border-white/10 text-amber-300'}`}
+                      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl border flex items-center justify-center backdrop-blur-md active:scale-95 transition-all shadow-xl ${settings.daylightMode ? 'bg-amber-400 border-amber-500 text-slate-950' : 'bg-slate-900/90 border-white/10 text-amber-300'}`}
                       title={settings.daylightMode ? 'Switch to Dark Blueprint' : 'Switch to Daylight / Sunlit Pipe-Rack Mode'}
                       aria-label="Toggle Daylight Blueprint Mode"
                     >
@@ -1315,7 +1307,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                   <button
                     type="button"
                     onClick={resetCurrentViewLabels}
-                    className="px-3 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[11px] font-black uppercase tracking-wider backdrop-blur-md active:scale-95 transition-all"
+                    className="px-2.5 sm:px-3 h-9 sm:h-10 rounded-xl sm:rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[10px] sm:text-[11px] font-black uppercase tracking-wide sm:tracking-wider backdrop-blur-md active:scale-95 transition-all"
                   >
                     Reset Labels
                   </button>
@@ -1355,6 +1347,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                 foldProgress={foldProgress}
                 onChangeFoldProgress={setFoldProgress}
                 isImmersive={isImmersive}
+                onOpenSettings={() => setIsSettingsOpen(true)}
               />
 
               <svg ref={svgRef} viewBox="-150 -150 300 300" className={`w-full h-full select-none touch-none ${caliperActive && draftView !== DraftView.GHOST ? 'cursor-crosshair' : ''}`}>
