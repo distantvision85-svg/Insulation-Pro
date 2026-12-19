@@ -62,7 +62,7 @@ export function calculateTankHeadSpec(params: {
   stationCount?: number;
 }): TankHeadSpec {
   const bareDiameter = Math.max(6, params.bareDiameter || 48);
-  const insul = Math.max(0.5, params.insulationThickness || 2.0);
+  const insul = Math.max(0, params.insulationThickness ?? 2.0);
   const headProfile: HeadProfileType = params.headProfile || '2to1-ellipsoidal';
   const shellLengthFt = Math.max(0, params.shellLengthFt ?? 10);
   const numGores = Math.max(4, Math.min(36, Math.round(params.numGores || 12)));
@@ -182,7 +182,7 @@ export function calculateRectDuctSpec(params: {
   const width = Math.max(4, params.width || 24);
   const height = Math.max(4, params.height || 18);
   const lengthFt = Math.max(1, params.lengthFt || 10);
-  const insul = Math.max(0.5, params.insulationThickness || 2.0);
+  const insul = Math.max(0, params.insulationThickness ?? 2.0);
   const cornerAllowance = Math.max(0, params.cornerAllowance ?? 1.0);
 
   const insulatedWidth = width + 2 * insul;

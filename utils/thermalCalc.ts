@@ -19,6 +19,7 @@ export interface ThermalResult {
   personnelProtectionOk: boolean; // <= 140°F for hot service
   condensationControlOk: boolean; // > dewPointF for cold service
   recommendedMinThickness: number;
+  exceedsMaxSweep?: boolean;
 }
 
 /**
@@ -90,7 +91,7 @@ function solveCylindricalSurface(input: ThermalInput): {
     // Surface convection + radiation (ASTM C680 simplified)
     const dT = Math.max(0.5, Math.abs(tSurf - tAmb));
     const hConv = windFps > 0.5
-      ? 0.27 * Math.pow(windFps, 0.6) / Math.pow(Math.max(0.1, dOuterFt), 0.4)
+      ? 0.68 * Math.pow(windFps, 0.6) / Math.pow(Math.max(0.1, dOuterFt), 0.4)
       : 0.296 * Math.pow(dT / Math.max(0.1, dOuterFt), 0.25);
 
     const tSurfR = tSurf + 459.67;
@@ -124,12 +125,14 @@ export function calculateOfflineThermal(input: ThermalInput): ThermalResult {
 
   // Sweep 0.5" -> 6.0" in 0.5" increments to find minimum passing thickness
   let recommendedMinThickness = 6.0;
+  let exceedsMaxSweep = true;
   for (let thk = 0.5; thk <= 6.0; thk += 0.5) {
     const test = solveCylindricalSurface({ ...input, thickness: thk });
     const passHot = !isHotService || test.surfaceTempF <= 140;
     const passCold = isHotService || test.surfaceTempF > dewPointF + 1.0;
     if (passHot && passCold) {
       recommendedMinThickness = thk;
+      exceedsMaxSweep = false;
       break;
     }
   }
@@ -141,5 +144,6 @@ export function calculateOfflineThermal(input: ThermalInput): ThermalResult {
     personnelProtectionOk,
     condensationControlOk,
     recommendedMinThickness,
+    exceedsMaxSweep,
   };
 }

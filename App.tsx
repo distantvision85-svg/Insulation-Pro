@@ -187,6 +187,14 @@ const App: React.FC = () => {
     }));
   };
 
+  const computeProjectProgress = (items: SavedItem[]): number => {
+    if (!items.length) return 0;
+    const weight: Record<string, number> = { measured: 25, fabricated: 65, installed: 100 };
+    return Math.round(
+      items.reduce((acc, it) => acc + (weight[it.workStatus || 'measured'] || 25), 0) / items.length
+    );
+  };
+
   const handleDeleteProjectItem = (projectId: string, itemId: string) => {
     setProjects(prev => {
       let deletedPhotoId: string | undefined;
@@ -194,6 +202,7 @@ const App: React.FC = () => {
         if (p.id !== projectId) return p;
         const target = p.items.find(i => i.id === itemId);
         deletedPhotoId = target?.photoId;
+        const remainingItems = p.items.filter(i => i.id !== itemId);
         const newLog: ProjectLog = {
           id: Math.random().toString(36).slice(2, 11),
           timestamp: Date.now(),
@@ -202,7 +211,8 @@ const App: React.FC = () => {
         };
         return {
           ...p,
-          items: p.items.filter(i => i.id !== itemId),
+          items: remainingItems,
+          progress: computeProjectProgress(remainingItems),
           logs: [newLog, ...(p.logs || [])]
         };
       });
@@ -262,10 +272,11 @@ const App: React.FC = () => {
     const targetProject = projects.find(p => p.id === projectId);
     setProjects(prev => prev.map(p => {
       if (p.id === projectId) {
+        const nextItems = [newItem, ...p.items];
         return {
           ...p,
-          items: [newItem, ...p.items],
-          progress: Math.min(100, (p.progress || 0) + 5),
+          items: nextItems,
+          progress: computeProjectProgress(nextItems),
           logs: [newLog, ...(p.logs || [])]
         };
       }
@@ -294,10 +305,11 @@ const App: React.FC = () => {
     const targetProject = projects.find(p => p.id === projectId);
     setProjects(prev => prev.map(p => {
       if (p.id !== projectId) return p;
+      const nextItems = [...created.reverse(), ...p.items];
       return {
         ...p,
-        items: [...created.reverse(), ...p.items],
-        progress: Math.min(100, (p.progress || 0) + Math.min(25, created.length * 4)),
+        items: nextItems,
+        progress: computeProjectProgress(nextItems),
         logs: [newLog, ...(p.logs || [])],
       };
     }));
@@ -593,6 +605,7 @@ const App: React.FC = () => {
             onAddLog={(id, msg) => addLog(id, msg)}
             onOpenInDrafting={handleOpenLayoutInDrafting}
             onOpenTakeOff={handleOpenTakeOffInLab}
+            settings={settings}
             features={settings.features}
           />
         )}

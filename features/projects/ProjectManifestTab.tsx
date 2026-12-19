@@ -48,7 +48,7 @@ const ProjectManifestTab: React.FC<ProjectManifestTabProps> = ({
     a.href = url;
     a.download = `${project.name.replace(/[^a-z0-9]/gi, '_')}_manifest.csv`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   return (

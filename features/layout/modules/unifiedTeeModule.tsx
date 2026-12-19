@@ -566,7 +566,7 @@ export const UnifiedTeeModule: LayoutModule = {
     if (view === DraftView.PATTERN) {
       const circWidth = 256;
       const maxH = Math.max(...ordinates.map(o => o.value), 0.001);
-      const fullStretchout = parseFloat(results.find(r => r.label === 'Total Stretchout')?.value || "10");
+      const fullStretchout = parseFloat(String(results.find(r => r.label === 'Total Stretchout')?.value ?? "10"));
       const lapVal = Math.max(0, params.lap ?? 1.5);
 
       const effectiveCirc = Math.max(0.1, fullStretchout - lapVal);

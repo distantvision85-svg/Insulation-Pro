@@ -69,6 +69,7 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rawFrameCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const cameraSessionRef = useRef<number>(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const loadedImageRef = useRef<HTMLImageElement | null>(null);
 
@@ -133,6 +134,7 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
   // Clean up camera stream on unmount
   useEffect(() => {
     return () => {
+      cameraSessionRef.current += 1;
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
@@ -400,6 +402,8 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
     setCameraError(null);
     setSnapMessage(null);
     setFrozenDataUrl(null);
+    stopCamera();
+    const sessionId = ++cameraSessionRef.current;
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error('Live camera API unavailable in this browser. Use Upload Photo instead.');
@@ -413,6 +417,10 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
         },
         audio: false,
       });
+      if (cameraSessionRef.current !== sessionId) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -430,6 +438,7 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
   };
 
   const stopCamera = () => {
+    cameraSessionRef.current += 1;
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;

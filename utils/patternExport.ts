@@ -501,7 +501,7 @@ export function downloadDxfPattern(
   const suffix = unitSystem === 'metric' ? 'mm' : 'in';
   a.download = `insulation-pro-${params.type}-1to1-${suffix}.dxf`;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function downloadSvgPattern(svgElement: SVGSVGElement | null, fittingType: string) {
@@ -517,7 +517,7 @@ export function downloadSvgPattern(svgElement: SVGSVGElement | null, fittingType
   a.href = url;
   a.download = `insulation-pro-${fittingType}.svg`;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function buildTiledPrintHtml(

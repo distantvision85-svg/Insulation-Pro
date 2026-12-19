@@ -52,6 +52,7 @@ import {
   normalizeNominalFromPlate,
   getValveBonnetProfile,
   resolveBodyMaterialRating,
+  calculateValveBoxSpec,
 } from '../utils/pipingCatalog';
 import { calculateOfflineThermal } from '../utils/thermalCalc';
 import { LayoutParams, LayoutType, Project } from '../types';
@@ -1469,7 +1470,7 @@ test('v3.16.0: sheetNesting covers all 21 layout modules in single-layout and pr
 
   const wyeCalc = TrueWyeModule.calculate(makeParams('true-wye', { mainDiameter: 6.625, angle: 60, lap: 2, ordinateCount: 12 }));
   const wyeNest = computeSingleLayoutNesting(makeParams('true-wye', { mainDiameter: 6.625, angle: 60, lap: 2, ordinateCount: 12 }), wyeCalc.results, wyeCalc.ordinates, '36x120');
-  assert.equal(wyeNest.pieceCount, 2, 'true-wye should nest 2 interlocked leg blanks');
+  assert.equal(wyeNest.pieceCount, 3, 'true-wye should nest 3 interlocked pipes (1 trunk + 2 legs)');
   assert.equal(wyeNest.interlocked, true, 'true-wye legs should interlock');
 
   // Project-wide cut nesting across all 21 modules
@@ -1907,7 +1908,7 @@ test('v3.24.0: real ISO/IEC 18004 QR encoder, ZIP CRC-32 validation, metric mm D
   assert.ok(metDxf.includes('134.9375'), 'metric DXF emits exact 25.4x mm radius');
 
   // 4. Unified version constant
-  assert.equal(APP_VERSION, '3.24.2');
+  assert.equal(APP_VERSION, '3.25.1');
 });
 
 test('v3.24.1: TrueWyeModule computes exact 3-way double-miter geometry for 90° and 120° splits', () => {
@@ -1935,4 +1936,54 @@ test('v3.24.1: TrueWyeModule computes exact 3-way double-miter geometry for 90°
   assert.ok(Math.abs(out120.ordinates[0].value - 0) < 0.002, '120° outer heel #1 should be 0');
   assert.ok(Math.abs(out120.ordinates[6].value - 0) < 0.002, '120° inner crotch #7 should be 0');
   assert.ok(Math.abs(out120.ordinates[3].value - expected120) < 0.002, '120° vertex peak #4 should equal R/sqrt(3)');
+});
+
+test('v3.25.0: True Y nests 3 pipes, ASTM C680 wind cooling & overflow flag, 0" bare pipe valve/vessel, and metric CNC DXF', () => {
+  const wyeParams: any = { type: 'true-wye', mainDiameter: 8.625, angle: 90, lap: 1.5, insulationThickness: 1.5, ordinateCount: 12 };
+  const wyeSingle = computeSingleLayoutNesting(wyeParams, [{ label: 'Stretchout', value: 38.0, unit: 'in' }], [
+    { index: 0, label: '1', value: 2.0 }, { index: 1, label: '4', value: 6.0 }, { index: 2, label: '7', value: 2.0 },
+  ], '48x96');
+  assert.equal(wyeSingle.pieceCount, 3);
+  assert.equal(wyeSingle.pieces.length, 3);
+
+  const still = calculateOfflineThermal({
+    pipeOD: 6.625, thickness: 2.0, processTempF: 450, ambientTempF: 70,
+    relativeHumidity: 50, windSpeedMph: 0, insulationType: 'Mineral Wool',
+  });
+  const windy = calculateOfflineThermal({
+    pipeOD: 6.625, thickness: 2.0, processTempF: 450, ambientTempF: 70,
+    relativeHumidity: 50, windSpeedMph: 10, insulationType: 'Mineral Wool',
+  });
+  assert.ok(windy.surfaceTempF < still.surfaceTempF - 8, '10 mph wind should noticeably lower jacket surface temp');
+  assert.equal(still.exceedsMaxSweep, false);
+
+  const extreme = calculateOfflineThermal({
+    pipeOD: 12.75, thickness: 2.0, processTempF: 1000, ambientTempF: 135,
+    relativeHumidity: 50, windSpeedMph: 0, insulationType: 'Calcium Silicate',
+  });
+  assert.equal(extreme.exceedsMaxSweep, true);
+
+  const bareValve = calculateValveBoxSpec({
+    nominal: '6', pressureClass: 150, componentType: 'gate', insulationThickness: 0, lap: 0,
+  });
+  assert.equal(bareValve.insulationThickness, 0);
+  const bareHead = calculateTankHeadSpec({ bareDiameter: 48, insulationThickness: 0 });
+  assert.equal(bareHead.insulationThickness, 0);
+  const bareDuct = calculateRectDuctSpec({ width: 24, height: 18, lengthFt: 10, insulationThickness: 0 });
+  assert.equal(bareDuct.insulationThickness, 0);
+
+  const sampleProject: any = {
+    id: 'p1', name: 'Metric Job', client: 'Test', location: 'Plant', status: 'active',
+    createdAt: Date.now(), notes: '', progress: 25, logs: [],
+    items: [{
+      id: 'i1', name: 'Tee 1', type: 'layout', timestamp: Date.now(),
+      parameters: { type: 'tee', mainDiameter: 6.625, branchDiameter: 4.5, insulationThickness: 1.5, lap: 1.5, angle: 90, ordinateCount: 12 },
+      results: [{ label: 'Stretchout', value: 25.0, unit: 'in' }],
+      ordinates: [{ label: '1', value: 2.0 }, { label: '4', value: 4.5 }, { label: '7', value: 2.0 }],
+    }],
+  };
+  const metricEntries = buildProjectCncPackEntries(sampleProject, { unitSystem: 'metric' });
+  const dxfEntry = metricEntries.find((e) => e.name.endsWith('.dxf'));
+  assert.ok(dxfEntry, 'CNC pack should include layout DXF');
+  assert.ok(String(dxfEntry!.data).includes('$INSUNITS\n70\n4'), 'Metric CNC DXF should set $INSUNITS to 4 (mm)');
 });

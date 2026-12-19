@@ -720,7 +720,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
               </div>
               <div className="text-center">
                 <span className="block text-[11px] font-black uppercase tracking-widest text-slate-400">Size #</span>
-                <span className="text-xs font-black text-cyan-300 tabular-nums">{sizing.safetyJacs || '—'}</span>
+                <span className="text-xs font-black text-cyan-300 tabular-nums">{sizing.jacketSize || '—'}</span>
               </div>
               <div className="text-right">
                 <span className="block text-[11px] font-black uppercase tracking-widest text-slate-400">Run</span>
@@ -739,7 +739,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
               <div className="flex items-center gap-3 min-w-0">
                 <div>
                   <span className="block text-[11px] text-slate-400 leading-none">Size #</span>
-                  <span className="text-sm font-black text-cyan-300 tabular-nums">{sizing.safetyJacs || '—'}</span>
+                  <span className="text-sm font-black text-cyan-300 tabular-nums">{sizing.jacketSize || '—'}</span>
                 </div>
                 {results[0] && (
                   <div>

@@ -283,19 +283,20 @@ export function computeProjectCutNesting(
       const p = item.parameters as any;
       const insul = Math.max(0, Number(p.insulationThickness ?? p.thickness ?? 1.5));
       const od = Number(p.mainDiameter || 6.625) + 2 * insul;
-      const lap = Math.max(0, Number(p.lap ?? 2.0));
+      const lap = Math.max(0, Number(p.lap ?? 1.5));
       const incAngle = Math.max(30, Math.min(150, Number(p.angle || 90)));
-      const halfRad = ((incAngle / 2) * Math.PI) / 180;
+      const halfLegRad = ((incAngle / 2) * Math.PI) / 180;
+      const halfTrunkRad = (((360 - incAngle) / 4) * Math.PI) / 180;
       const r = od / 2;
-      const maxCut = Math.max(r / Math.tan(halfRad), r * Math.tan(halfRad / 2));
+      const maxCut = Math.max(r / Math.tan(halfLegRad), r / Math.tan(halfTrunkRad));
       const legH = maxCut + Math.max(maxCut * 0.5, 2.5);
       rawPieces.push({
         id: `${item.id}_wye`,
-        label: `${item.name.slice(0, 14)} Leg`,
+        label: `${item.name.slice(0, 14)} Pipe`,
         sourceItem: item.name,
         width: Math.PI * od + lap,
         height: legH,
-        qty: 2,
+        qty: 3,
         category: 'pipe-sheet',
       });
     } else if (item.type === 'layout' && ['oval-to-round', 'oblique-cone', 'reducer', 'square-to-round'].includes(item.parameters?.type || '')) {
@@ -811,18 +812,20 @@ export function computeSingleLayoutNesting(
   } else if (params.type === 'true-wye') {
     const collar = Math.max(maxOrd * 0.5, 2.5);
     const singleH = collar + maxOrd;
-    const nestedH = singleH + collar + minOrd + 0.5;
-    pieceCount = 2;
+    const stepH = collar + minOrd + 0.5;
+    const nestedH = singleH + stepH * 2;
+    pieceCount = 3;
     stripWidthIn = stretchout;
-    rawLinearIn = singleH * 2;
+    rawLinearIn = singleH * 3;
     nestedLinearIn = Math.min(rawLinearIn, nestedH);
     interlocked = nestedLinearIn < rawLinearIn - 0.25;
     note = interlocked
-      ? '2× identical wye leg patterns interlocked 180° peak-to-valley.'
-      : '2× identical wye leg patterns.';
+      ? '3× True Y pipes (1 trunk + 2 legs) interlocked 180° peak-to-valley.'
+      : '3× True Y pipes (1 trunk + 2 legs).';
     pieces.push(
-      { label: 'Wye Leg 1', x: 0, y: 0, width: Math.min(sheetWidth, stripWidthIn), height: singleH, flipped: false },
-      { label: 'Wye Leg 2', x: 0, y: Math.max(1, nestedLinearIn - singleH), width: Math.min(sheetWidth, stripWidthIn), height: singleH, flipped: true }
+      { label: 'Trunk', x: 0, y: 0, width: Math.min(sheetWidth, stripWidthIn), height: singleH, flipped: false },
+      { label: 'Wye Leg 1', x: 0, y: Math.max(1, stepH), width: Math.min(sheetWidth, stripWidthIn), height: singleH, flipped: true },
+      { label: 'Wye Leg 2', x: 0, y: Math.max(2, nestedLinearIn - singleH), width: Math.min(sheetWidth, stripWidthIn), height: singleH, flipped: false }
     );
   } else if (params.type === 'oval-to-round' || params.type === 'oblique-cone' || params.type === 'reducer' || params.type === 'square-to-round') {
     const h = Math.max(1, params.height || 12);

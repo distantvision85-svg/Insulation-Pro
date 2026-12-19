@@ -171,7 +171,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       if (importedProjects.length > 0 && onImportProjects) {
         onImportProjects(importedProjects, parsed.settings);
       } else if (parsed.settings) {
-        setSettings((prev) => ({ ...prev, ...parsed.settings }));
+        setSettings({ ...settings, ...parsed.settings });
       }
       const notes = Array.isArray(parsed.notepadEntries) ? parsed.notepadEntries : [];
       if (Array.isArray(parsed.notepadEntries)) {
@@ -234,14 +234,14 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       if (parsed.schema !== 'insulation-pro-crew-pack-v1') {
         throw new Error('Not a valid Crew Spec & Dashboard Pack JSON.');
       }
-      setSettings((prev) => ({
-        ...prev,
-        appTheme: parsed.appTheme || prev.appTheme,
-        uiTheme: parsed.uiTheme || prev.uiTheme,
-        dashboard: parsed.dashboard || prev.dashboard,
-        specPresets: Array.isArray(parsed.specPresets) ? parsed.specPresets : prev.specPresets,
-        layoutPresets: Array.isArray(parsed.layoutPresets) ? parsed.layoutPresets : prev.layoutPresets,
-      }));
+      setSettings({
+        ...settings,
+        appTheme: parsed.appTheme || settings.appTheme,
+        uiTheme: parsed.uiTheme || settings.uiTheme,
+        dashboard: parsed.dashboard || settings.dashboard,
+        specPresets: Array.isArray(parsed.specPresets) ? parsed.specPresets : settings.specPresets,
+        layoutPresets: Array.isArray(parsed.layoutPresets) ? parsed.layoutPresets : settings.layoutPresets,
+      });
       setBackupMsg({ ok: true, text: 'Imported Crew Spec Presets & Dashboard layout.' });
     } catch (err: any) {
       setBackupMsg({ ok: false, text: err?.message || 'Could not import Crew Pack.' });
@@ -266,6 +266,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       labelOffsets = {};
     }
     const materialsGuide = loadMaterialsGuide();
+    const customSpecPresets = loadCustomSpecPresets();
+    const notepadEntries = loadNotepadEntries();
     const payload = {
       app: 'Insulation Pro',
       version: APP_VERSION,
@@ -275,6 +277,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       photos,
       materialsGuide,
       labelOffsets,
+      customSpecPresets,
+      notepadEntries,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -282,7 +286,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
     a.href = url;
     a.download = `insulation-pro-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     setBackupMsg({
       ok: true,
       text: `Exported ${projects.length} project(s), settings, and ${photoCount} embedded field photo(s).`
@@ -324,6 +328,12 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       }
       if (Array.isArray(parsed?.materialsGuide)) {
         saveMaterialsGuide(parsed.materialsGuide);
+      }
+      if (Array.isArray(parsed?.customSpecPresets)) {
+        replaceCustomSpecPresets(parsed.customSpecPresets);
+      }
+      if (Array.isArray(parsed?.notepadEntries)) {
+        saveNotepadEntries(parsed.notepadEntries);
       }
       if (parsed?.labelOffsets && typeof parsed.labelOffsets === 'object') {
         try {

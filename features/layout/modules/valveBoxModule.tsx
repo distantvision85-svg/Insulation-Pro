@@ -30,7 +30,7 @@ function resolveBox(params: any) {
   const nominal = params.nominal || params.mainNominal || '6';
   const pressureClass: PressureClass =
     params.pressureClass === 300 || params.pressureClass === 600 ? params.pressureClass : 150;
-  const componentType: CatalogComponentType = params.componentType || 'gate';
+  const componentType: CatalogComponentType = (params.componentType as CatalogComponentType) || 'gate';
   const insulationThickness = Math.max(0.5, params.insulationThickness ?? params.thickness ?? 1.5);
   const boltPullClearance = params.boltPullClearance !== undefined ? Number(params.boltPullClearance) : undefined;
   const lap = Math.max(0.5, params.lap ?? 1.5);
@@ -117,7 +117,7 @@ export const ValveBoxModule: LayoutModule = {
     const nominal = params.nominal || pipeSpecs.nominal || '6';
     const pressureClass: PressureClass =
       params.pressureClass === 300 || params.pressureClass === 600 ? params.pressureClass : 150;
-    const componentType: CatalogComponentType = params.componentType || 'gate';
+    const componentType: CatalogComponentType = (params.componentType as CatalogComponentType) || 'gate';
     const { spec } = resolveBox({ ...params, nominal, pressureClass, componentType });
 
     return (

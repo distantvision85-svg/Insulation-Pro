@@ -8,7 +8,8 @@ import {
   LayoutParams,
   SavedItem,
   InsulationData,
-  FeatureFlags
+  FeatureFlags,
+  AppSettings
 } from '../../types';
 import { JACKET_TYPES, PIPE_SYSTEMS, INSULATION_TYPES } from '../../constants';
 import { developProjectSpec } from '../../services/geminiService';
@@ -68,6 +69,7 @@ interface ProjectListProps {
   onAddLog?: (projectId: string, message: string) => void;
   onOpenInDrafting?: (params: LayoutParams) => void;
   onOpenTakeOff?: (projectId: string, item: SavedItem) => void;
+  settings?: AppSettings;
   features?: Partial<FeatureFlags>;
 }
 
@@ -88,6 +90,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
   onAddLog,
   onOpenInDrafting,
   onOpenTakeOff,
+  settings,
   features
 }) => {
   const [navStack, setNavStack] = useState<{
@@ -217,7 +220,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
     a.href = url;
     a.download = `${selectedProject.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_bom.csv`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleExportBlanketSchedule = () => {
@@ -229,7 +232,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
     a.href = url;
     a.download = `${selectedProject.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_blanket_schedule.csv`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handlePrintShopPacket = async () => {
@@ -253,6 +256,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
       photosById: photos,
       notepadEntries: projectNotes,
       notepadPhotosById: notePhotos,
+      unitSystem: settings?.unitSystem === 'imperial' || !settings?.unitSystem ? 'imperial' : 'metric',
     });
   };
 
@@ -265,7 +269,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
     a.href = url;
     a.download = `${selectedProject.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_cut_list.csv`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   if (navStack.mode === 'list') {

@@ -598,8 +598,8 @@ export function calculateValveBoxSpec(params: {
 }): ValveBoxDimensions {
   const pipeEntry = PIPE_SIZES.find(s => s.nominal === params.nominal) || PIPE_SIZES.find(s => s.nominal === '6')!;
   const pipeOD = pipeEntry.ips || 6.625;
-  const insul = Math.max(0.5, params.insulationThickness || 1.5);
-  const lap = Math.max(0.5, params.lap ?? 1.5);
+  const insul = Math.max(0, params.insulationThickness ?? 1.5);
+  const lap = Math.max(0, params.lap ?? 1.5);
   const skirt = Math.max(0.5, params.flangeSkirt ?? 0.75);
 
   const flange = ASME_B16_5_FLANGES[params.pressureClass]?.[params.nominal]

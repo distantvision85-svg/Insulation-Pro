@@ -756,7 +756,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                       <Printer className="w-3.5 h-3.5" /> 1:1 Print
                     </button>
                     <button
-                      onClick={() => downloadDxfPattern(fullParams, results, ordinates, settings.unitSystem)}
+                      onClick={() => downloadDxfPattern(fullParams, results, ordinates, settings.unitSystem === 'imperial' ? 'imperial' : 'metric')}
                       className="px-3 py-2 bg-white/15 hover:bg-white/25 rounded-xl text-[11px] font-black uppercase tracking-widest flex items-center gap-1.5 active:scale-95 transition-all"
                       title="Download AutoCAD R12 DXF"
                     >
@@ -1144,7 +1144,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                       <span className="text-[11px] font-black uppercase tracking-widest">1:1 PDF</span>
                     </button>
                     <button
-                      onClick={() => { downloadDxfPattern(fullParams, results, ordinates, settings.unitSystem); setIsSettingsOpen(false); }}
+                      onClick={() => { downloadDxfPattern(fullParams, results, ordinates, settings.unitSystem === 'imperial' ? 'imperial' : 'metric'); setIsSettingsOpen(false); }}
                       className="p-3 bg-slate-800 border border-white/5 rounded-2xl flex flex-col items-center gap-1.5 text-slate-300 hover:border-indigo-500/50 transition-all"
                     >
                       <Download className="w-4 h-4" />
@@ -1387,7 +1387,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                           <RollFold3DSvg
                             ordinates={ordinates}
                             stretchoutIn={patternStretchoutIn}
-                            lapIn={Number(fullParams.lap || 1.5)}
+                            lapIn={Number(fullParams.lap ?? 1.5)}
                             foldProgress={foldProgress}
                             orbit={orbit}
                             shaded3D={shaded3D}

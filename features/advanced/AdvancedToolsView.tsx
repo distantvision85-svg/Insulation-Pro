@@ -134,6 +134,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const cameraSessionRef = useRef<number>(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Library state
@@ -170,6 +171,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
   );
 
   const stopCamera = () => {
+    cameraSessionRef.current += 1;
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(track => track.stop());
       streamRef.current = null;
@@ -233,8 +235,14 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
 
   const startCamera = async () => {
     setErrorMsg(null);
+    stopCamera();
+    const sessionId = ++cameraSessionRef.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      if (cameraSessionRef.current !== sessionId) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
       streamRef.current = stream;
       setIsCapturing(true);
       setTimeout(() => {
