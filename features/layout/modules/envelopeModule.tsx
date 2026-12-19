@@ -2,7 +2,7 @@ import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
 import { DimensionLine, DraftLabel, Wireframe3D } from '../DraftingPrimitives';
-import { Vec3, circleXZ } from '../../../utils/wireframe3d';
+import { RawWireLine, Vec3, circleXZ } from '../../../utils/wireframe3d';
 import NumericInput from '../../../components/NumericInput';
 import { formatLapOption, getFlangeWidthOptions, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
 import { Box, CornerUpRight, Home, ShieldCheck } from 'lucide-react';
@@ -320,11 +320,11 @@ export const ExpansionJointModule: LayoutModule = {
     }
 
     if (view === DraftView.GHOST) {
-      const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number }[] = [
-        { pts3: circleXZ(0, -coverLen / 2, 0, coverOD / 2, 28), closed: true, stroke: COLORS.BEND, strokeWidth: 1.9 },
-        { pts3: circleXZ(0, coverLen / 2, 0, coverOD / 2, 28), closed: true, stroke: COLORS.BEND, strokeWidth: 1.9 },
-        { pts3: circleXZ(0, -coverLen / 2 - 3, 0, pipeOD / 2, 24), closed: true, stroke: COLORS.HEADER, strokeWidth: 1.5 },
-        { pts3: circleXZ(0, coverLen / 2 + 3, 0, pipeOD / 2, 24), closed: true, stroke: COLORS.HEADER, strokeWidth: 1.5 },
+      const rawLines: RawWireLine[] = [
+        { pts3: circleXZ(0, -coverLen / 2, 0, coverOD / 2, 28), closed: true, loftGroup: 'cover', stroke: COLORS.BEND, strokeWidth: 1.9 },
+        { pts3: circleXZ(0, coverLen / 2, 0, coverOD / 2, 28), closed: true, loftGroup: 'cover', stroke: COLORS.BEND, strokeWidth: 1.9 },
+        { pts3: circleXZ(0, -coverLen / 2 - 3, 0, pipeOD / 2, 24), closed: true, loftGroup: 'pipe', shadeTint: 'steel', stroke: COLORS.HEADER, strokeWidth: 1.5 },
+        { pts3: circleXZ(0, coverLen / 2 + 3, 0, pipeOD / 2, 24), closed: true, loftGroup: 'pipe', shadeTint: 'steel', stroke: COLORS.HEADER, strokeWidth: 1.5 },
       ];
       return <Wireframe3D rawLines={rawLines} title="3D Expansion Joint Cover" subtitle={`OD ${coverOD.toFixed(1)}" × L ${coverLen.toFixed(1)}"`} />;
     }
@@ -474,14 +474,23 @@ export const DuctElbowModule: LayoutModule = {
         backT.push([rT * Math.cos(a), rT * Math.sin(a), -d / 2]);
         backH.push([rH * Math.cos(a), rH * Math.sin(a), -d / 2]);
       }
-      const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number }[] = [
+      const rawLines: RawWireLine[] = [
         { pts3: frontT, stroke: COLORS.PROJECTION, strokeWidth: 1.7 },
         { pts3: frontH, stroke: COLORS.BRANCH_ARC, strokeWidth: 1.7 },
         { pts3: backT, stroke: COLORS.PROJECTION, strokeWidth: 1.7 },
         { pts3: backH, stroke: COLORS.BRANCH_ARC, strokeWidth: 1.7 },
-        { pts3: [frontT[0], frontH[0], backH[0], backT[0]], closed: true, stroke: COLORS.HEADER, strokeWidth: 1.7 },
-        { pts3: [frontT[segs], frontH[segs], backH[segs], backT[segs]], closed: true, stroke: COLORS.HEADER, strokeWidth: 1.7 },
       ];
+      for (let i = 0; i <= segs; i++) {
+        const isEnd = i === 0 || i === segs;
+        rawLines.push({
+          pts3: [frontT[i], frontH[i], backH[i], backT[i]],
+          closed: true,
+          loftGroup: 'duct-elbow',
+          stroke: COLORS.HEADER,
+          strokeWidth: isEnd ? 1.7 : 0.7,
+          opacity: isEnd ? 0.95 : 0,
+        });
+      }
       return <Wireframe3D rawLines={rawLines} title={`3D ${angle}° Rect. Duct Elbow`} subtitle={`${w.toFixed(1)}" × ${d.toFixed(1)}" • r_t ${rT.toFixed(1)}"`} />;
     }
     return null;

@@ -3,7 +3,7 @@ import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
 import { DimensionLine, DraftLabel, Wireframe3D } from '../DraftingPrimitives';
 import { PIPE_SIZES } from '../../../constants';
-import { Vec3, circleXZ, circleYZ } from '../../../utils/wireframe3d';
+import { RawWireLine, Vec3, circleXZ, circleYZ } from '../../../utils/wireframe3d';
 import NumericInput from '../../../components/NumericInput';
 import { formatLapOption, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
 import { ArrowLeftRight, ChevronDown, Compass, GitBranch, Layers, Scissors } from 'lucide-react';
@@ -282,10 +282,10 @@ export const OffsetTeeModule: LayoutModule = {
     if (view === DraftView.GHOST) {
       const hLen = Math.max(hdrOD * 1.1, 10);
       const bTop = rH + Math.max(brOD * 0.9, 5);
-      const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; dash?: string; opacity?: number }[] = [
-        { pts3: circleYZ(-hLen, 0, 0, rH, 28), closed: true, stroke: COLORS.HEADER, strokeWidth: 1.8 },
-        { pts3: circleYZ(hLen, 0, 0, rH, 28), closed: true, stroke: COLORS.HEADER, strokeWidth: 1.8 },
-        { pts3: circleXZ(0, bTop, ecc, rB, 24), closed: true, stroke: COLORS.BRANCH_ARC, strokeWidth: 1.9 },
+      const rawLines: RawWireLine[] = [
+        { pts3: circleYZ(-hLen, 0, 0, rH, 28), closed: true, loftGroup: 'header', stroke: COLORS.HEADER, strokeWidth: 1.8 },
+        { pts3: circleYZ(hLen, 0, 0, rH, 28), closed: true, loftGroup: 'header', stroke: COLORS.HEADER, strokeWidth: 1.8 },
+        { pts3: circleXZ(0, bTop, ecc, rB, 24), closed: true, loftGroup: 'branch', stroke: COLORS.BRANCH_ARC, strokeWidth: 1.9 },
       ];
       const saddle: Vec3[] = [];
       for (let i = 0; i <= 24; i++) {
@@ -296,7 +296,7 @@ export const OffsetTeeModule: LayoutModule = {
         saddle.push([x, y, z]);
         if (i % 3 === 0) rawLines.push({ pts3: [[x, bTop, z], [x, y, z]], stroke: COLORS.PROJECTION, strokeWidth: 0.9, opacity: 0.7 });
       }
-      rawLines.push({ pts3: saddle, closed: true, stroke: COLORS.INTERSECT, strokeWidth: 2 });
+      rawLines.push({ pts3: saddle, closed: true, loftGroup: 'branch', stroke: COLORS.INTERSECT, strokeWidth: 2 });
       return <Wireframe3D rawLines={rawLines} title="3D Offset Branch Tee" subtitle={`Header Ø ${hdrOD.toFixed(2)}" • Branch Ø ${brOD.toFixed(2)}" • e ${ecc.toFixed(2)}"`} />;
     }
     return null;
@@ -712,9 +712,9 @@ export const TrueWyeModule: LayoutModule = {
         return c >= 0 ? r * c * cotHalf : r * (-c) * tanQuarter;
       };
 
-      const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; dash?: string; opacity?: number }[] = [
+      const rawLines: RawWireLine[] = [
         // Trunk bottom circle
-        { pts3: circleXZ(0, -trunkLen, 0, r, 28), closed: true, stroke: COLORS.HEADER, strokeWidth: 1.7 },
+        { pts3: circleXZ(0, -trunkLen, 0, r, 28), closed: true, loftGroup: 'trunk', stroke: COLORS.HEADER, strokeWidth: 1.7 },
       ];
 
       // Trunk V-miter curve & vertical generators
@@ -729,7 +729,7 @@ export const TrueWyeModule: LayoutModule = {
           rawLines.push({ pts3: [[tx, -trunkLen, tz], [tx, ty, tz]], stroke: COLORS.HEADER, strokeWidth: 0.9, opacity: 0.65 });
         }
       }
-      rawLines.push({ pts3: trunkMiterCurve, closed: true, stroke: COLORS.INTERSECT, strokeWidth: 2.0 });
+      rawLines.push({ pts3: trunkMiterCurve, closed: true, loftGroup: 'trunk', stroke: COLORS.INTERSECT, strokeWidth: 2.0 });
 
       // Left & Right Branch end circles, miter curves, and generators
       for (const side of [1, -1] as const) {
@@ -746,8 +746,9 @@ export const TrueWyeModule: LayoutModule = {
             rawLines.push({ pts3: [pMit, pEnd], stroke, strokeWidth: 0.9, opacity: 0.7 });
           }
         }
-        rawLines.push({ pts3: endCircle, closed: true, stroke, strokeWidth: 1.8 });
-        rawLines.push({ pts3: miterLoop, closed: true, stroke: COLORS.INTERSECT, strokeWidth: 1.9 });
+        const legGroup = `leg-${side > 0 ? 'pos' : 'neg'}`;
+        rawLines.push({ pts3: endCircle, closed: true, loftGroup: legGroup, stroke, strokeWidth: 1.8 });
+        rawLines.push({ pts3: miterLoop, closed: true, loftGroup: legGroup, stroke: COLORS.INTERSECT, strokeWidth: 1.9 });
       }
 
       // Centerlines
@@ -958,10 +959,10 @@ export const PipeOnConeModule: LayoutModule = {
 
     if (view === DraftView.GHOST) {
       const rMid = (r1 + r2) / 2;
-      const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; opacity?: number }[] = [
-        { pts3: circleXZ(0, 0, 0, r1, 28), closed: true, stroke: COLORS.HEADER, strokeWidth: 1.8 },
-        { pts3: circleXZ(0, coneH, 0, r2, 28), closed: true, stroke: COLORS.HEADER, strokeWidth: 1.8 },
-        { pts3: circleYZ(rMid + brOD * 0.7, coneH / 2, 0, rB, 22), closed: true, stroke: COLORS.BRANCH_ARC, strokeWidth: 1.9 },
+      const rawLines: RawWireLine[] = [
+        { pts3: circleXZ(0, 0, 0, r1, 28), closed: true, loftGroup: 'cone', stroke: COLORS.HEADER, strokeWidth: 1.8 },
+        { pts3: circleXZ(0, coneH, 0, r2, 28), closed: true, loftGroup: 'cone', stroke: COLORS.HEADER, strokeWidth: 1.8 },
+        { pts3: circleYZ(rMid + brOD * 0.7, coneH / 2, 0, rB, 22), closed: true, loftGroup: 'none', stroke: COLORS.BRANCH_ARC, strokeWidth: 1.9 },
       ];
       return <Wireframe3D rawLines={rawLines} title="3D Pipe-on-a-Cone" subtitle={`D₁ ${d1.toFixed(1)}" → D₂ ${d2.toFixed(1)}" • BR Ø ${brOD.toFixed(1)}"`} />;
     }

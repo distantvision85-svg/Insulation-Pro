@@ -2,7 +2,7 @@ import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
 import { DimensionLine, DraftLabel, Wireframe3D, ZoomText } from '../DraftingPrimitives';
-import { circleYZ, Vec3 } from '../../../utils/wireframe3d';
+import { circleYZ, RawWireLine, Vec3 } from '../../../utils/wireframe3d';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
 import { PIPE_SIZES } from '../../../constants';
 import { formatLapOption, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
@@ -853,12 +853,12 @@ export const UnifiedTeeModule: LayoutModule = {
         bSaddle.push([dx * t + px * u, yInt, z]);
       }
 
-      const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; dash?: string; opacity?: number }[] = [
-        { pts3: hLeft, closed: true, stroke: COLORS.HEADER, strokeWidth: 1.6 },
-        { pts3: hMid, closed: true, stroke: COLORS.HEADER, strokeWidth: 0.8, dash: '3 2', opacity: 0.45 },
-        { pts3: hRight, closed: true, stroke: COLORS.HEADER, strokeWidth: 1.6 },
-        { pts3: bTop, closed: true, stroke: COLORS.BRANCH_ARC, strokeWidth: 1.8 },
-        { pts3: bSaddle, closed: true, stroke: COLORS.TEXT_ORANGE, strokeWidth: 2.2 },
+      const rawLines: RawWireLine[] = [
+        { pts3: hLeft, closed: true, loftGroup: 'header', stroke: COLORS.HEADER, strokeWidth: 1.6 },
+        { pts3: hMid, closed: true, loftGroup: 'header', stroke: COLORS.HEADER, strokeWidth: 0.8, dash: '3 2', opacity: 0.45 },
+        { pts3: hRight, closed: true, loftGroup: 'header', stroke: COLORS.HEADER, strokeWidth: 1.6 },
+        { pts3: bTop, closed: true, loftGroup: 'branch', stroke: COLORS.BRANCH_ARC, strokeWidth: 1.8 },
+        { pts3: bSaddle, closed: true, loftGroup: 'branch', stroke: COLORS.TEXT_ORANGE, strokeWidth: 2.2 },
       ];
       for (let i = 0; i < 8; i++) {
         const idx = i * 3;

@@ -5,7 +5,7 @@ import { formatLapOption, getFlangeWidthOptions, getInsulationThicknessOptions, 
 import { DraftView } from '../../../types';
 import { DimensionLine, DraftLabel, ProjectionLine, Wireframe3D, ZoomText } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
-import { Vec3, circleXZ, circleYZ } from '../../../utils/wireframe3d';
+import { RawWireLine, Vec3, circleXZ, circleYZ } from '../../../utils/wireframe3d';
 import { ArrowLeftRight, ChevronDown, Layers, Scissors, Target } from 'lucide-react';
 
 const COLORS = {
@@ -321,11 +321,11 @@ export const BullheadTeeModule: LayoutModule = {
       const hdrL = Math.max(mOD, bOD) * 1.15;
       const brTopY = rm + Math.max(mOD, bOD) * 1.05;
       const drop3d = Math.min(rb, rm * 1.75);
-      const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; dash?: string; opacity?: number }[] = [];
+      const rawLines: RawWireLine[] = [];
 
       // Opposing run end rings
-      rawLines.push({ pts3: circleYZ(-hdrL, 0, 0, rm, 28), closed: true, stroke: COLORS.HEADER, strokeWidth: 1.8 });
-      rawLines.push({ pts3: circleYZ(hdrL, 0, 0, rm, 28), closed: true, stroke: COLORS.HEADER, strokeWidth: 1.8 });
+      rawLines.push({ pts3: circleYZ(-hdrL, 0, 0, rm, 28), closed: true, loftGroup: 'run-left', stroke: COLORS.HEADER, strokeWidth: 1.8 });
+      rawLines.push({ pts3: circleYZ(hdrL, 0, 0, rm, 28), closed: true, loftGroup: 'run-right', stroke: COLORS.HEADER, strokeWidth: 1.8 });
 
       // Left & right 45° miter curves on runs (above apex) + vertical butt below apex
       const leftMiter: Vec3[] = [];
@@ -340,8 +340,8 @@ export const BullheadTeeModule: LayoutModule = {
         leftMiter.push([-xOff, y, z]);
         rightMiter.push([xOff, y, z]);
       }
-      rawLines.push({ pts3: leftMiter, closed: true, stroke: COLORS.INTERSECT, strokeWidth: 1.6, opacity: 0.9 });
-      rawLines.push({ pts3: rightMiter, closed: true, stroke: COLORS.INTERSECT, strokeWidth: 1.6, opacity: 0.9 });
+      rawLines.push({ pts3: leftMiter, closed: true, loftGroup: 'run-left', stroke: COLORS.INTERSECT, strokeWidth: 1.6, opacity: 0.9 });
+      rawLines.push({ pts3: rightMiter, closed: true, loftGroup: 'run-right', stroke: COLORS.INTERSECT, strokeWidth: 1.6, opacity: 0.9 });
 
       // Longitudinal ribs along both opposing runs
       for (let k = 0; k < 8; k++) {
@@ -354,7 +354,7 @@ export const BullheadTeeModule: LayoutModule = {
       }
 
       // Bull branch top ring & 45° V-crotch bottom ring
-      rawLines.push({ pts3: circleXZ(0, brTopY, 0, rb, 28), closed: true, stroke: COLORS.BRANCH_ARC, strokeWidth: 2 });
+      rawLines.push({ pts3: circleXZ(0, brTopY, 0, rb, 28), closed: true, loftGroup: 'branch', stroke: COLORS.BRANCH_ARC, strokeWidth: 2 });
       const vCrotch: Vec3[] = [];
       for (let i = 0; i < segs; i++) {
         const a = (i / segs) * Math.PI * 2;
@@ -363,7 +363,7 @@ export const BullheadTeeModule: LayoutModule = {
         const y = rm - drop3d * (1 - Math.abs(Math.cos(a)));
         vCrotch.push([x, y, z]);
       }
-      rawLines.push({ pts3: vCrotch, closed: true, stroke: COLORS.INTERSECT, strokeWidth: 1.8 });
+      rawLines.push({ pts3: vCrotch, closed: true, loftGroup: 'branch', stroke: COLORS.INTERSECT, strokeWidth: 1.8 });
 
       // Longitudinal ribs along bull branch
       for (let k = 0; k < 8; k++) {

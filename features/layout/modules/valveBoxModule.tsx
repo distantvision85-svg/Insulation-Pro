@@ -11,7 +11,7 @@ import {
   COMPONENT_LABELS,
   PressureClass,
 } from '../../../utils/pipingCatalog';
-import { Vec3, circleYZ, circleXZ } from '../../../utils/wireframe3d';
+import { RawWireLine, Vec3, circleYZ, circleXZ } from '../../../utils/wireframe3d';
 import { ChevronDown, Box, ShieldCheck } from 'lucide-react';
 
 const COLORS = {
@@ -423,16 +423,16 @@ export const ValveBoxModule: LayoutModule = {
       const flgR = spec.flangeOD / 2;
       const pJacR = spec.pipeJacketOD / 2;
 
-      const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; dash?: string; opacity?: number }[] = [
+      const rawLines: RawWireLine[] = [
         // Outer cylindrical valve box
-        { pts3: circleYZ(-halfL, 0, 0, boxR, 32), closed: true, stroke: COLORS.BRANCH_ARC, strokeWidth: 2 },
-        { pts3: circleYZ(halfL, 0, 0, boxR, 32), closed: true, stroke: COLORS.BRANCH_ARC, strokeWidth: 2 },
+        { pts3: circleYZ(-halfL, 0, 0, boxR, 32), closed: true, loftGroup: 'box', stroke: COLORS.BRANCH_ARC, strokeWidth: 2 },
+        { pts3: circleYZ(halfL, 0, 0, boxR, 32), closed: true, loftGroup: 'box', stroke: COLORS.BRANCH_ARC, strokeWidth: 2 },
         // Internal ASME flange rings
-        { pts3: circleYZ(-halfFF, 0, 0, flgR, 24), closed: true, stroke: COLORS.PROJECTION, strokeWidth: 1.5, dash: '3 2' },
-        { pts3: circleYZ(halfFF, 0, 0, flgR, 24), closed: true, stroke: COLORS.PROJECTION, strokeWidth: 1.5, dash: '3 2' },
+        { pts3: circleYZ(-halfFF, 0, 0, flgR, 24), closed: true, loftGroup: 'none', stroke: COLORS.PROJECTION, strokeWidth: 1.5, dash: '3 2' },
+        { pts3: circleYZ(halfFF, 0, 0, flgR, 24), closed: true, loftGroup: 'none', stroke: COLORS.PROJECTION, strokeWidth: 1.5, dash: '3 2' },
         // Continuing insulated pipe
-        { pts3: circleYZ(-pipeExt, 0, 0, pJacR, 24), closed: true, stroke: COLORS.HEADER, strokeWidth: 1.4 },
-        { pts3: circleYZ(pipeExt, 0, 0, pJacR, 24), closed: true, stroke: COLORS.HEADER, strokeWidth: 1.4 },
+        { pts3: circleYZ(-pipeExt, 0, 0, pJacR, 24), closed: true, loftGroup: 'pipe', shadeTint: 'steel', stroke: COLORS.HEADER, strokeWidth: 1.4 },
+        { pts3: circleYZ(pipeExt, 0, 0, pJacR, 24), closed: true, loftGroup: 'pipe', shadeTint: 'steel', stroke: COLORS.HEADER, strokeWidth: 1.4 },
         { pts3: [[-pipeExt * 1.1, 0, 0], [pipeExt * 1.1, 0, 0]], stroke: COLORS.AXIS, strokeWidth: 0.8, dash: '5 3' },
       ];
 
@@ -458,10 +458,10 @@ export const ValveBoxModule: LayoutModule = {
       if (spec.hasBonnet && spec.bonnetHeight > boxR) {
         const bonR = spec.bonnetDiameter / 2;
         const bonTop = spec.bonnetHeight;
-        rawLines.push({ pts3: circleXZ(0, boxR, 0, bonR, 20), closed: true, stroke: COLORS.BEND, strokeWidth: 1.6 });
-        rawLines.push({ pts3: circleXZ(0, bonTop, 0, bonR, 20), closed: true, stroke: COLORS.BEND, strokeWidth: 1.8 });
+        rawLines.push({ pts3: circleXZ(0, boxR, 0, bonR, 20), closed: true, loftGroup: 'bonnet', stroke: COLORS.BEND, strokeWidth: 1.6 });
+        rawLines.push({ pts3: circleXZ(0, bonTop, 0, bonR, 20), closed: true, loftGroup: 'bonnet', stroke: COLORS.BEND, strokeWidth: 1.8 });
         if (spec.stemCutoutDiameter > 0) {
-          rawLines.push({ pts3: circleXZ(0, bonTop, 0, spec.stemCutoutDiameter / 2, 16), closed: true, stroke: COLORS.INTERSECT, strokeWidth: 1.4, dash: '2 2' });
+          rawLines.push({ pts3: circleXZ(0, bonTop, 0, spec.stemCutoutDiameter / 2, 16), closed: true, loftGroup: 'none', stroke: COLORS.INTERSECT, strokeWidth: 1.4, dash: '2 2' });
         }
         for (let k = 0; k < 6; k++) {
           const a = (k / 6) * Math.PI * 2;

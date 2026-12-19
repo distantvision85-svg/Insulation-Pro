@@ -39,13 +39,24 @@ export const ZoomableSvgBox: React.FC<ZoomableSvgBoxProps> = ({
 
   const clampZoom = (z: number) => Math.max(minZoom, Math.min(maxZoom, Number(z.toFixed(2))));
 
+  const clampPan = (next: { x: number; y: number }, targetZoom: number) => {
+    if (targetZoom <= 1) return { x: 0, y: 0 };
+    const rect = containerRef.current?.getBoundingClientRect();
+    const maxX = rect ? (rect.width * (targetZoom - 1)) / 2 : 240 * (targetZoom - 1);
+    const maxY = rect ? (rect.height * (targetZoom - 1)) / 2 : 180 * (targetZoom - 1);
+    return {
+      x: Math.max(-maxX, Math.min(maxX, next.x)),
+      y: Math.max(-maxY, Math.min(maxY, next.y)),
+    };
+  };
+
   const handleWheel = (e: React.WheelEvent) => {
-    if (e.ctrlKey || zoom > 1 || e.deltaY < 0) {
+    if (e.ctrlKey || zoom > 1) {
       e.preventDefault();
       const factor = e.deltaY < 0 ? 1.15 : 0.87;
       setZoom((z) => {
         const next = clampZoom(z * factor);
-        if (next <= 1) setPan({ x: 0, y: 0 });
+        setPan((prev) => clampPan(prev, next));
         return next;
       });
     }
@@ -75,12 +86,12 @@ export const ZoomableSvgBox: React.FC<ZoomableSvgBoxProps> = ({
       const dist = Math.hypot(dx, dy);
       const next = clampZoom(dragRef.current.pinchZoom * (dist / dragRef.current.pinchDist));
       setZoom(next);
-      if (next <= 1) setPan({ x: 0, y: 0 });
+      setPan((prev) => clampPan(prev, next));
     } else if (e.touches.length === 1 && dragRef.current.active && zoom > 1) {
       e.preventDefault();
       const dx = e.touches[0].clientX - dragRef.current.startX;
       const dy = e.touches[0].clientY - dragRef.current.startY;
-      setPan({ x: dragRef.current.panX + dx, y: dragRef.current.panY + dy });
+      setPan(clampPan({ x: dragRef.current.panX + dx, y: dragRef.current.panY + dy }, zoom));
     }
   };
 
@@ -102,7 +113,7 @@ export const ZoomableSvgBox: React.FC<ZoomableSvgBoxProps> = ({
     if (!dragRef.current.active || zoom <= 1) return;
     const dx = e.clientX - dragRef.current.startX;
     const dy = e.clientY - dragRef.current.startY;
-    setPan({ x: dragRef.current.panX + dx, y: dragRef.current.panY + dy });
+    setPan(clampPan({ x: dragRef.current.panX + dx, y: dragRef.current.panY + dy }, zoom));
   };
 
   const handleMouseUp = () => {
@@ -131,7 +142,7 @@ export const ZoomableSvgBox: React.FC<ZoomableSvgBoxProps> = ({
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
-      className={`relative overflow-hidden select-none ${zoom > 1 ? 'cursor-grab active:cursor-grabbing touch-none' : ''} ${className}`}
+      className={`relative overflow-hidden select-none ${zoom > 1 ? 'cursor-grab active:cursor-grabbing touch-none' : 'touch-pan-y'} ${className}`}
     >
       <div
         className="w-full h-full origin-center transition-transform duration-75"
@@ -153,16 +164,16 @@ export const ZoomableSvgBox: React.FC<ZoomableSvgBoxProps> = ({
             e.stopPropagation();
             const next = clampZoom(zoom - 0.5);
             setZoom(next);
-            if (next <= 1) setPan({ x: 0, y: 0 });
+            setPan((prev) => clampPan(prev, next));
           }}
           disabled={zoom <= minZoom}
-          className={`w-7 h-7 rounded-lg border flex items-center justify-center active:scale-90 disabled:opacity-40 transition-all ${btnCls}`}
+          className={`w-9 h-9 rounded-lg border flex items-center justify-center active:scale-90 disabled:opacity-40 transition-all ${btnCls}`}
           aria-label="Zoom out"
         >
-          <Minus className="w-3.5 h-3.5" />
+          <Minus className="w-4 h-4" />
         </button>
         <span
-          className={`px-2 h-7 rounded-lg border text-[11px] font-black tabular-nums flex items-center justify-center ${btnCls}`}
+          className={`px-2.5 h-9 rounded-lg border text-[11px] font-black tabular-nums flex items-center justify-center ${btnCls}`}
         >
           {Math.round(zoom * 100)}%
         </span>
@@ -170,22 +181,24 @@ export const ZoomableSvgBox: React.FC<ZoomableSvgBoxProps> = ({
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            setZoom((z) => clampZoom(z + 0.5));
+            const next = clampZoom(zoom + 0.5);
+            setZoom(next);
+            setPan((prev) => clampPan(prev, next));
           }}
           disabled={zoom >= maxZoom}
-          className={`w-7 h-7 rounded-lg border flex items-center justify-center active:scale-90 disabled:opacity-40 transition-all ${btnCls}`}
+          className={`w-9 h-9 rounded-lg border flex items-center justify-center active:scale-90 disabled:opacity-40 transition-all ${btnCls}`}
           aria-label="Zoom in"
         >
-          <Plus className="w-3.5 h-3.5" />
+          <Plus className="w-4 h-4" />
         </button>
         {zoom > 1 && (
           <button
             type="button"
             onClick={reset}
-            className={`w-7 h-7 rounded-lg border flex items-center justify-center active:scale-90 transition-all ${btnCls}`}
+            className={`w-9 h-9 rounded-lg border flex items-center justify-center active:scale-90 transition-all ${btnCls}`}
             aria-label="Reset zoom"
           >
-            <RefreshCw className="w-3 h-3" />
+            <RefreshCw className="w-3.5 h-3.5" />
           </button>
         )}
       </div>

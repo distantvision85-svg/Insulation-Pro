@@ -2,7 +2,7 @@ import React, { createContext, useContext, useRef, useState } from 'react';
 import { DraftingVisualSettings, ImperialDisplay, UnitSystemType } from '../../types';
 import { formatSvgInchesLabel } from '../../utils/units';
 import {
-  Vec3,
+  RawWireLine,
   OrbitAngles,
   DEFAULT_ORBIT,
   buildWireframeScene,
@@ -587,7 +587,7 @@ export const AxisTriad3D: React.FC<{ x?: number; y?: number }> = ({ x = 116, y =
 };
 
 export const Wireframe3D: React.FC<{
-  rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; dash?: string; opacity?: number }[];
+  rawLines: RawWireLine[];
   title: string;
   subtitle?: string;
 }> = ({ rawLines, title, subtitle }) => {

@@ -1062,7 +1062,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
               {/* Sheet-Metal Cut List & Nesting Optimizer */}
               {cutNesting && cutNesting.totalSheetCount > 0 && (
                 <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-                  <SheetNestingMapSvg nesting={cutNesting} />
+                  <SheetNestingMapSvg nesting={cutNesting} daylightMode={Boolean(settings?.daylightMode)} />
                   <div className="flex items-center justify-between gap-2 px-1">
                     <div>
                       <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-800">Sheet-Metal Nesting Optimizer</h4>

@@ -4,7 +4,7 @@ import { DraftView } from '../../../types';
 import { DimensionLine, DraftLabel, MetalSheet, Wireframe3D } from '../DraftingPrimitives';
 import { PIPE_SIZES } from '../../../constants';
 import { formatLapOption, getFlangeWidthOptions, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
-import { Vec3, circleYZ } from '../../../utils/wireframe3d';
+import { RawWireLine, Vec3, circleYZ } from '../../../utils/wireframe3d';
 import { ChevronDown, CircleDot, Scissors, SplitSquareHorizontal } from 'lucide-react';
 
 const COLORS = {
@@ -302,11 +302,11 @@ export const EndCap1PcModule: LayoutModule = {
       const skirtEnd = circleYZ(-fl, 0, 0, jacketR, 32);
       const pipeEnd = circleYZ(-stub, 0, 0, pipeR, 24);
       const pipeIn = circleYZ(-fl * 0.4, 0, 0, pipeR, 24);
-      const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; dash?: string; opacity?: number }[] = [
-        { pts3: capFace, closed: true, stroke: COLORS.BRANCH_ARC, strokeWidth: 2 },
-        { pts3: skirtEnd, closed: true, stroke: COLORS.INTERSECT, strokeWidth: 1.8 },
-        { pts3: pipeEnd, closed: true, stroke: COLORS.HEADER, strokeWidth: 1.3, dash: '3 2', opacity: 0.75 },
-        { pts3: pipeIn, closed: true, stroke: COLORS.HEADER, strokeWidth: 1, dash: '3 2', opacity: 0.55 },
+      const rawLines: RawWireLine[] = [
+        { pts3: capFace, closed: true, loftGroup: 'cap', stroke: COLORS.BRANCH_ARC, strokeWidth: 2 },
+        { pts3: skirtEnd, closed: true, loftGroup: 'cap', stroke: COLORS.INTERSECT, strokeWidth: 1.8 },
+        { pts3: pipeEnd, closed: true, loftGroup: 'pipe', shadeTint: 'steel', stroke: COLORS.HEADER, strokeWidth: 1.3, dash: '3 2', opacity: 0.75 },
+        { pts3: pipeIn, closed: true, loftGroup: 'pipe', shadeTint: 'steel', stroke: COLORS.HEADER, strokeWidth: 1, dash: '3 2', opacity: 0.55 },
         // Crosshairs on closed end face
         { pts3: [[0, -jacketR, 0], [0, jacketR, 0]], stroke: COLORS.PROJECTION, strokeWidth: 0.9, opacity: 0.7 },
         { pts3: [[0, 0, -jacketR], [0, 0, jacketR]], stroke: COLORS.PROJECTION, strokeWidth: 0.9, opacity: 0.7 },
@@ -566,10 +566,10 @@ export const EndCap2PcModule: LayoutModule = {
         return pts;
       };
 
-      const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; dash?: string; opacity?: number }[] = [
+      const rawLines: RawWireLine[] = [
         // Continuing bare pipe passing straight through
-        { pts3: circleYZ(-pipeLen, 0, 0, pipeR, 24), closed: true, stroke: COLORS.HEADER, strokeWidth: 1.5 },
-        { pts3: circleYZ(pipeLen, 0, 0, pipeR, 24), closed: true, stroke: COLORS.HEADER, strokeWidth: 1.5 },
+        { pts3: circleYZ(-pipeLen, 0, 0, pipeR, 24), closed: true, loftGroup: 'pipe', shadeTint: 'steel', stroke: COLORS.HEADER, strokeWidth: 1.5 },
+        { pts3: circleYZ(pipeLen, 0, 0, pipeR, 24), closed: true, loftGroup: 'pipe', shadeTint: 'steel', stroke: COLORS.HEADER, strokeWidth: 1.5 },
         { pts3: [[-pipeLen * 1.15, 0, 0], [pipeLen * 1.15, 0, 0]], stroke: COLORS.AXIS, strokeWidth: 0.8, dash: '5 3' },
       ];
 

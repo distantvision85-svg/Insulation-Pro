@@ -10,7 +10,7 @@ import {
   HeadProfileType,
   VesselMode,
 } from '../../../utils/vesselCalc';
-import { Vec3, circleXZ } from '../../../utils/wireframe3d';
+import { RawWireLine, Vec3, circleXZ } from '../../../utils/wireframe3d';
 import { Box, ChevronDown, Cylinder } from 'lucide-react';
 
 const COLORS = {
@@ -371,9 +371,9 @@ export const VesselHeadModule: LayoutModule = {
       const hw = duct.insulatedWidth / 2;
       const hh = duct.insulatedHeight / 2;
       const hl = Math.min(duct.lengthFt * 6, Math.max(hw, hh) * 1.8);
-      const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number }[] = [
-        { pts3: [[-hw, -hh, -hl], [hw, -hh, -hl], [hw, hh, -hl], [-hw, hh, -hl]], closed: true, stroke: COLORS.BRANCH_ARC, strokeWidth: 2 },
-        { pts3: [[-hw, -hh, hl], [hw, -hh, hl], [hw, hh, hl], [-hw, hh, hl]], closed: true, stroke: COLORS.BRANCH_ARC, strokeWidth: 2 },
+      const rawLines: RawWireLine[] = [
+        { pts3: [[-hw, -hh, -hl], [hw, -hh, -hl], [hw, hh, -hl], [-hw, hh, -hl]], closed: true, loftGroup: 'duct', stroke: COLORS.BRANCH_ARC, strokeWidth: 2 },
+        { pts3: [[-hw, -hh, hl], [hw, -hh, hl], [hw, hh, hl], [-hw, hh, hl]], closed: true, loftGroup: 'duct', stroke: COLORS.BRANCH_ARC, strokeWidth: 2 },
         { pts3: [[-hw, -hh, -hl], [-hw, -hh, hl]], stroke: COLORS.PROJECTION, strokeWidth: 1.5 },
         { pts3: [[hw, -hh, -hl], [hw, -hh, hl]], stroke: COLORS.PROJECTION, strokeWidth: 1.5 },
         { pts3: [[hw, hh, -hl], [hw, hh, hl]], stroke: COLORS.PROJECTION, strokeWidth: 1.5 },
@@ -471,13 +471,13 @@ export const VesselHeadModule: LayoutModule = {
 
     // 3D Wireframe of Dished Tank Head
     const a = head.insulatedDiameter / 2;
-    const rawLines: { pts3: Vec3[]; closed?: boolean; stroke: string; strokeWidth?: number; opacity?: number }[] = [
-      { pts3: circleXZ(0, 0, 0, a, 32), closed: true, stroke: COLORS.BRANCH_ARC, strokeWidth: 2 },
+    const rawLines: RawWireLine[] = [
+      { pts3: circleXZ(0, 0, 0, a, 24), closed: true, loftGroup: 'head', stroke: COLORS.BRANCH_ARC, strokeWidth: 2 },
     ];
-    // Latitude rings
+    // Latitude rings (24 segs matching equator so entire dome lofts seamlessly)
     for (let s = 2; s < head.stations.length - 1; s += 2) {
       const st = head.stations[s];
-      rawLines.push({ pts3: circleXZ(0, st.elevationZ, 0, st.radiusAtStation, 24), closed: true, stroke: COLORS.PROJECTION, strokeWidth: 1, opacity: 0.65 });
+      rawLines.push({ pts3: circleXZ(0, st.elevationZ, 0, st.radiusAtStation, 24), closed: true, loftGroup: 'head', stroke: COLORS.PROJECTION, strokeWidth: 1, opacity: 0.65 });
     }
     // Gore meridian seams
     const visGores = Math.min(head.numGores, 16);

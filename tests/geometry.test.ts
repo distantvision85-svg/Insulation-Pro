@@ -9,7 +9,7 @@ import { extractFieldTags, findLinkedProjectItems } from '../utils/notepadStore'
 import { parseFieldQrPayload, findMatchingProjectItems } from '../utils/qrLookup';
 import { LAYOUT_FIELD_SCHEMAS, LAYOUT_CATEGORIES, getLayoutFieldSchema } from '../utils/layoutFieldSchema';
 import { APP_PAGE_DESTINATIONS, DASHBOARD_LAYOUT_STYLES, DEFAULT_DASHBOARD_CONFIG, resolveDashboardConfig, resolveDestinationNav } from '../utils/dashboardConfig';
-import { buildCutawayPipeScene } from '../utils/wireframe3d';
+import { buildCutawayPipeScene, buildWireframeScene, buildRollFoldScene, circleXZ, circleYZ } from '../utils/wireframe3d';
 import { BUILT_IN_SPEC_PRESETS } from '../utils/specPresets';
 import { createNotepadEntry, formatMediaSize } from '../utils/notepadStore';
 import { computeProjectManagementRollup } from '../utils/projectBom';
@@ -26,7 +26,6 @@ import { parseVoiceTakeOff } from '../utils/voiceParser';
 import { computeProjectCutNesting, buildCutListCsv, computeSingleLayoutNesting } from '../utils/sheetNesting';
 import { DEFAULT_LAYOUT_PRESETS, DEFAULT_SETTINGS, DEFAULT_SPEC_PRESETS } from '../constants';
 import { unfoldReducerPattern, unfoldSquareToRoundPattern } from '../utils/triangulation';
-import { buildWireframeScene, circleXZ } from '../utils/wireframe3d';
 import { getTakeOffSizing } from '../utils/fittingSizing';
 import { computeProjectBom, buildProjectBomCsv, buildBlanketScheduleCsv, buildAutoTakeOffName, buildSupplyHouseOrderText } from '../utils/projectBom';
 import { evaluateTapeExpression, lookupPipeByCircumference } from '../utils/fieldTapeCalc';
@@ -1595,8 +1594,9 @@ test('v3.18.0: Drafting visualization engine supports shaded 3D, hidden lines, r
   ];
   const flatScene = buildRollFoldScene(sampleOrds, 24, 1.5, 0, { yaw: 0, pitch: 0 }, { selectedIndex: 3 });
   const rolledScene = buildRollFoldScene(sampleOrds, 24, 1.5, 1, { yaw: 35, pitch: 28 }, { selectedIndex: 3 });
-  assert.equal(flatScene.faces.length, sampleOrds.length - 1);
-  assert.equal(rolledScene.faces.length, sampleOrds.length - 1);
+  // sampleOrds.length - 1 main strips + 1 shaded lap flap (lap = 1.5")
+  assert.equal(flatScene.faces.length, sampleOrds.length);
+  assert.equal(rolledScene.faces.length, sampleOrds.length);
   assert.ok(rolledScene.lines.some((l) => l.stroke === '#f59e0b'), 'Selected station should highlight in amber on Roll/Fold preview');
 
   // 3D Axis triad & presets
@@ -1908,7 +1908,7 @@ test('v3.24.0: real ISO/IEC 18004 QR encoder, ZIP CRC-32 validation, metric mm D
   assert.ok(metDxf.includes('134.9375'), 'metric DXF emits exact 25.4x mm radius');
 
   // 4. Unified version constant
-  assert.equal(APP_VERSION, '3.25.2');
+  assert.equal(APP_VERSION, '3.25.3');
 });
 
 test('v3.24.1: TrueWyeModule computes exact 3-way double-miter geometry for 90° and 120° splits', () => {
@@ -1986,4 +1986,49 @@ test('v3.25.0: True Y nests 3 pipes, ASTM C680 wind cooling & overflow flag, 0" 
   const dxfEntry = metricEntries.find((e) => e.name.endsWith('.dxf'));
   assert.ok(dxfEntry, 'CNC pack should include layout DXF');
   assert.ok(String(dxfEntry!.data).includes('$INSUNITS\n70\n4'), 'Metric CNC DXF should set $INSUNITS to 4 (mm)');
+});
+
+test('3D wireframe loftGroup isolates multi-part shells and eliminates phantom cross-part ribbons', () => {
+  const headerLeft = circleYZ(-12, 0, 0, 4, 24);
+  const headerRight = circleYZ(12, 0, 0, 4, 24);
+  const branchTop = circleXZ(0, 12, 0, 3, 24);
+  const branchBase = circleXZ(0, 4, 0, 3, 24);
+
+  const isolated = buildWireframeScene([
+    { pts3: headerLeft, closed: true, loftGroup: 'header', stroke: '#38bdf8' },
+    { pts3: headerRight, closed: true, loftGroup: 'header', stroke: '#38bdf8' },
+    { pts3: branchTop, closed: true, loftGroup: 'branch', stroke: '#f97316' },
+    { pts3: branchBase, closed: true, loftGroup: 'branch', stroke: '#f97316' },
+  ]);
+  // 24 quads for header + 24 quads for branch = 48 (zero phantom quads between headerRight and branchTop)
+  assert.equal(isolated.faces.length, 48);
+
+  const ungrouped = buildWireframeScene([
+    { pts3: headerLeft, closed: true, stroke: '#38bdf8' },
+    { pts3: headerRight, closed: true, stroke: '#38bdf8' },
+    { pts3: branchTop, closed: true, stroke: '#f97316' },
+    { pts3: branchBase, closed: true, stroke: '#f97316' },
+  ]);
+  assert.ok(ungrouped.faces.length > isolated.faces.length, 'Ungrouped consecutive rings would loft a phantom bridge');
+});
+
+test('3D wireframe supports 4-point rectangular ducts, 3-layer cutaway shading, and normal-lit roll-fold', () => {
+  // 4-point rectangular duct
+  const ductScene = buildWireframeScene([
+    { pts3: [[-6, -4, -10], [6, -4, -10], [6, 4, -10], [-6, 4, -10]], closed: true, loftGroup: 'duct', stroke: '#f97316' },
+    { pts3: [[-6, -4, 10], [6, -4, 10], [6, 4, 10], [-6, 4, 10]], closed: true, loftGroup: 'duct', stroke: '#f97316' },
+  ]);
+  assert.equal(ductScene.faces.length, 4, 'Rectangular duct should produce 4 shaded side quads');
+
+  // 3-layer concentric cutaway (24 pipe + 22 insulation + 20 jacket = 66 shaded quads)
+  const cutaway = buildCutawayPipeScene(6.625, 2.0, { yaw: 35, pitch: 28 }, false);
+  assert.equal(cutaway.faces.length, 66, 'Cutaway pipe should shade pipe (24), insulation (22), and jacket (20)');
+
+  // Roll/Fold preview at 0%, 50%, 100% with lap flap
+  const ords = Array.from({ length: 9 }, (_, i) => ({ label: String(i + 1), value: 6 + 2 * Math.sin((i / 8) * Math.PI) }));
+  for (const progress of [0, 0.5, 1]) {
+    const rf = buildRollFoldScene(ords, 28, 1.5, progress);
+    // 8 main sheet strips + 1 lap flap = 9 shaded faces
+    assert.equal(rf.faces.length, 9, `Roll/Fold at ${progress * 100}% should shade 8 strips + 1 lap flap`);
+  }
 });
