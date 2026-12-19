@@ -76,11 +76,11 @@ export const SquareToRoundModule: LayoutModule = {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Width (X)</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Width (X)</label>
             <NumericInput min={1} value={params.sideLength ?? 10} onChange={v => setParams({ ...params, sideLength: v })} className="w-full bg-slate-800 p-4 rounded-2xl text-white border border-white/5 outline-none" />
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Length (Y)</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Length (Y)</label>
             <NumericInput min={1} value={params.sideWidth ?? 10} onChange={v => setParams({ ...params, sideWidth: v })} className="w-full bg-slate-800 p-4 rounded-2xl text-white border border-white/5 outline-none" />
           </div>
         </div>
@@ -92,15 +92,15 @@ export const SquareToRoundModule: LayoutModule = {
         </div>
         <div className="grid grid-cols-3 gap-3">
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Top OD</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Top OD</label>
             <NumericInput min={1} value={params.branchDiameter ?? 6} onChange={v => setParams({ ...params, branchDiameter: v })} className="w-full bg-slate-800 p-3 rounded-2xl text-white border border-white/5 outline-none" />
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Height</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Height</label>
             <NumericInput min={0.5} value={params.height ?? 12} onChange={v => setParams({ ...params, height: v })} className="w-full bg-slate-800 p-3 rounded-2xl text-white border border-white/5 outline-none" />
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insulation</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Insulation</label>
             <div className="relative">
               <select
                 value={params.insulationThickness ?? 0}

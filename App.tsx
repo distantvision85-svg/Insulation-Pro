@@ -14,7 +14,7 @@ import {
   AppPageDestination
 } from './types';
 import { AdvancedSubToolKey, resolveDestinationNav } from './utils/dashboardConfig';
-import { applyThemeToDocument, getNextAppThemeId, resolveAppTheme } from './utils/appThemes';
+import { applyThemeToDocument, getPairedOppositeThemeId, resolveAppTheme } from './utils/appThemes';
 import { DEFAULT_SETTINGS, PIPE_SIZES, PIPE_MATERIALS, JACKET_TYPES, INSULATION_TYPES, PIPE_SYSTEMS } from './constants';
 import LayoutWrapper from './components/LayoutWrapper';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -491,7 +491,7 @@ const App: React.FC = () => {
   const handleToggleUiTheme = () => {
     setSettings(prev => {
       const cur = resolveAppTheme(prev);
-      const nextId = getNextAppThemeId(cur.id);
+      const nextId = getPairedOppositeThemeId(cur.id);
       const nextTheme = resolveAppTheme({ ...prev, appTheme: nextId });
       return {
         ...prev,
@@ -584,7 +584,7 @@ const App: React.FC = () => {
         <ErrorBoundary onReset={() => setActiveTab(Tab.HOME)}>
         <Suspense
           fallback={
-            <div className="flex items-center justify-center h-64 text-[10px] font-black uppercase tracking-widest text-slate-400">
+            <div className="flex items-center justify-center h-64 text-[11px] font-black uppercase tracking-widest text-slate-400">
               Loading Module…
             </div>
           }
@@ -687,7 +687,7 @@ const App: React.FC = () => {
                     toast.undo?.();
                     setToast(null);
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-orange-400 text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 shrink-0 active:scale-95 transition-all"
+                  className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-orange-400 text-[11px] font-black uppercase tracking-widest flex items-center gap-1.5 shrink-0 active:scale-95 transition-all"
                 >
                   <Undo2 className="w-3.5 h-3.5" /> Undo
                 </button>

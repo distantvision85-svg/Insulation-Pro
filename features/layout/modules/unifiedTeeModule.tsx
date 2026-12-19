@@ -146,7 +146,7 @@ export const UnifiedTeeModule: LayoutModule = {
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Header (Main)</label>
+              <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Header (Main)</label>
               <div className="relative">
                 <select
                   value={availableSizes.find(s => Math.abs(getOd(s) - (params.mainDiameter ?? pipeSpecs.od)) < 0.02)?.nominal || availableSizes[0]?.nominal}
@@ -162,7 +162,7 @@ export const UnifiedTeeModule: LayoutModule = {
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Branch (Tap)</label>
+              <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Branch (Tap)</label>
               <div className="relative">
                 <select
                   value={availableSizes.find(s => Math.abs(getOd(s) - (params.branchDiameter ?? pipeSpecs.od)) < 0.02)?.nominal || availableSizes[0]?.nominal}
@@ -181,7 +181,7 @@ export const UnifiedTeeModule: LayoutModule = {
 
           <div className="p-4 bg-white/5 rounded-2xl border border-white/5 grid grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-400 uppercase">Branch Angle</label>
+              <label className="text-[11px] font-black text-slate-400 uppercase">Branch Angle</label>
               <div className="relative">
                 <select
                   value={params.angle ?? 90}
@@ -194,7 +194,7 @@ export const UnifiedTeeModule: LayoutModule = {
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-400 uppercase">Insulation</label>
+              <label className="text-[11px] font-black text-slate-400 uppercase">Insulation</label>
               <div className="relative">
                 <select
                   value={params.insulationThickness ?? 1.5}
@@ -211,7 +211,7 @@ export const UnifiedTeeModule: LayoutModule = {
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-400 uppercase">Lap Size</label>
+              <label className="text-[11px] font-black text-slate-400 uppercase">Lap Size</label>
               <div className="relative">
                 <select
                   value={params.lap ?? settings?.defaultLap ?? 1.5}

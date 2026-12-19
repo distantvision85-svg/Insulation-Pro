@@ -87,6 +87,23 @@ export function getNextAppThemeId(currentId: AppThemeId): AppThemeId {
   return APP_THEMES[(idx + 1) % APP_THEMES.length].id;
 }
 
+
+export function getPairedOppositeThemeId(currentId: AppThemeId): AppThemeId {
+  switch (currentId) {
+    case 'salamander-forge':
+      return 'salamander-ember';
+    case 'salamander-ember':
+      return 'salamander-forge';
+    case 'aluminum-jacket':
+      return 'refinery-piping';
+    case 'refinery-piping':
+    case 'copper-process':
+    case 'cryo-frost':
+    default:
+      return 'aluminum-jacket';
+  }
+}
+
 export function applyThemeToDocument(theme: AppThemeDefinition): void {
   if (typeof document === 'undefined') return;
   document.documentElement.setAttribute('data-app-theme', theme.id);

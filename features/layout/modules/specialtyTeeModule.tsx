@@ -120,7 +120,7 @@ export const OffsetTeeModule: LayoutModule = {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Header NPS</label>
+              <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Header NPS</label>
               <div className="relative">
                 <select
                   value={hdrNom}
@@ -136,7 +136,7 @@ export const OffsetTeeModule: LayoutModule = {
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Branch NPS</label>
+              <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Branch NPS</label>
               <div className="relative">
                 <select
                   value={brNom}
@@ -154,11 +154,11 @@ export const OffsetTeeModule: LayoutModule = {
           </div>
           <div className="grid grid-cols-3 gap-2">
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Offset e (in)</label>
+              <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Offset e (in)</label>
               <NumericInput value={params.offset ?? 1.5} onChange={(v) => setParams({ ...params, offset: v })} className="w-full h-10 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insulation</label>
+              <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Insulation</label>
               <select
                 value={params.insulationThickness ?? 1.5}
                 onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}
@@ -170,7 +170,7 @@ export const OffsetTeeModule: LayoutModule = {
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Lap</label>
+              <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Lap</label>
               <select
                 value={params.lap ?? settings?.defaultLap ?? 2}
                 onChange={(e) => setParams({ ...params, lap: parseFloat(e.target.value) })}
@@ -422,7 +422,7 @@ export const TrueWyeModule: LayoutModule = {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Common Pipe NPS</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Common Pipe NPS</label>
             <select
               value={params.mainNominal || '8'}
               onChange={(e) => {
@@ -435,7 +435,7 @@ export const TrueWyeModule: LayoutModule = {
             </select>
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Included Split Angle</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Included Split Angle</label>
             <select
               value={params.angle || 90}
               onChange={(e) => setParams({ ...params, angle: parseInt(e.target.value, 10) })}
@@ -447,7 +447,7 @@ export const TrueWyeModule: LayoutModule = {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insulation</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Insulation</label>
             <select
               value={params.insulationThickness ?? 1.5}
               onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}
@@ -459,7 +459,7 @@ export const TrueWyeModule: LayoutModule = {
             </select>
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Lap</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Lap</label>
             <select
               value={params.lap ?? settings?.defaultLap ?? 1.5}
               onChange={(e) => setParams({ ...params, lap: parseFloat(e.target.value) })}
@@ -854,25 +854,25 @@ export const PipeOnConeModule: LayoutModule = {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Cone D₁ Base (in)</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Cone D₁ Base (in)</label>
             <NumericInput min={4} value={params.mainDiameter ?? 14} onChange={(v) => setParams({ ...params, mainDiameter: v })} className="w-full h-10 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Cone D₂ Top (in)</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Cone D₂ Top (in)</label>
             <NumericInput min={2} value={params.branchDiameter ?? 6} onChange={(v) => setParams({ ...params, branchDiameter: v })} className="w-full h-10 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
           </div>
         </div>
         <div className="grid grid-cols-3 gap-2">
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Branch OD</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Branch OD</label>
             <NumericInput min={1} value={params.sideWidth ?? 4.5} onChange={(v) => setParams({ ...params, sideWidth: v })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none" />
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Cone H (in)</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Cone H (in)</label>
             <NumericInput min={4} value={params.height ?? 16} onChange={(v) => setParams({ ...params, height: v })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none" />
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insulation</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Insulation</label>
             <select
               value={params.insulationThickness ?? 1.5}
               onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}

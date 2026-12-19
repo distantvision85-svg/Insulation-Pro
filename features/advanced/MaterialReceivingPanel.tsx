@@ -1,3 +1,4 @@
+import NumericInput from '../../components/NumericInput';
 import React, { useRef, useState } from 'react';
 import {
   MaterialLineItem,
@@ -421,13 +422,14 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
               </div>
               <div>
                 <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">Thickness (")</label>
-                <input
-                  type="number"
-                  step="0.5"
-                  value={line.thickness ?? ''}
-                  onChange={(e) => updateLine(line.id, { thickness: e.target.value ? parseFloat(e.target.value) : undefined })}
+                <NumericInput
+                  value={line.thickness ?? 0}
+                  min={0}
+                  step={0.5}
                   placeholder="2.0"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800"
+                  ariaLabel="Thickness"
+                  onChange={(v) => updateLine(line.id, { thickness: v > 0 ? v : undefined })}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 tabular-nums"
                 />
               </div>
               <div>
@@ -445,11 +447,12 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
             <div className="grid grid-cols-4 gap-2">
               <div>
                 <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">Received</label>
-                <input
-                  type="number"
+                <NumericInput
                   value={line.qtyReceived}
-                  onChange={(e) => updateLine(line.id, { qtyReceived: parseFloat(e.target.value) || 0 })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold text-slate-800"
+                  min={0}
+                  ariaLabel="Quantity received"
+                  onChange={(v) => updateLine(line.id, { qtyReceived: v })}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold text-slate-800 tabular-nums"
                 />
               </div>
               <div>
@@ -469,21 +472,23 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
               </div>
               <div>
                 <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">LF / Unit</label>
-                <input
-                  type="number"
-                  value={line.yieldPerUnit ?? ''}
-                  onChange={(e) => updateLine(line.id, { yieldPerUnit: e.target.value ? parseFloat(e.target.value) : undefined })}
+                <NumericInput
+                  value={line.yieldPerUnit ?? 0}
+                  min={0}
                   placeholder="12"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold text-slate-800"
+                  ariaLabel="Linear feet per unit"
+                  onChange={(v) => updateLine(line.id, { yieldPerUnit: v > 0 ? v : undefined })}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold text-slate-800 tabular-nums"
                 />
               </div>
               <div>
                 <label className="text-[11px] font-black text-slate-400 uppercase block mb-1">Backorder</label>
-                <input
-                  type="number"
+                <NumericInput
                   value={line.backordered ?? 0}
-                  onChange={(e) => updateLine(line.id, { backordered: parseFloat(e.target.value) || 0 })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold text-slate-800"
+                  min={0}
+                  ariaLabel="Backordered quantity"
+                  onChange={(v) => updateLine(line.id, { backordered: v })}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold text-slate-800 tabular-nums"
                 />
               </div>
             </div>

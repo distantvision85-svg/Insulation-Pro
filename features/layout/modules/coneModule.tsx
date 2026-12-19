@@ -97,7 +97,7 @@ export const ConeModule: LayoutModule = {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Base OD (Insulated)</label>
+              <label className="text-[11px] font-black text-slate-500 uppercase ml-2">Base OD (Insulated)</label>
               <NumericInput
                 min={0.5}
                 value={Number(d1.toFixed(3))}
@@ -106,7 +106,7 @@ export const ConeModule: LayoutModule = {
               />
             </div>
             <div className="space-y-2">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Top OD (Pipe)</label>
+              <label className="text-[11px] font-black text-slate-500 uppercase ml-2">Top OD (Pipe)</label>
               <NumericInput
                 min={0}
                 value={Number(d2.toFixed(3))}
@@ -117,7 +117,7 @@ export const ConeModule: LayoutModule = {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Vertical Height (in)</label>
+              <label className="text-[11px] font-black text-slate-500 uppercase ml-2">Vertical Height (in)</label>
               <NumericInput
                 min={0.25}
                 value={h}
@@ -126,7 +126,7 @@ export const ConeModule: LayoutModule = {
               />
             </div>
             <div className="space-y-2">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Bead / Flange</label>
+              <label className="text-[11px] font-black text-slate-500 uppercase ml-2">Bead / Flange</label>
               <select
                 value={params.beadCrimpAllowance ?? 0.5}
                 onChange={e => setParams({ ...params, beadCrimpAllowance: parseFloat(e.target.value) })}
@@ -148,7 +148,7 @@ export const ConeModule: LayoutModule = {
             <h4 className="text-[11px] font-black text-white uppercase tracking-widest">Fabrication Spec</h4>
           </div>
           <div className="space-y-2">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Vertical Seam Lap</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-2">Vertical Seam Lap</label>
             <select
               value={params.lap ?? settings?.defaultLap ?? 2.0}
               onChange={e => setParams({ ...params, lap: parseFloat(e.target.value) })}

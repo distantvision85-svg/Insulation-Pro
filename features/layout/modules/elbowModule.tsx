@@ -152,7 +152,7 @@ export const ElbowModule: LayoutModule = {
 
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Pipe Size</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Pipe Size</label>
               <div className="relative">
                 <select
                   value={pipeSpecs.nominal}
@@ -171,7 +171,7 @@ export const ElbowModule: LayoutModule = {
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Gore Count</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Gore Count</label>
               <select
                 value={params.numPieces || 4}
                 onChange={e => setParams({ ...params, numPieces: parseInt(e.target.value, 10) })}
@@ -184,13 +184,13 @@ export const ElbowModule: LayoutModule = {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Total Angle</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Total Angle</label>
               <select value={params.angle || 90} onChange={e => setParams({ ...params, angle: parseInt(e.target.value, 10) })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none">
                 {[30, 45, 60, 90].map(v => <option key={v} value={v}>{v}°</option>)}
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Insulation</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Insulation</label>
               <select value={params.insulationThickness ?? 1.5} onChange={e => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none">
                 {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).map(v => (
                   <option key={v} value={v}>
@@ -200,7 +200,7 @@ export const ElbowModule: LayoutModule = {
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Radius</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Radius</label>
               <select
                 value={radiusType}
                 onChange={e => {
@@ -219,7 +219,7 @@ export const ElbowModule: LayoutModule = {
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Flange / Bead</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Flange / Bead</label>
               <select
                 value={params.beadCrimpAllowance ?? 0.5}
                 onChange={e => setParams({ ...params, beadCrimpAllowance: parseFloat(e.target.value) })}
@@ -236,7 +236,7 @@ export const ElbowModule: LayoutModule = {
 
           {radiusType === 'Custom' && (
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Custom Centerline Radius (in)</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Custom Centerline Radius (in)</label>
               <NumericInput
                 min={0.5}
                 value={params.radius ?? npsInches * 1.5}
@@ -256,7 +256,7 @@ export const ElbowModule: LayoutModule = {
               <div className="pt-2 border-t border-white/5 space-y-2.5">
                 <div className="grid grid-cols-3 gap-2">
                   <div className="space-y-1">
-                    <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Lap Ordinate</label>
+                    <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Lap Ordinate</label>
                     <select
                       value={seamOrd}
                       onChange={e => setParams({ ...params, lapOrdinate: parseInt(e.target.value, 10) })}
@@ -271,7 +271,7 @@ export const ElbowModule: LayoutModule = {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Lap Direction</label>
+                    <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Lap Direction</label>
                     <div className="grid grid-cols-2 gap-1 bg-slate-800 p-1 rounded-xl border border-white/5 h-10">
                       <button
                         type="button"
@@ -291,7 +291,7 @@ export const ElbowModule: LayoutModule = {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Lap Width</label>
+                    <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Lap Width</label>
                     <select
                       value={params.lap ?? settings?.defaultLap ?? 1.5}
                       onChange={e => setParams({ ...params, lap: parseFloat(e.target.value) })}

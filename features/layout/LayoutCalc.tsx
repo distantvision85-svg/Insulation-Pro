@@ -1263,7 +1263,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                   <button
                     type="button"
                     onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}
-                    className="px-1.5 sm:px-2.5 h-7 sm:h-8 text-[10px] sm:text-[11px] font-black text-white tabular-nums"
+                    className="px-1.5 sm:px-2.5 h-7 sm:h-8 text-[11px] sm:text-[11px] font-black text-white tabular-nums"
                     title="Tap to reset zoom & pan"
                   >
                     {Math.round(zoom * 100)}%
@@ -1287,7 +1287,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                         const next = UNIT_MODE_OPTIONS[(idx + 1) % UNIT_MODE_OPTIONS.length];
                         onUpdateSettings(unitSettingsForMode(next.id));
                       }}
-                      className="px-2 sm:px-3 h-9 sm:h-10 rounded-xl sm:rounded-2xl bg-slate-900/90 border border-white/10 text-indigo-300 text-[10px] sm:text-[11px] font-black uppercase tracking-wide sm:tracking-wider backdrop-blur-md active:scale-95 transition-all shadow-xl"
+                      className="px-2 sm:px-3 h-9 sm:h-10 rounded-xl sm:rounded-2xl bg-slate-900/90 border border-white/10 text-indigo-300 text-[11px] sm:text-[11px] font-black uppercase tracking-wide sm:tracking-wider backdrop-blur-md active:scale-95 transition-all shadow-xl"
                       title="Tap to cycle unit mode (1/16, 1/32, Dec, mm, SI)"
                     >
                       {UNIT_MODE_OPTIONS.find(o => o.id === getUnitReadoutMode(settings))?.shortLabel}
@@ -1307,7 +1307,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                   <button
                     type="button"
                     onClick={resetCurrentViewLabels}
-                    className="px-2.5 sm:px-3 h-9 sm:h-10 rounded-xl sm:rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[10px] sm:text-[11px] font-black uppercase tracking-wide sm:tracking-wider backdrop-blur-md active:scale-95 transition-all"
+                    className="px-2.5 sm:px-3 h-9 sm:h-10 rounded-xl sm:rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[11px] sm:text-[11px] font-black uppercase tracking-wide sm:tracking-wider backdrop-blur-md active:scale-95 transition-all"
                   >
                     Reset Labels
                   </button>

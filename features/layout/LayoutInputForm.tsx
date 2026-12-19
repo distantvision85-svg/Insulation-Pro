@@ -5,6 +5,7 @@ import { getLayoutFieldSchema, LayoutFieldDef } from '../../utils/layoutFieldSch
 import { formatLapOption, formatLength, formatNominalDisplay, formatThicknessDisplay, getLapOptions } from '../../utils/units';
 import { ChevronDown, Ruler, Sliders, Wrench } from 'lucide-react';
 import { triggerHaptic } from '../../utils/haptics';
+import NumericInput from '../../components/NumericInput';
 
 interface LayoutInputFormProps {
   params: LayoutParams;
@@ -103,18 +104,13 @@ const LayoutInputForm: React.FC<LayoutInputFormProps> = ({
           >
             −
           </button>
-          <input
-            type="number"
-            inputMode="decimal"
-            onFocus={(e) => e.currentTarget.select()}
-            step={step}
+          <NumericInput
+            value={val}
+            onChange={applyNum}
             min={min}
             max={max}
-            value={Number.isFinite(val) ? val : ''}
-            onChange={(e) => {
-              const parsed = parseFloat(e.target.value);
-              if (!Number.isNaN(parsed)) applyNum(parsed);
-            }}
+            step={step}
+            ariaLabel={field.label}
             className="flex-1 min-w-0 h-11 bg-slate-900 border border-white/10 rounded-xl px-3 text-center text-sm font-black text-white tabular-nums outline-none focus:border-orange-500"
           />
           <button
@@ -179,16 +175,10 @@ const LayoutInputForm: React.FC<LayoutInputFormProps> = ({
             </select>
             <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
-          <input
-            type="number"
-            inputMode="decimal"
-            onFocus={(e) => e.currentTarget.select()}
-            step={0.125}
-            min={0.5}
+          <NumericInput
             value={odVal}
-            onChange={(e) => {
-              const parsed = parseFloat(e.target.value);
-              if (!Number.isNaN(parsed) && parsed > 0) {
+            onChange={(parsed) => {
+              if (parsed > 0) {
                 const patch: Partial<LayoutParams> = {
                   [field.key]: parsed,
                   [nominalKey]: 'Custom',
@@ -197,7 +187,9 @@ const LayoutInputForm: React.FC<LayoutInputFormProps> = ({
                 setParams({ ...params, ...patch });
               }
             }}
-            aria-label={`${field.label} exact OD`}
+            min={0.5}
+            step={0.125}
+            ariaLabel={`${field.label} exact OD`}
             className="w-full h-11 bg-slate-900 border border-white/10 rounded-xl px-3 text-center text-sm font-black text-white tabular-nums outline-none focus:border-orange-500"
           />
         </div>

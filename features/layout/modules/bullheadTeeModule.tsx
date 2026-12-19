@@ -145,7 +145,7 @@ export const BullheadTeeModule: LayoutModule = {
         </div>
         <div className="grid grid-cols-3 gap-2 pt-2">
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Lap Allowance</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-2">Lap Allowance</label>
             <div className="relative">
               <select value={params.lap ?? settings?.defaultLap ?? 1.5} onChange={e => setParams({ ...params, lap: parseFloat(e.target.value) })} className="w-full bg-slate-800 p-3 pr-8 rounded-2xl font-black text-white border border-white/5 text-[11px] appearance-none outline-none">
                 {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 1.5).map(v => <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)} Lap</option>)}
@@ -154,7 +154,7 @@ export const BullheadTeeModule: LayoutModule = {
             </div>
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Insulation</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-2">Insulation</label>
             <div className="relative">
               <select
                 value={params.insulationThickness ?? 1.5}
@@ -171,7 +171,7 @@ export const BullheadTeeModule: LayoutModule = {
             </div>
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Flange / Bead</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-2">Flange / Bead</label>
             <div className="relative">
               <select
                 value={params.beadCrimpAllowance ?? 0.5}

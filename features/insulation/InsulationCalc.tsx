@@ -1,3 +1,4 @@
+import NumericInput from '../../components/NumericInput';
 import ZoomableSvgBox from '../../components/ZoomableSvgBox';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
@@ -668,18 +669,18 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                     <label className="block text-[11px] font-bold text-indigo-600 uppercase tracking-widest mb-1.5 px-1">
                       {settings.unitSystem === 'imperial' ? 'Linear Footage' : 'Run Length (m)'}
                     </label>
-                    <input
-                      type="number"
-                      step={settings.unitSystem === 'imperial' ? '1' : '0.5'}
+                    <NumericInput
                       value={settings.unitSystem === 'imperial' ? data.length : Number((data.length * FT_TO_M).toFixed(2))}
-                      onChange={(e) => {
-                        const raw = parseFloat(e.target.value) || 0;
+                      min={0}
+                      step={settings.unitSystem === 'imperial' ? 1 : 0.5}
+                      ariaLabel={settings.unitSystem === 'imperial' ? 'Linear Footage' : 'Run Length (m)'}
+                      onChange={(raw) => {
                         setData({
                           ...data,
                           length: settings.unitSystem === 'imperial' ? raw : Number((raw / FT_TO_M).toFixed(2))
                         });
                       }}
-                      className="w-full bg-white border border-slate-200 rounded-xl p-2 font-bold text-slate-800 outline-none"
+                      className="w-full bg-white border border-slate-200 rounded-xl p-2 font-bold text-slate-800 tabular-nums outline-none"
                     />
                   </div>
                 </div>

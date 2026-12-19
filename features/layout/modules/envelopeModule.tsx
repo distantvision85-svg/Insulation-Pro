@@ -77,15 +77,15 @@ export const RoofFlashingModule: LayoutModule = {
         </div>
         <div className="grid grid-cols-3 gap-2">
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Pipe OD (in)</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Pipe OD (in)</label>
             <NumericInput min={1} value={params.mainDiameter ?? 6.625} onChange={(v) => setParams({ ...params, mainDiameter: v })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none" />
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Pitch (°)</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Pitch (°)</label>
             <NumericInput min={1} max={60} value={params.angle ?? 26.6} onChange={(v) => setParams({ ...params, angle: v })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none" />
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insulation</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Insulation</label>
             <select value={params.insulationThickness ?? 1.5} onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none">
               {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).map((v) => <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}</option>)}
             </select>
@@ -245,27 +245,27 @@ export const ExpansionJointModule: LayoutModule = {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Pipe OD (in)</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Pipe OD (in)</label>
             <NumericInput min={1} value={params.mainDiameter ?? 6.625} onChange={(v) => setParams({ ...params, mainDiameter: v })} className="w-full h-10 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Bellows OD (in)</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Bellows OD (in)</label>
             <NumericInput min={2} value={params.branchDiameter ?? 11.125} onChange={(v) => setParams({ ...params, branchDiameter: v })} className="w-full h-10 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
           </div>
         </div>
         <div className="grid grid-cols-3 gap-2">
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Bellows L</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Bellows L</label>
             <NumericInput min={4} value={params.height ?? 12} onChange={(v) => setParams({ ...params, height: v })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none" />
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Flange</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Flange</label>
             <select value={params.beadCrimpAllowance ?? 0.625} onChange={(e) => setParams({ ...params, beadCrimpAllowance: parseFloat(e.target.value) })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none">
               {getFlangeWidthOptions(params.beadCrimpAllowance ?? 0.625).map((v) => <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}</option>)}
             </select>
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insulation</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Insulation</label>
             <select value={params.insulationThickness ?? 2} onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none">
               {getInsulationThicknessOptions(params.insulationThickness ?? 2).filter((v) => v >= 0.5).map((v) => <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}</option>)}
             </select>
@@ -384,27 +384,27 @@ export const DuctElbowModule: LayoutModule = {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Width W (Turn Plane)</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Width W (Turn Plane)</label>
             <NumericInput min={4} value={params.sideWidth ?? 16} onChange={(v) => setParams({ ...params, sideWidth: v })} className="w-full h-10 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Depth D (in)</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Depth D (in)</label>
             <NumericInput min={4} value={params.sideLength ?? 12} onChange={(v) => setParams({ ...params, sideLength: v })} className="w-full h-10 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
           </div>
         </div>
         <div className="grid grid-cols-3 gap-2">
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Throat R</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Throat R</label>
             <NumericInput min={2} value={params.radius ?? 8} onChange={(v) => setParams({ ...params, radius: v })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none" />
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Angle</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Angle</label>
             <select value={params.angle ?? 90} onChange={(e) => setParams({ ...params, angle: parseInt(e.target.value, 10) })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none">
               {[30, 45, 60, 90].map((v) => <option key={v} value={v}>{v}°</option>)}
             </select>
           </div>
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insulation</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Insulation</label>
             <select value={params.insulationThickness ?? 1.5} onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none">
               {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).map((v) => <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}</option>)}
             </select>

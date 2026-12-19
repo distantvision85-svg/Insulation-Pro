@@ -1,3 +1,4 @@
+import NumericInput from '../../components/NumericInput';
 import React, { useState, useRef, useEffect, useMemo, lazy, Suspense } from 'react';
 import { GlobalPipeSpecs, AppSettings, Project, SavedItem, LayoutParams, MaterialManifestEntry, MaterialGuideEntry } from '../../types';
 import { loadMaterialsGuide } from '../../utils/materialManifest';
@@ -568,39 +569,33 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                   <label className="block text-[11px] font-black uppercase text-slate-400 mb-1">
                     {settings.unitSystem === 'imperial' ? 'Pipe (°F)' : 'Pipe (°C)'}
                   </label>
-                  <input
-                    type="number"
+                  <NumericInput
                     value={settings.unitSystem === 'imperial' ? temp : Math.round(fToC(temp))}
-                    onChange={e => {
-                      const raw = parseFloat(e.target.value) || 0;
-                      setTemp(settings.unitSystem === 'imperial' ? raw : cToF(raw));
-                    }}
-                    className="w-full bg-slate-800 border border-white/10 rounded-xl p-3 text-white font-black text-xs outline-none"
+                    ariaLabel="Pipe temperature"
+                    onChange={(raw) => setTemp(settings.unitSystem === 'imperial' ? raw : cToF(raw))}
+                    className="w-full bg-slate-800 border border-white/10 rounded-xl p-3 text-white font-black text-xs tabular-nums outline-none"
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] font-black uppercase text-slate-400 mb-1">
                     {settings.unitSystem === 'imperial' ? 'Ambient (°F)' : 'Ambient (°C)'}
                   </label>
-                  <input
-                    type="number"
+                  <NumericInput
                     value={settings.unitSystem === 'imperial' ? ambientTemp : Math.round(fToC(ambientTemp))}
-                    onChange={e => {
-                      const raw = parseFloat(e.target.value) || 0;
-                      setAmbientTemp(settings.unitSystem === 'imperial' ? raw : cToF(raw));
-                    }}
-                    className="w-full bg-slate-800 border border-white/10 rounded-xl p-3 text-white font-black text-xs outline-none"
+                    ariaLabel="Ambient temperature"
+                    onChange={(raw) => setAmbientTemp(settings.unitSystem === 'imperial' ? raw : cToF(raw))}
+                    className="w-full bg-slate-800 border border-white/10 rounded-xl p-3 text-white font-black text-xs tabular-nums outline-none"
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] font-black uppercase text-slate-400 mb-1">RH (%) / Wind</label>
-                  <input
-                    type="number"
-                    min="5"
-                    max="100"
+                  <NumericInput
                     value={relHumidity}
-                    onChange={e => setRelHumidity(parseFloat(e.target.value) || 50)}
-                    className="w-full bg-slate-800 border border-white/10 rounded-xl p-3 text-white font-black text-xs outline-none"
+                    min={5}
+                    max={100}
+                    ariaLabel="Relative humidity percentage"
+                    onChange={(v) => setRelHumidity(v)}
+                    className="w-full bg-slate-800 border border-white/10 rounded-xl p-3 text-white font-black text-xs tabular-nums outline-none"
                   />
                 </div>
               </div>
@@ -700,8 +695,8 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
           </div>
         )}
 
-        {activeTab === 'tape' && <Suspense fallback={<div className="p-8 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">Loading Field Tool…</div>}><FieldTapePanel settings={settings} /></Suspense>}
-        {activeTab === 'cam' && <Suspense fallback={<div className="p-8 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">Loading Field Tool…</div>}><CameraMeasurePanel pipeSpecs={pipeSpecs} settings={settings} /></Suspense>}
+        {activeTab === 'tape' && <Suspense fallback={<div className="p-8 text-center text-[11px] font-black uppercase tracking-widest text-slate-400">Loading Field Tool…</div>}><FieldTapePanel settings={settings} /></Suspense>}
+        {activeTab === 'cam' && <Suspense fallback={<div className="p-8 text-center text-[11px] font-black uppercase tracking-widest text-slate-400">Loading Field Tool…</div>}><CameraMeasurePanel pipeSpecs={pipeSpecs} settings={settings} /></Suspense>}
 
         {activeTab === 'vision' && (
           <div className="space-y-5 animate-in fade-in duration-300">
@@ -1102,7 +1097,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
         )}
 
         {activeTab === 'receiving' && (
-          <Suspense fallback={<div className="p-8 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">Loading Field Tool…</div>}><MaterialReceivingPanel
+          <Suspense fallback={<div className="p-8 text-center text-[11px] font-black uppercase tracking-widest text-slate-400">Loading Field Tool…</div>}><MaterialReceivingPanel
             activeProject={activeProject}
             onAddManifestEntry={onAddManifestEntry}
             onGuideUpdated={() => setMaterialsGuide(loadMaterialsGuide())}
@@ -1155,7 +1150,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
         )}
 
         {activeTab === 'library' && (
-          <Suspense fallback={<div className="p-8 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">Loading Field Tool…</div>}><TradeLibraryPanel
+          <Suspense fallback={<div className="p-8 text-center text-[11px] font-black uppercase tracking-widest text-slate-400">Loading Field Tool…</div>}><TradeLibraryPanel
             materialsGuide={materialsGuide}
             libQuery={libQuery}
             setLibQuery={setLibQuery}

@@ -413,7 +413,7 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
             <button
               type="button"
               onClick={onToggleCaliper}
-              className={`px-2 sm:px-3 h-9 sm:h-10 rounded-xl sm:rounded-2xl border flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-black uppercase tracking-wide sm:tracking-wider backdrop-blur-md active:scale-95 transition-all ${
+              className={`px-2 sm:px-3 h-9 sm:h-10 rounded-xl sm:rounded-2xl border flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-[11px] font-black uppercase tracking-wide sm:tracking-wider backdrop-blur-md active:scale-95 transition-all ${
                 caliperActive
                   ? 'bg-amber-500 border-amber-400 text-slate-950 shadow-lg'
                   : cardSurface
@@ -437,7 +437,7 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
           <button
             type="button"
             onClick={() => setLayersOpen((o) => !o)}
-            className={`px-2 sm:px-3 h-9 sm:h-10 rounded-xl sm:rounded-2xl border flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-black uppercase tracking-wide sm:tracking-wider backdrop-blur-md active:scale-95 transition-all ${
+            className={`px-2 sm:px-3 h-9 sm:h-10 rounded-xl sm:rounded-2xl border flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-[11px] font-black uppercase tracking-wide sm:tracking-wider backdrop-blur-md active:scale-95 transition-all ${
               layersOpen
                 ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg'
                 : cardSurface

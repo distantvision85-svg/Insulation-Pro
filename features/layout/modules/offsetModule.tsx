@@ -74,7 +74,7 @@ export const OffsetModule: LayoutModule = {
         </div>
         <div className="grid grid-cols-1 gap-3">
           <div className="space-y-1">
-            <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Nominal Size (NPS)</label>
+            <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Nominal Size (NPS)</label>
             <div className="relative">
               <select
                 value={pipeSpecs.nominal}
@@ -92,15 +92,15 @@ export const OffsetModule: LayoutModule = {
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Offset (in)</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Offset (in)</label>
               <NumericInput min={0} value={params.offset ?? 6} onChange={v => setParams({ ...params, offset: v })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Run (in)</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Run (in)</label>
               <NumericInput min={0.5} value={params.height ?? 12} onChange={v => setParams({ ...params, height: v })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Insulation</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Insulation</label>
               <div className="relative">
                 <select
                   value={params.insulationThickness ?? 1.5}

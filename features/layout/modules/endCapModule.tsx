@@ -99,7 +99,7 @@ const SharedInputs: React.FC<{
       </div>
 
       <div className="space-y-1">
-        <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Nominal Pipe Size (NPS)</label>
+        <label className="text-[11px] font-black text-slate-500 uppercase ml-2">Nominal Pipe Size (NPS)</label>
         <div className="relative">
           <select
             value={pipeSpecs.nominal}
@@ -122,7 +122,7 @@ const SharedInputs: React.FC<{
 
       <div className={`grid ${showSplitLap ? 'grid-cols-3' : 'grid-cols-2'} gap-3`}>
         <div className="space-y-1">
-          <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insulation</label>
+          <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Insulation</label>
           <div className="relative">
             <select
               value={params.insulationThickness ?? 1.5}
@@ -139,7 +139,7 @@ const SharedInputs: React.FC<{
           </div>
         </div>
         <div className="space-y-1">
-          <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Flange (in)</label>
+          <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Flange (in)</label>
           <div className="relative">
             <select
               value={params.beadCrimpAllowance ?? 0.75}
@@ -157,7 +157,7 @@ const SharedInputs: React.FC<{
         </div>
         {showSplitLap && (
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Split Lap (in)</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Split Lap (in)</label>
             <div className="relative">
               <select
                 value={params.lap ?? settings?.defaultLap ?? 1.0}

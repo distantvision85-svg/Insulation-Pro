@@ -157,7 +157,7 @@ export const VesselHeadModule: LayoutModule = {
           {mode === 'tank-head' ? (
             <>
               <div className="space-y-1">
-                <label className="text-[7px] font-black text-slate-500 uppercase ml-2">ASME Head Profile</label>
+                <label className="text-[11px] font-black text-slate-500 uppercase ml-2">ASME Head Profile</label>
                 <div className="relative">
                   <select
                     value={headProfile}
@@ -174,7 +174,7 @@ export const VesselHeadModule: LayoutModule = {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Bare Tank OD (in)</label>
+                  <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Bare Tank OD (in)</label>
                   <NumericInput
                     min={6}
                     value={params.mainDiameter ?? 48}
@@ -183,7 +183,7 @@ export const VesselHeadModule: LayoutModule = {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insulation</label>
+                  <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Insulation</label>
                   <div className="relative">
                     <select
                       value={params.insulationThickness ?? 2}
@@ -203,7 +203,7 @@ export const VesselHeadModule: LayoutModule = {
 
               <div className="grid grid-cols-3 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Shell Len (ft)</label>
+                  <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Shell Len (ft)</label>
                   <NumericInput
                     min={0}
                     value={params.height ?? 10}
@@ -212,7 +212,7 @@ export const VesselHeadModule: LayoutModule = {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Gores (N)</label>
+                  <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Gores (N)</label>
                   <NumericInput
                     min={4}
                     max={36}
@@ -223,7 +223,7 @@ export const VesselHeadModule: LayoutModule = {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Lap</label>
+                  <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Lap</label>
                   <div className="relative">
                     <select
                       value={params.lap ?? settings?.defaultLap ?? 1.5}
@@ -245,7 +245,7 @@ export const VesselHeadModule: LayoutModule = {
             <>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Bare Width W (in)</label>
+                  <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Bare Width W (in)</label>
                   <NumericInput
                     min={4}
                     value={params.sideWidth ?? 24}
@@ -254,7 +254,7 @@ export const VesselHeadModule: LayoutModule = {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Bare Height H (in)</label>
+                  <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Bare Height H (in)</label>
                   <NumericInput
                     min={4}
                     value={params.sideLength ?? 18}
@@ -265,7 +265,7 @@ export const VesselHeadModule: LayoutModule = {
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Run Len (ft)</label>
+                  <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Run Len (ft)</label>
                   <NumericInput
                     min={1}
                     value={params.height ?? 10}
@@ -274,7 +274,7 @@ export const VesselHeadModule: LayoutModule = {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insulation</label>
+                  <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Insulation</label>
                   <div className="relative">
                     <select
                       value={params.insulationThickness ?? 2}
@@ -291,7 +291,7 @@ export const VesselHeadModule: LayoutModule = {
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Lock/Corner</label>
+                  <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Lock/Corner</label>
                   <div className="relative">
                     <select
                       value={params.lap ?? settings?.defaultLap ?? 1.0}

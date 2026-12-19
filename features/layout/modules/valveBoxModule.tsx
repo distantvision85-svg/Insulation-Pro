@@ -131,7 +131,7 @@ export const ValveBoxModule: LayoutModule = {
           </div>
 
           <div className="space-y-1">
-            <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Component Type</label>
+            <label className="text-[11px] font-black text-slate-500 uppercase ml-2">Component Type</label>
             <div className="relative">
               <select
                 value={componentType}
@@ -150,7 +150,7 @@ export const ValveBoxModule: LayoutModule = {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-2">Nominal Pipe Size</label>
+              <label className="text-[11px] font-black text-slate-500 uppercase ml-2">Nominal Pipe Size</label>
               <div className="relative">
                 <select
                   value={nominal}
@@ -176,7 +176,7 @@ export const ValveBoxModule: LayoutModule = {
             </div>
 
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-2">ASME Pressure Class</label>
+              <label className="text-[11px] font-black text-slate-500 uppercase ml-2">ASME Pressure Class</label>
               <div className="relative">
                 <select
                   value={pressureClass}
@@ -195,7 +195,7 @@ export const ValveBoxModule: LayoutModule = {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Insulation</label>
+              <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Insulation</label>
               <div className="relative">
                 <select
                   value={params.insulationThickness ?? 1.5}
@@ -212,7 +212,7 @@ export const ValveBoxModule: LayoutModule = {
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Bolt Pull (in)</label>
+              <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Bolt Pull (in)</label>
               <NumericInput
                 min={0}
                 value={params.boltPullClearance ?? 2.5}
@@ -221,7 +221,7 @@ export const ValveBoxModule: LayoutModule = {
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Lap</label>
+              <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Lap</label>
               <div className="relative">
                 <select
                   value={params.lap ?? settings?.defaultLap ?? 1.5}
@@ -238,7 +238,7 @@ export const ValveBoxModule: LayoutModule = {
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-black text-slate-500 uppercase ml-1">Flange</label>
+              <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Flange</label>
               <div className="relative">
                 <select
                   value={params.beadCrimpAllowance ?? 0.75}

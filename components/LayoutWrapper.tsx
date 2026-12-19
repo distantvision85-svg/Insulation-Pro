@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AppThemeId, FeatureFlags, Project, SavedItem, Tab, UiThemeMode } from '../types';
-import { AppThemeDefinition, APP_THEMES } from '../utils/appThemes';
+import { AppThemeDefinition, APP_THEMES, getPairedOppositeThemeId } from '../utils/appThemes';
 import { triggerHaptic } from '../utils/haptics';
 import { findMatchingProjectItems } from '../utils/qrLookup';
 import { APP_VERSION, ICONS } from '../constants';
@@ -97,6 +97,19 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
       if (themeToastTimerRef.current) window.clearTimeout(themeToastTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!isMenuOpen && !isProjectPickerOpen && !isQrLookupOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsMenuOpen(false);
+        setIsProjectPickerOpen(false);
+        setIsQrLookupOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isMenuOpen, isProjectPickerOpen, isQrLookupOpen]);
 
   const startLiveQrScan = async () => {
     setQrScanError(null);
@@ -218,6 +231,9 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
           onClick={() => setIsMenuOpen(false)}
         />
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
           className={`absolute inset-y-0 left-0 w-4/5 max-w-xs bg-slate-900 border-r border-white/10 shadow-2xl transition-transform duration-300 ease-out flex flex-col ${isMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
         >
           <div className="p-5 pb-6 flex justify-between items-start border-b border-white/10 bg-slate-950/50">
@@ -230,7 +246,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
                 <p className="text-[11px] font-bold text-slate-400 tracking-wide">Heat &amp; Frost v{APP_VERSION}</p>
               </div>
             </div>
-            <button onClick={() => setIsMenuOpen(false)} className="w-11 h-11 bg-white/5 rounded-xl text-slate-300 flex items-center justify-center">
+            <button type="button" aria-label="Close navigation menu" onClick={() => setIsMenuOpen(false)} className="w-11 h-11 bg-white/5 rounded-xl text-slate-300 flex items-center justify-center">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -340,6 +356,9 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
           onClick={() => setIsProjectPickerOpen(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Active Job selector"
             className="bg-slate-900 w-full max-w-sm rounded-2xl border border-white/10 p-5 space-y-4 shadow-2xl animate-in slide-in-from-bottom-10"
             onClick={(e) => e.stopPropagation()}
           >
@@ -351,8 +370,10 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
                 </p>
               </div>
               <button
+                type="button"
+                aria-label="Close Active Job modal"
                 onClick={() => setIsProjectPickerOpen(false)}
-                className="w-10 h-10 rounded-xl bg-white/5 text-slate-300 flex items-center justify-center"
+                className="w-11 h-11 rounded-xl bg-white/5 text-slate-300 flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -417,6 +438,9 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
           onClick={() => setIsQrLookupOpen(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="QR Sticker and Equipment Tag Jump"
             className="bg-slate-900 w-full max-w-sm rounded-2xl border border-white/10 p-5 space-y-4 shadow-2xl animate-in slide-in-from-bottom-10"
             onClick={(e) => e.stopPropagation()}
           >
@@ -426,8 +450,10 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
                 <p className="text-xs text-slate-400 mt-0.5">Scan a field sticker or type a line/valve tag</p>
               </div>
               <button
+                type="button"
+                aria-label="Close QR lookup modal"
                 onClick={() => setIsQrLookupOpen(false)}
-                className="w-10 h-10 rounded-xl bg-white/5 text-slate-300 flex items-center justify-center"
+                className="w-11 h-11 rounded-xl bg-white/5 text-slate-300 flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -502,6 +528,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
       {/* Main Header */}
       <header
         data-ip-header="true"
+        data-home={isHome ? "true" : undefined}
         style={!isHome ? { backgroundColor: appTheme.statusBarColor || themeColor } : undefined}
         className={`shrink-0 z-50 transition-all duration-300 pt-[env(safe-area-inset-top)] ${isHome ? 'bg-slate-950/0 absolute top-0 left-0 right-0' : 'text-white border-b border-white/10 shadow-lg'}`}
       >
@@ -510,15 +537,21 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
             <button
               onClick={() => setIsMenuOpen(true)}
               aria-label="Open navigation menu"
-              className={`w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-xl flex items-center justify-center active:scale-90 transition-all border ${isHome ? 'bg-white/10 border-white/15 text-white backdrop-blur-md' : 'bg-white/10 border-white/10 text-slate-100'}`}
+              className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center active:scale-90 transition-all border ${isHome ? 'bg-white/10 border-white/15 text-white backdrop-blur-md' : 'bg-white/10 border-white/10 text-slate-100'}`}
             >
               <Menu className="w-5 h-5" />
             </button>
             {!isHome && (
-              <div className="min-w-0 flex-1">
+              <button
+                type="button"
+                onClick={() => handleNav(Tab.HOME)}
+                aria-label="Return to Home"
+                title="Tap to return to Home"
+                className="min-w-0 flex-1 text-left rounded-lg px-1 py-0.5 hover:bg-white/5 active:scale-[0.98] transition-all"
+              >
                 <h1 className="text-sm sm:text-base font-black tracking-tight leading-tight truncate text-white">{title}</h1>
                 <p className="hidden sm:block text-[11px] text-orange-400 font-semibold mt-0.5 truncate">Heat &amp; Frost Trade Utility</p>
-              </div>
+              </button>
             )}
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -528,7 +561,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
                 onClick={() => { setQrQuery(''); setQrScanError(null); setIsQrLookupOpen(true); }}
                 title="Scan QR Sticker or Jump by Tag"
                 aria-label="Scan QR Sticker or Jump by Tag"
-                className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-100 flex items-center justify-center active:scale-95 transition-all"
+                className="w-11 h-11 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-100 flex items-center justify-center active:scale-95 transition-all"
               >
                 <QrCode className="w-4 h-4 text-orange-400" />
               </button>
@@ -539,15 +572,15 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
                 onClick={() => {
                   triggerHaptic('tap', hapticEnabled);
                   onToggleUiTheme();
-                  const curIdx = APP_THEMES.findIndex((t) => t.id === appTheme.id);
-                  const next = APP_THEMES[(curIdx + 1) % APP_THEMES.length];
+                  const nextId = getPairedOppositeThemeId(appTheme.id);
+                  const next = APP_THEMES.find((t) => t.id === nextId) || APP_THEMES[0];
                   setThemeToast(`${next.name} • ${next.mode === 'daylight' ? 'Daylight' : 'Dark'}`);
                   if (themeToastTimerRef.current) window.clearTimeout(themeToastTimerRef.current);
                   themeToastTimerRef.current = window.setTimeout(() => setThemeToast(null), 1600);
                 }}
-                title={`Theme: ${appTheme.name} (tap to cycle Piping & Salamander themes)`}
-                aria-label="Toggle field theme"
-                className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-100 flex items-center justify-center active:scale-95 transition-all"
+                title={`Theme: ${appTheme.name} (tap to toggle Daylight / Dark)`}
+                aria-label="Toggle Daylight or Dark theme"
+                className="w-11 h-11 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-100 flex items-center justify-center active:scale-95 transition-all"
               >
                 {uiTheme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-cyan-300" />}
               </button>
@@ -557,7 +590,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
                 type="button"
                 onClick={() => setIsProjectPickerOpen(true)}
                 title="Switch Active Job"
-                className="max-w-[116px] sm:max-w-[200px] min-h-[40px] sm:min-h-[44px] flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 active:scale-95 transition-all shrink-0"
+                className="max-w-[116px] sm:max-w-[200px] min-h-[44px] flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 active:scale-95 transition-all shrink-0"
               >
                 <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
                 <span className="text-xs font-bold text-white truncate">

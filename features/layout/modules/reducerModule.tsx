@@ -94,7 +94,7 @@ export const ReducerModule: LayoutModule = {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Large NPS</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Large NPS</label>
               <div className="relative">
                 <select
                   value={PIPE_SIZES.find(s => Math.abs(s.ips - rawD1) < 0.05)?.nominal || "8"}
@@ -110,7 +110,7 @@ export const ReducerModule: LayoutModule = {
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Small NPS</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Small NPS</label>
               <div className="relative">
                 <select
                   value={PIPE_SIZES.find(s => Math.abs(s.ips - rawD2) < 0.05)?.nominal || "4"}
@@ -135,15 +135,15 @@ export const ReducerModule: LayoutModule = {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Height (in)</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Height (in)</label>
               <NumericInput min={0.5} value={params.height ?? 12} onChange={v => setParams({ ...params, height: v })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Offset (X)</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Offset (X)</label>
               <NumericInput value={params.offset ?? 0} onChange={v => setParams({ ...params, offset: v })} className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Insulation</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Insulation</label>
               <div className="relative">
                 <select
                   value={params.insulationThickness ?? 1.5}
@@ -160,7 +160,7 @@ export const ReducerModule: LayoutModule = {
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-[7px] font-bold text-slate-500 uppercase ml-1">Flange / Bead</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase ml-1">Flange / Bead</label>
               <div className="relative">
                 <select
                   value={params.beadCrimpAllowance ?? 0.5}

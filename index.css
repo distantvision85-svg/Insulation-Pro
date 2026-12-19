@@ -347,3 +347,76 @@ body {
 .ip-seg-active * {
   color: #ffffff !important;
 }
+
+/* Accessible keyboard focus ring across interactive controls (v3.25.2) */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--ip-accent-soft, #fb923c);
+  outline-offset: 2px;
+}
+
+/* Subtle right-edge fade cue for horizontally scrollable pill strips */
+.scroll-fade-x {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%);
+}
+
+/* Daylight theme contrast parity for modals/drawers, Home header, and tile subtitles (v3.25.2) */
+[data-app-theme][data-ui-theme="daylight"] [role="dialog"] .text-white,
+[data-app-theme][data-ui-theme="daylight"] [role="dialog"] .text-slate-100,
+[data-app-theme][data-ui-theme="daylight"] [role="dialog"] .text-slate-200 {
+  color: #0f172a !important;
+}
+[data-app-theme][data-ui-theme="daylight"] [role="dialog"] .text-slate-300,
+[data-app-theme][data-ui-theme="daylight"] [role="dialog"] .text-slate-400 {
+  color: #475569 !important;
+}
+[data-app-theme][data-ui-theme="daylight"] [role="dialog"] input,
+[data-app-theme][data-ui-theme="daylight"] [role="dialog"] select,
+[data-app-theme][data-ui-theme="daylight"] [role="dialog"] textarea {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: var(--ip-border) !important;
+}
+[data-app-theme][data-ui-theme="daylight"] [role="dialog"] .bg-orange-600,
+[data-app-theme][data-ui-theme="daylight"] [role="dialog"] .bg-orange-600 *,
+[data-app-theme][data-ui-theme="daylight"] [role="dialog"] .bg-indigo-600,
+[data-app-theme][data-ui-theme="daylight"] [role="dialog"] .bg-indigo-600 *,
+[data-app-theme][data-ui-theme="daylight"] [role="dialog"] .bg-rose-600,
+[data-app-theme][data-ui-theme="daylight"] [role="dialog"] .bg-rose-600 * {
+  color: #ffffff !important;
+}
+[data-app-theme][data-ui-theme="daylight"] [data-ip-header="true"][data-home="true"] button {
+  background-color: var(--ip-surface) !important;
+  color: #0f172a !important;
+  border-color: var(--ip-border) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);
+}
+[data-app-theme][data-ui-theme="daylight"] main .text-orange-300\/80,
+[data-app-theme][data-ui-theme="daylight"] main .text-orange-300 {
+  color: #9a3412 !important;
+}
+[data-app-theme][data-ui-theme="daylight"] main .text-indigo-300\/80,
+[data-app-theme][data-ui-theme="daylight"] main .text-indigo-300 {
+  color: #3730a3 !important;
+}
+[data-app-theme][data-ui-theme="daylight"] main .text-cyan-300\/80,
+[data-app-theme][data-ui-theme="daylight"] main .text-cyan-300,
+[data-app-theme][data-ui-theme="daylight"] [role="dialog"] .text-cyan-300 {
+  color: #0e7490 !important;
+}
+[data-app-theme][data-ui-theme="daylight"] main .text-emerald-300\/80,
+[data-app-theme][data-ui-theme="daylight"] main .text-emerald-300 {
+  color: #047857 !important;
+}
+[data-app-theme][data-ui-theme="daylight"] main .text-amber-300\/80,
+[data-app-theme][data-ui-theme="daylight"] main .text-amber-300 {
+  color: #92400e !important;
+}
+[data-app-theme][data-ui-theme="daylight"] main .text-rose-300\/80,
+[data-app-theme][data-ui-theme="daylight"] main .text-rose-300 {
+  color: #9f1239 !important;
+}
