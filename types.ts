@@ -33,6 +33,7 @@ export enum ProjectSubTab {
   BOM = 'bom',
   MANIFEST = 'manifest',
   DRAWINGS = 'drawings',
+  QA = 'qa',
   LOGS = 'logs'
 }
 
@@ -219,6 +220,48 @@ export interface ProjectDrawing {
   createdAt: number;
 }
 
+
+export type QaCheckStatus = 'pending' | 'pass' | 'fail' | 'na';
+
+export interface QaChecklistItem {
+  id: string;
+  category: string;
+  title: string;
+  specRef?: string;
+  status: QaCheckStatus;
+  note?: string;
+  linkedItemId?: string;
+  updatedAt: number;
+}
+
+export interface ProjectQaChecklist {
+  id: string;
+  templateId: string;
+  name: string;
+  inspectorName?: string;
+  signedOffAt?: number;
+  items: QaChecklistItem[];
+  createdAt: number;
+}
+
+export interface ProjectBidConfig {
+  laborRate: number;
+  crewSize: number;
+  hoursPerShift: number;
+  accessFactor: number;
+  accessLabel: string;
+  shiftFactor: number;
+  shiftLabel: string;
+  insulationUnitCostPerLf: number;
+  jacketingUnitCostPerSqFt: number;
+  fittingUnitCost: number;
+  consumablesPct: number;
+  wastePct: number;
+  overheadPct: number;
+  profitPct: number;
+  taxPct: number;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -229,6 +272,8 @@ export interface Project {
   items: SavedItem[];
   manifest?: MaterialManifestEntry[];
   drawings?: ProjectDrawing[];
+  qaChecklists?: ProjectQaChecklist[];
+  bidConfig?: ProjectBidConfig;
   notes: string;
   developmentSpec?: ProjectSpec;
   specPreset?: ProjectSpecPreset;

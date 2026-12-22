@@ -276,7 +276,7 @@ body {
 [data-app-theme][data-ui-theme="daylight"] .border-white\/15 {
   border-color: var(--ip-border) !important;
 }
-[data-app-theme][data-ui-theme="daylight"] :not([data-ip-header="true"]):not([data-ip-header="true"] *) > .text-white,
+[data-app-theme][data-ui-theme="daylight"] :where(:not([data-ip-header="true"]):not([data-ip-header="true"] *)) > .text-white,
 [data-app-theme][data-ui-theme="daylight"] main .text-white,
 [data-app-theme][data-ui-theme="daylight"] main .text-slate-100,
 [data-app-theme][data-ui-theme="daylight"] main .text-slate-200 {
@@ -518,4 +518,36 @@ textarea:focus-visible {
 }
 [data-app-theme="sunlight-high-contrast"] main .text-sky-400 {
   color: #0369a1 !important;
+}
+
+/* v3.30.0 Guarantee crisp white text on solid CTA buttons in Daylight & Sunlight 7:1 */
+[data-app-theme][data-ui-theme="daylight"] main .bg-orange-600.text-white,
+[data-app-theme][data-ui-theme="daylight"] main .bg-orange-600,
+[data-app-theme][data-ui-theme="daylight"] main .bg-orange-600 *,
+[data-app-theme][data-ui-theme="daylight"] main .bg-indigo-600.text-white,
+[data-app-theme][data-ui-theme="daylight"] main .bg-indigo-600,
+[data-app-theme][data-ui-theme="daylight"] main .bg-indigo-600 *,
+[data-app-theme][data-ui-theme="daylight"] main .bg-emerald-600.text-white,
+[data-app-theme][data-ui-theme="daylight"] main .bg-emerald-600,
+[data-app-theme][data-ui-theme="daylight"] main .bg-emerald-600 *,
+[data-app-theme][data-ui-theme="daylight"] main .bg-rose-600.text-white,
+[data-app-theme][data-ui-theme="daylight"] main .bg-rose-600,
+[data-app-theme][data-ui-theme="daylight"] main .bg-rose-600 *,
+[data-app-theme][data-ui-theme="daylight"] main .bg-blue-600.text-white,
+[data-app-theme][data-ui-theme="daylight"] main .bg-blue-600,
+[data-app-theme][data-ui-theme="daylight"] main .bg-blue-600 *,
+[data-app-theme][data-ui-theme="daylight"] main .bg-cyan-600.text-white,
+[data-app-theme][data-ui-theme="daylight"] main .bg-cyan-600,
+[data-app-theme][data-ui-theme="daylight"] main .bg-cyan-600 *,
+[data-app-theme][data-ui-theme="daylight"] main .bg-amber-600.text-white,
+[data-app-theme][data-ui-theme="daylight"] main .bg-amber-600,
+[data-app-theme][data-ui-theme="daylight"] main .bg-amber-600 *,
+[data-app-theme="sunlight-high-contrast"][data-ui-theme="daylight"] main .bg-orange-600.text-white,
+[data-app-theme="sunlight-high-contrast"][data-ui-theme="daylight"] main .bg-indigo-600.text-white,
+[data-app-theme="sunlight-high-contrast"][data-ui-theme="daylight"] main .bg-emerald-600.text-white,
+[data-app-theme="sunlight-high-contrast"][data-ui-theme="daylight"] main .bg-rose-600.text-white,
+[data-app-theme="sunlight-high-contrast"][data-ui-theme="daylight"] main .bg-blue-600.text-white,
+[data-app-theme="sunlight-high-contrast"][data-ui-theme="daylight"] main .bg-cyan-600.text-white,
+[data-app-theme="sunlight-high-contrast"][data-ui-theme="daylight"] main .bg-amber-600.text-white {
+  color: #ffffff !important;
 }

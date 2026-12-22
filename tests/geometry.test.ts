@@ -1,3 +1,5 @@
+import { createChecklistFromTemplate, summarizeQaChecklist, buildQaReportHtml } from '../utils/qaChecklists';
+import { calculateProjectBid, parseNominalInches as parseBidNominalInches, getStraightPipeMhPerLf, buildBidCsv } from '../utils/bidEstimator';
 import { clampPct, nextPinNumber, cyclePinStatus, summarizePinStatuses, buildSampleIsometricDataUrl } from '../utils/isometricPins';
 import fs from 'node:fs';
 import { computeImpliedInsulationThickness, computeScaleFromCaliper, matchNearestPipeByOD, measurePixelDistance, resolveReferencePipeOD, snapPointToStrongestEdge } from '../utils/cameraMeasureCalc';
@@ -1910,7 +1912,7 @@ test('v3.24.0: real ISO/IEC 18004 QR encoder, ZIP CRC-32 validation, metric mm D
   assert.ok(metDxf.includes('134.9375'), 'metric DXF emits exact 25.4x mm radius');
 
   // 4. Unified version constant
-  assert.equal(APP_VERSION, '3.29.0');
+  assert.equal(APP_VERSION, '3.30.0');
 });
 
 test('v3.24.1: TrueWyeModule computes exact 3-way double-miter geometry for 90° and 120° splits', () => {
@@ -2161,4 +2163,82 @@ test('v3.29.0: isometric pin helpers clamp coords, increment numbers, cycle stat
   const svgUrl = buildSampleIsometricDataUrl();
   assert.ok(svgUrl.startsWith('data:image/svg+xml;charset=utf-8,'));
   assert.ok(decodeURIComponent(svgUrl).includes('FV-201'));
+});
+
+
+test('v3.30.0: QA Inspection Checklists create templates, track pass/fail/signoff, and export HTML', () => {
+  const chk = createChecklistFromTemplate('nia-hot-steam', 1700000000000);
+  assert.equal(chk.items.length, 10);
+  assert.equal(summarizeQaChecklist(chk).pending, 10);
+  assert.equal(summarizeQaChecklist(chk).isReadyToSignOff, false);
+
+  chk.items[0].status = 'pass';
+  chk.items[1].status = 'fail';
+  const mid = summarizeQaChecklist(chk);
+  assert.equal(mid.passed, 1);
+  assert.equal(mid.failed, 1);
+  assert.equal(mid.completedPct, 20);
+
+  chk.items.forEach(i => { i.status = 'pass'; });
+  const done = summarizeQaChecklist(chk);
+  assert.equal(done.completedPct, 100);
+  assert.equal(done.isReadyToSignOff, true);
+
+  const html = buildQaReportHtml(
+    { id: 'p1', name: 'Unit 2', client: 'ACME', location: 'North', status: 'active', createdAt: 0, items: [], notes: '', progress: 0, logs: [] },
+    chk
+  );
+  assert.ok(html.includes('Hot Pipe &amp; Steam Insulation QA'));
+  assert.ok(html.includes('PASS'));
+});
+
+test('v3.30.0: Bid & Man-Hour Estimator calculates NIA production rates, crew-days, O&P, and CSV', () => {
+  assert.equal(parseBidNominalInches('6"'), 6);
+  assert.equal(parseBidNominalInches('2-1/2"'), 2.5);
+  assert.ok(Math.abs(getStraightPipeMhPerLf(6, 2) - 0.34 * 1.55) < 1e-6);
+
+  const mockItems: any[] = [
+    {
+      id: 'i1',
+      name: '6" Steam Line',
+      type: 'insulation',
+      timestamp: 0,
+      parameters: { length: 100, nominalSize: '6"', layerCount: 1, fittings: { elbows90: 4, tees: 2 } },
+      results: [],
+    },
+    {
+      id: 'i2',
+      name: 'Custom Cone',
+      type: 'layout',
+      timestamp: 0,
+      parameters: {},
+      results: [],
+    },
+  ];
+
+  const bid = calculateProjectBid(mockItems, { totalSqFt: 250 } as any, {
+    laborRate: 80,
+    crewSize: 2,
+    hoursPerShift: 8,
+    accessFactor: 1.4,
+    shiftFactor: 1.0,
+    overheadPct: 10,
+    profitPct: 15,
+  });
+  assert.equal(bid.straightPipeLf, 100);
+  assert.equal(bid.fittingCount, 6);
+  assert.equal(bid.layoutCount, 1);
+  assert.ok(bid.adjustedManHours > bid.baseManHours);
+  assert.ok(Math.abs(bid.crewDays - bid.adjustedManHours / 16) < 1e-6);
+  assert.ok(bid.grandTotal > bid.directCost);
+
+  const csv = buildBidCsv(
+    { id: 'p1', name: 'Unit 2', client: 'ACME', location: '', status: 'active', createdAt: 0, items: mockItems, notes: '', progress: 0, logs: [] },
+    {
+      laborRate: 80, crewSize: 2, hoursPerShift: 8, accessFactor: 1.4, accessLabel: 'Rack', shiftFactor: 1.0, shiftLabel: 'Std',
+      insulationUnitCostPerLf: 8.5, jacketingUnitCostPerSqFt: 4.25, fittingUnitCost: 38, consumablesPct: 8, wastePct: 10, overheadPct: 10, profitPct: 15, taxPct: 0
+    },
+    bid
+  );
+  assert.ok(csv.includes('GRAND BID TOTAL'));
 });

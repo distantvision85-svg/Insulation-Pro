@@ -12,7 +12,7 @@ import {
   InsulationData,
   MaterialManifestEntry,
   AppPageDestination,
-  ProjectDrawing
+  ProjectDrawing, ProjectQaChecklist, ProjectBidConfig
 } from './types';
 import { AdvancedSubToolKey, resolveDestinationNav } from './utils/dashboardConfig';
 import { applyThemeToDocument, getPairedOppositeThemeId, resolveAppTheme } from './utils/appThemes';
@@ -493,6 +493,14 @@ const App: React.FC = () => {
     setProjects(prev => prev.map(p => (p.id === projectId ? { ...p, drawings } : p)));
   };
 
+  const handleUpdateProjectQa = (projectId: string, qaChecklists: ProjectQaChecklist[]) => {
+    setProjects(prev => prev.map(p => (p.id === projectId ? { ...p, qaChecklists } : p)));
+  };
+
+  const handleUpdateProjectBidConfig = (projectId: string, bidConfig: ProjectBidConfig) => {
+    setProjects(prev => prev.map(p => (p.id === projectId ? { ...p, bidConfig } : p)));
+  };
+
   const handleDuplicateItem = (projectId: string, itemId: string) => {
     setProjects(prev => prev.map(p => {
       if (p.id !== projectId) return p;
@@ -646,6 +654,8 @@ const App: React.FC = () => {
             onCycleItemStatus={handleCycleItemStatus}
             onDuplicateItem={handleDuplicateItem}
             onUpdateDrawings={handleUpdateProjectDrawings}
+            onUpdateQaChecklists={handleUpdateProjectQa}
+            onUpdateBidConfig={handleUpdateProjectBidConfig}
             onUpdateStatus={handleUpdateStatus}
             onUpdateSpec={handleUpdateProjectSpec}
             onUpdatePreset={handleUpdateProjectPreset}

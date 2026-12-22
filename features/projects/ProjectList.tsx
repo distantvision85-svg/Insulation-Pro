@@ -9,7 +9,9 @@ import {
   InsulationData,
   FeatureFlags,
   AppSettings,
-  ProjectDrawing
+  ProjectDrawing,
+  ProjectQaChecklist,
+  ProjectBidConfig
 } from '../../types';
 import { JACKET_TYPES, PIPE_SYSTEMS, INSULATION_TYPES } from '../../constants';
 import { developProjectSpec } from '../../services/geminiService';
@@ -21,6 +23,8 @@ import { loadNotepadEntries, loadNotepadPhotosAsDataUrls } from '../../utils/not
 import { downloadProjectCncPack } from '../../utils/projectCncPack';
 import ProjectManifestTab from './ProjectManifestTab';
 import IsometricPinBoard from './IsometricPinBoard';
+import ProjectQaTab from './ProjectQaTab';
+import ProjectEstimateTab from './ProjectEstimateTab';
 import SheetNestingMapSvg from './SheetNestingMapSvg';
 import { computeProjectCutNesting, buildCutListCsv } from '../../utils/sheetNesting';
 import {
@@ -56,7 +60,8 @@ import {
   Check,
   Ruler,
   Wrench,
-  MapPin
+  MapPin,
+  ShieldCheck
 } from 'lucide-react';
 
 interface ProjectListProps {
@@ -70,6 +75,8 @@ interface ProjectListProps {
   onCycleItemStatus?: (projectId: string, itemId: string) => void;
   onDuplicateItem?: (projectId: string, itemId: string) => void;
   onUpdateDrawings?: (projectId: string, drawings: ProjectDrawing[]) => void;
+  onUpdateQaChecklists?: (projectId: string, checklists: ProjectQaChecklist[]) => void;
+  onUpdateBidConfig?: (projectId: string, config: ProjectBidConfig) => void;
   onUpdateStatus: (projectId: string, status: Project['status']) => void;
   onUpdateSpec?: (projectId: string, spec: ProjectSpec) => void;
   onUpdatePreset?: (projectId: string, preset: ProjectSpecPreset) => void;
@@ -93,6 +100,8 @@ const ProjectList: React.FC<ProjectListProps> = ({
   onCycleItemStatus,
   onDuplicateItem,
   onUpdateDrawings,
+  onUpdateQaChecklists,
+  onUpdateBidConfig,
   onUpdateStatus,
   onUpdateSpec,
   onUpdatePreset,
@@ -614,6 +623,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
             {[
               { id: ProjectSubTab.MATERIALS, label: 'Line List', icon: <Layers className="w-3.5 h-3.5" />, enabled: true },
               { id: ProjectSubTab.DRAWINGS, label: 'Iso / P&ID', icon: <MapPin className="w-3.5 h-3.5" />, enabled: true },
+              { id: ProjectSubTab.QA, label: 'QA / QC', icon: <ShieldCheck className="w-3.5 h-3.5" />, enabled: true },
               { id: ProjectSubTab.BOM, label: 'Cut & Order', icon: <ShoppingBag className="w-3.5 h-3.5" />, enabled: features?.bomTab !== false },
               { id: ProjectSubTab.MANIFEST, label: 'Manifest', icon: <ClipboardList className="w-3.5 h-3.5" />, enabled: true },
               { id: ProjectSubTab.DEVELOP, label: 'Estimate', icon: <Calculator className="w-3.5 h-3.5" />, enabled: features?.costingTab !== false },
@@ -635,94 +645,38 @@ const ProjectList: React.FC<ProjectListProps> = ({
               onOpenInDrafting={onOpenInDrafting}
             />
           )}
+          {activeProjectTab === ProjectSubTab.QA && onUpdateQaChecklists && (
+            <ProjectQaTab
+              project={p}
+              onUpdateQaChecklists={onUpdateQaChecklists}
+            />
+          )}
           {activeProjectTab === ProjectSubTab.MANIFEST && (
             <ProjectManifestTab project={p} onDeleteManifestEntry={onDeleteManifestEntry} />
           )}
 
           {activeProjectTab === ProjectSubTab.DEVELOP && (
-            <div className="space-y-6 animate-in fade-in duration-500">
-              <div className="bg-slate-900 rounded-[48px] p-8 text-white shadow-2xl space-y-8 relative overflow-hidden border border-white/5">
-                <div className="flex justify-between items-center relative z-10">
-                  <div>
-                    <h3 className="text-xl font-black uppercase tracking-tight">Project Estimate</h3>
-                    <p className="text-[11px] font-black text-indigo-400 uppercase tracking-[0.2em] mt-1">Advanced Estimation Engine</p>
-                  </div>
-                  <TrendingUp className="w-8 h-8 text-indigo-500 opacity-40" />
-                </div>
-
-                <div className="grid grid-cols-1 gap-6">
-                  <div className="space-y-3">
-                    <div className="flex justify-between px-1">
-                      <label className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Shop Labor Rate</label>
-                      <span className="text-[11px] font-black text-indigo-400">${laborRate}/hr</span>
-                    </div>
-                    <input type="range" min="40" max="150" value={laborRate} onChange={e => setLaborRate(parseInt(e.target.value, 10))} className="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500" />
-                  </div>
-
-                  <div className="space-y-3">
-                    <div className="flex justify-between px-1">
-                      <label className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Job Complexity Factor</label>
-                      <span className="text-[11px] font-black text-amber-400">x{complexity.toFixed(1)}</span>
-                    </div>
-                    <input type="range" min="1" max="3" step="0.1" value={complexity} onChange={e => setComplexity(parseFloat(e.target.value))} className="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500" />
-                  </div>
-                </div>
-
-                <div className="bg-white/5 rounded-2xl p-6 border border-white/5 space-y-4">
-                  <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-3">
-                      <Clock className="w-4 h-4 text-slate-400" />
-                      <span className="text-[11px] font-black uppercase text-slate-400">Est. Labor Time</span>
-                    </div>
-                    <span className="text-xl font-black tabular-nums">{projectEstimates?.hours.toFixed(1)} <small className="text-[11px] opacity-60">HRS</small></span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-3">
-                      <DollarSign className="w-4 h-4 text-emerald-500" />
-                      <span className="text-[11px] font-black uppercase text-slate-400">Est. Project Total</span>
-                    </div>
-                    <span className="text-xl font-black text-emerald-500 tabular-nums">${projectEstimates?.total.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-                  </div>
-                </div>
-
-                {specError && (
-                  <div className="bg-amber-500/15 border border-amber-500/30 rounded-2xl p-4 text-xs font-bold text-amber-300 flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>{specError}</span>
-                  </div>
-                )}
-
-                <button
-                  onClick={async () => {
-                    setIsDeveloping(true);
-                    setSpecError(null);
-                    try {
-                      const prompt = `Calculate detailed specs for project: ${p.name}. Metal Area: ${bomSummary?.totalSqFt} sqft. Complexity: ${complexity}. Labor Rate: ${laborRate}.`;
-                      const spec = await developProjectSpec(prompt);
-                      if (spec && onUpdateSpec) onUpdateSpec(p.id, spec);
-                    } catch (e: any) {
-                      setSpecError(e?.message || 'Failed to generate AI specification.');
-                    } finally {
-                      setIsDeveloping(false);
-                    }
-                  }}
-                  disabled={isDeveloping}
-                  className="w-full py-5 bg-indigo-600 text-white rounded-3xl font-black uppercase tracking-[0.2em] text-[11px] shadow-xl active:scale-95 disabled:opacity-50 transition-all flex items-center justify-center gap-3"
-                >
-                  {isDeveloping ? <Activity className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                  Generate AI Engineering Spec
-                </button>
-              </div>
-
-              {p.developmentSpec && (
-                <div className="space-y-4 animate-in slide-in-from-bottom-6">
-                  <SpecSection title="Recommended Systems" items={p.developmentSpec.recommendedSystems || []} icon={<Settings className="text-indigo-400" />} />
-                  <SpecSection title="Material Checklist" items={p.developmentSpec.materialChecklist || []} icon={<ClipboardList className="text-cyan-400" />} />
-                  <SpecSection title="Engineering Challenges" items={p.developmentSpec.engineeringChallenges || []} icon={<AlertTriangle className="text-amber-400" />} />
-                  <SpecSection title="Safety Requirements" items={p.developmentSpec.safetyRequirements || []} icon={<ShieldAlert className="text-rose-400" />} />
-                </div>
-              )}
-            </div>
+            <ProjectEstimateTab
+              project={p}
+              bomSummary={bomSummary}
+              onUpdateBidConfig={onUpdateBidConfig}
+              isDeveloping={isDeveloping}
+              specError={specError}
+              SpecSection={SpecSection}
+              onDevelopSpec={async (rate, mult) => {
+                setIsDeveloping(true);
+                setSpecError(null);
+                try {
+                  const prompt = `Calculate detailed specs for project: ${p.name}. Metal Area: ${bomSummary?.totalSqFt} sqft. Complexity: ${mult.toFixed(2)}. Labor Rate: ${rate}.`;
+                  const spec = await developProjectSpec(prompt);
+                  if (spec && onUpdateSpec) onUpdateSpec(p.id, spec);
+                } catch (e: any) {
+                  setSpecError(e?.message || 'Failed to generate AI specification.');
+                } finally {
+                  setIsDeveloping(false);
+                }
+              }}
+            />
           )}
 
           {activeProjectTab === ProjectSubTab.MATERIALS && (
