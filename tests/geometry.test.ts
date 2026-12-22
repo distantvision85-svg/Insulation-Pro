@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { computeImpliedInsulationThickness, computeScaleFromCaliper, matchNearestPipeByOD, measurePixelDistance, resolveReferencePipeOD, snapPointToStrongestEdge } from '../utils/cameraMeasureCalc';
 import { encodeQrMatrix, buildQrCodeSvg } from '../utils/qrCode';
 import { APP_VERSION } from '../constants';
@@ -1908,7 +1909,7 @@ test('v3.24.0: real ISO/IEC 18004 QR encoder, ZIP CRC-32 validation, metric mm D
   assert.ok(metDxf.includes('134.9375'), 'metric DXF emits exact 25.4x mm radius');
 
   // 4. Unified version constant
-  assert.equal(APP_VERSION, '3.26.0');
+  assert.equal(APP_VERSION, '3.26.1');
 });
 
 test('v3.24.1: TrueWyeModule computes exact 3-way double-miter geometry for 90° and 120° splits', () => {
@@ -2053,4 +2054,9 @@ test('v3.26.0: all 21 layout schemas stay synced with module geometry (bullhead,
   assert.ok(getLayoutFieldSchema('expansion-joint').primaryFields.some(f => f.key === 'branchDiameter'));
   assert.ok(getLayoutFieldSchema('pipe-sphere').geometryFields.some(f => f.key === 'offset'));
   assert.ok(getLayoutFieldSchema('pipe-on-cone').primaryFields.some(f => f.key === 'sideWidth'));
+});
+
+test('v3.26.1: service worker CACHE_NAME stays synced with APP_VERSION', () => {
+  const swText = fs.readFileSync('public/sw.js', 'utf-8');
+  assert.ok(swText.includes(`insulation-pro-v${APP_VERSION}`), `public/sw.js CACHE_NAME must match APP_VERSION (${APP_VERSION})`);
 });

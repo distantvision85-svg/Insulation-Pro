@@ -29,6 +29,15 @@ function precacheManifestPlugin(): Plugin {
         JSON.stringify(Array.from(urls), null, 2) + '\n',
         'utf-8'
       );
+      const swPath = path.join(distDir, 'sw.js');
+      if (fs.existsSync(swPath)) {
+        const swSrc = fs.readFileSync(swPath, 'utf-8');
+        const stamped = swSrc.replace(
+          /const CACHE_NAME = 'insulation-pro-v[^']+';/,
+          `const CACHE_NAME = 'insulation-pro-v${pkg.version || '3.26.1'}';`
+        );
+        fs.writeFileSync(swPath, stamped, 'utf-8');
+      }
     },
   };
 }

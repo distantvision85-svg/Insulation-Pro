@@ -67,60 +67,6 @@ export const SquareToRoundModule: LayoutModule = {
     };
   },
 
-  Inputs: ({ params, setParams, settings }) => (
-    <div className="space-y-6 pb-20 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="bg-slate-900 p-6 rounded-[40px] border border-white/5 shadow-2xl space-y-6">
-        <div className="flex items-center gap-2 px-1">
-          <Box className="w-4 h-4 text-indigo-400" />
-          <label className="text-[11px] font-black text-white uppercase tracking-widest">Base Plane</label>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Width (X)</label>
-            <NumericInput min={1} value={params.sideLength ?? 10} onChange={v => setParams({ ...params, sideLength: v })} className="w-full bg-slate-800 p-4 rounded-2xl text-white border border-white/5 outline-none" />
-          </div>
-          <div className="space-y-1">
-            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Length (Y)</label>
-            <NumericInput min={1} value={params.sideWidth ?? 10} onChange={v => setParams({ ...params, sideWidth: v })} className="w-full bg-slate-800 p-4 rounded-2xl text-white border border-white/5 outline-none" />
-          </div>
-        </div>
-      </div>
-      <div className="bg-slate-900 p-6 rounded-[40px] border border-white/5 shadow-2xl space-y-6">
-        <div className="flex items-center gap-2 px-1">
-          <Layers className="w-4 h-4 text-cyan-400" />
-          <label className="text-[11px] font-black text-white uppercase tracking-widest">Top Interface</label>
-        </div>
-        <div className="grid grid-cols-3 gap-3">
-          <div className="space-y-1">
-            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Top OD</label>
-            <NumericInput min={1} value={params.branchDiameter ?? 6} onChange={v => setParams({ ...params, branchDiameter: v })} className="w-full bg-slate-800 p-3 rounded-2xl text-white border border-white/5 outline-none" />
-          </div>
-          <div className="space-y-1">
-            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Height</label>
-            <NumericInput min={0.5} value={params.height ?? 12} onChange={v => setParams({ ...params, height: v })} className="w-full bg-slate-800 p-3 rounded-2xl text-white border border-white/5 outline-none" />
-          </div>
-          <div className="space-y-1">
-            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Insulation</label>
-            <div className="relative">
-              <select
-                value={params.insulationThickness ?? 0}
-                onChange={e => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}
-                className="w-full bg-slate-800 p-3 pr-7 rounded-2xl text-white border border-white/5 appearance-none outline-none"
-              >
-                {getInsulationThicknessOptions(params.insulationThickness ?? 0).map((v) => (
-                  <option key={v} value={v}>
-                    {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  ),
-
   Renderer: ({ view, params }) => {
     const insul = Math.max(0, params.insulationThickness ?? 0);
     const baseW = (params.sideLength || 10) + (2 * insul);

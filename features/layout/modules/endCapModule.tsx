@@ -216,8 +216,6 @@ export const EndCap1PcModule: LayoutModule = {
     };
   },
 
-  Inputs: (props) => <SharedInputs {...props} showSplitLap={false} />,
-
   Renderer: ({ view, params }) => {
     const { pipeOD, pipeR, jacketOD, jacketR, flange, cutR } = resolveEndCapDims(params);
     const scale = 88 / Math.max(cutR, 4);
@@ -364,8 +362,6 @@ export const EndCap2PcModule: LayoutModule = {
       },
     };
   },
-
-  Inputs: (props) => <SharedInputs {...props} showSplitLap={true} />,
 
   Renderer: ({ view, params }) => {
     const { pipeOD, pipeR, jacketOD, jacketR, flange, lap, cutR } = resolveEndCapDims(params);

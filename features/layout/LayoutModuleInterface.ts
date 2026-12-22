@@ -12,7 +12,7 @@ export interface LayoutModule {
     chords?: CalculationResult[];
     validation: LayoutValidation;
   };
-  Inputs: React.FC<{
+  Inputs?: React.FC<{
     params: LayoutParams;
     setParams: (params: any) => void;
     pipeSpecs: GlobalPipeSpecs;

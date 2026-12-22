@@ -108,85 +108,6 @@ export const OffsetTeeModule: LayoutModule = {
     };
   },
 
-  Inputs: ({ params, setParams, settings }) => {
-    const hdrNom = params.mainNominal || '10';
-    const brNom = params.branchNominal || '4';
-    return (
-      <div className="space-y-4 pb-10 animate-in fade-in">
-        <div className="bg-slate-900 p-6 rounded-[36px] border border-white/5 shadow-2xl space-y-4">
-          <div className="flex items-center gap-2 px-1">
-            <ArrowLeftRight className="w-4 h-4 text-orange-400" />
-            <span className="text-[11px] font-black text-white uppercase tracking-widest">Offset Branch Spec</span>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Header NPS</label>
-              <div className="relative">
-                <select
-                  value={hdrNom}
-                  onChange={(e) => {
-                    const s = PIPE_SIZES.find((p) => p.nominal === e.target.value);
-                    if (s) setParams({ ...params, mainNominal: s.nominal, mainDiameter: s.ips });
-                  }}
-                  className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 appearance-none outline-none"
-                >
-                  {PIPE_SIZES.filter((p) => p.ips > 0).map((p) => <option key={p.nominal} value={p.nominal}>{p.nominal}" NPS</option>)}
-                </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
-              </div>
-            </div>
-            <div className="space-y-1">
-              <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Branch NPS</label>
-              <div className="relative">
-                <select
-                  value={brNom}
-                  onChange={(e) => {
-                    const s = PIPE_SIZES.find((p) => p.nominal === e.target.value);
-                    if (s) setParams({ ...params, branchNominal: s.nominal, branchDiameter: s.ips });
-                  }}
-                  className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 appearance-none outline-none"
-                >
-                  {PIPE_SIZES.filter((p) => p.ips > 0).map((p) => <option key={p.nominal} value={p.nominal}>{p.nominal}" NPS</option>)}
-                </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
-              </div>
-            </div>
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            <div className="space-y-1">
-              <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Offset e (in)</label>
-              <NumericInput value={params.offset ?? 1.5} onChange={(v) => setParams({ ...params, offset: v })} className="w-full h-10 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
-            </div>
-            <div className="space-y-1">
-              <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Insulation</label>
-              <select
-                value={params.insulationThickness ?? 1.5}
-                onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}
-                className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none"
-              >
-                {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).map((v) => (
-                  <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}</option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1">
-              <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Lap</label>
-              <select
-                value={params.lap ?? settings?.defaultLap ?? 2}
-                onChange={(e) => setParams({ ...params, lap: parseFloat(e.target.value) })}
-                className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none"
-              >
-                {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 2).map((v) => (
-                  <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  },
-
   Renderer: ({ view, params, ordinates }) => {
     const insul = Math.max(0, params.insulationThickness ?? 1.5);
     const hdrOD = (params.mainDiameter || getPipeOD(params.mainNominal, 10.75)) + 2 * insul;
@@ -412,68 +333,6 @@ export const TrueWyeModule: LayoutModule = {
       validation: { isFeasible: true, metrics: [] },
     };
   },
-
-  Inputs: ({ params, setParams, settings }) => (
-    <div className="space-y-4 pb-10 animate-in fade-in">
-      <div className="bg-slate-900 p-6 rounded-[36px] border border-white/5 shadow-2xl space-y-4">
-        <div className="flex items-center gap-2 px-1">
-          <GitBranch className="w-4 h-4 text-cyan-400" />
-          <span className="text-[11px] font-black text-white uppercase tracking-widest">True Wye / Breeching Spec</span>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Common Pipe NPS</label>
-            <select
-              value={params.mainNominal || '8'}
-              onChange={(e) => {
-                const s = PIPE_SIZES.find((p) => p.nominal === e.target.value);
-                if (s) setParams({ ...params, mainNominal: s.nominal, mainDiameter: s.ips });
-              }}
-              className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none"
-            >
-              {PIPE_SIZES.filter((p) => p.ips > 0).map((p) => <option key={p.nominal} value={p.nominal}>{p.nominal}" NPS</option>)}
-            </select>
-          </div>
-          <div className="space-y-1">
-            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Included Split Angle</label>
-            <select
-              value={params.angle || 90}
-              onChange={(e) => setParams({ ...params, angle: parseInt(e.target.value, 10) })}
-              className="w-full h-11 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none"
-            >
-              {[45, 60, 90, 120].map((v) => <option key={v} value={v}>{v}° Included</option>)}
-            </select>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Insulation</label>
-            <select
-              value={params.insulationThickness ?? 1.5}
-              onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}
-              className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none"
-            >
-              {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).map((v) => (
-                <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}</option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1">
-            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Lap</label>
-            <select
-              value={params.lap ?? settings?.defaultLap ?? 1.5}
-              onChange={(e) => setParams({ ...params, lap: parseFloat(e.target.value) })}
-              className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none"
-            >
-              {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 1.5).map((v) => (
-                <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </div>
-    </div>
-  ),
 
   Renderer: ({ view, params, ordinates }) => {
     const g = computeTrueWyeGeometry(params);
@@ -845,49 +704,6 @@ export const PipeOnConeModule: LayoutModule = {
       validation: { isFeasible: d1 > d2 && brOD < d2, metrics: [] },
     };
   },
-
-  Inputs: ({ params, setParams, settings }) => (
-    <div className="space-y-4 pb-10 animate-in fade-in">
-      <div className="bg-slate-900 p-6 rounded-[36px] border border-white/5 shadow-2xl space-y-4">
-        <div className="flex items-center gap-2 px-1">
-          <Compass className="w-4 h-4 text-emerald-400" />
-          <span className="text-[11px] font-black text-white uppercase tracking-widest">Pipe-on-a-Cone Spec</span>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Cone D₁ Base (in)</label>
-            <NumericInput min={4} value={params.mainDiameter ?? 14} onChange={(v) => setParams({ ...params, mainDiameter: v })} className="w-full h-10 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
-          </div>
-          <div className="space-y-1">
-            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Cone D₂ Top (in)</label>
-            <NumericInput min={2} value={params.branchDiameter ?? 6} onChange={(v) => setParams({ ...params, branchDiameter: v })} className="w-full h-10 bg-slate-800 rounded-xl px-3 text-[11px] font-black text-white border border-white/5 outline-none" />
-          </div>
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          <div className="space-y-1">
-            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Branch OD</label>
-            <NumericInput min={1} value={params.sideWidth ?? 4.5} onChange={(v) => setParams({ ...params, sideWidth: v })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none" />
-          </div>
-          <div className="space-y-1">
-            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Cone H (in)</label>
-            <NumericInput min={4} value={params.height ?? 16} onChange={(v) => setParams({ ...params, height: v })} className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none" />
-          </div>
-          <div className="space-y-1">
-            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Insulation</label>
-            <select
-              value={params.insulationThickness ?? 1.5}
-              onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}
-              className="w-full h-10 bg-slate-800 rounded-xl px-2 text-[11px] font-black text-white border border-white/5 outline-none"
-            >
-              {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).map((v) => (
-                <option key={v} value={v}>{formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </div>
-    </div>
-  ),
 
   Renderer: ({ view, params, ordinates }) => {
     const insul = Math.max(0, params.insulationThickness ?? 1.5);
