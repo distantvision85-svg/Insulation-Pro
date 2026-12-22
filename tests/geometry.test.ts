@@ -1,3 +1,5 @@
+import { ASME_B16_5_FLANGES, ASME_B16_10_VALVES, normalizePressureClass } from '../utils/pipingCatalog';
+import { ANSI_PIPE_SCHEDULES, WELD_FITTING_TAKEOFFS, ISO_PID_ABBREVIATIONS, HYDROSTATIC_TEST_RATINGS, calcOffset45Travel, inchesToDecimalFeet } from '../utils/pocketReference';
 import { createChecklistFromTemplate, summarizeQaChecklist, buildQaReportHtml } from '../utils/qaChecklists';
 import { calculateProjectBid, parseNominalInches as parseBidNominalInches, getStraightPipeMhPerLf, buildBidCsv } from '../utils/bidEstimator';
 import { clampPct, nextPinNumber, cyclePinStatus, summarizePinStatuses, buildSampleIsometricDataUrl } from '../utils/isometricPins';
@@ -1912,7 +1914,7 @@ test('v3.24.0: real ISO/IEC 18004 QR encoder, ZIP CRC-32 validation, metric mm D
   assert.ok(metDxf.includes('134.9375'), 'metric DXF emits exact 25.4x mm radius');
 
   // 4. Unified version constant
-  assert.equal(APP_VERSION, '3.30.0');
+  assert.equal(APP_VERSION, '3.31.0');
 });
 
 test('v3.24.1: TrueWyeModule computes exact 3-way double-miter geometry for 90° and 120° splits', () => {
@@ -2241,4 +2243,38 @@ test('v3.30.0: Bid & Man-Hour Estimator calculates NIA production rates, crew-da
     bid
   );
   assert.ok(csv.includes('GRAND BID TOTAL'));
+});
+
+
+test('v3.31.0: High-Pressure 900# & 1500# Flanges/Valves and Pocket Tradesman/RAFF Reference tables', () => {
+  assert.equal(normalizePressureClass(900), 900);
+  assert.equal(normalizePressureClass(1500), 1500);
+  assert.equal(ASME_B16_5_FLANGES[900]['6'].od, 15.0);
+  assert.equal(ASME_B16_5_FLANGES[900]['6'].rtjRing, 'R45');
+  assert.equal(ASME_B16_5_FLANGES[1500]['6'].od, 15.5);
+  assert.equal(ASME_B16_5_FLANGES[1500]['6'].rtjRing, 'R46');
+  assert.equal(ASME_B16_10_VALVES[900]['6'].gate, 24.0);
+  assert.equal(ASME_B16_10_VALVES[1500]['6'].gate, 27.75);
+
+  assert.ok(ANSI_PIPE_SCHEDULES.some(r => r.nps === '60' && r.odIn === 60.0));
+  assert.ok(WELD_FITTING_TAKEOFFS.some(r => r.nps === '6' && r.el90LrIn === 9.0));
+  assert.ok(ISO_PID_ABBREVIATIONS.some(a => a.code === 'BOP'));
+  assert.equal(HYDROSTATIC_TEST_RATINGS.find(h => h.pressureClass === '1500#')?.maxPsi, 5575);
+  assert.ok(Math.abs(calcOffset45Travel(10) - 14.1421356) < 1e-4);
+  assert.ok(Math.abs(inchesToDecimalFeet(6) - 0.5) < 1e-6);
+});
+
+
+test('v3.31.0: ConeModule derives Large End OD and Bevel Run from Small OD, Bevel Angle, and Insulation Thickness', () => {
+  const out45 = ConeModule.calculate(makeParams('cone', { branchDiameter: 6.625, insulationThickness: 2.0, angle: 45 }));
+  const d1_45 = Number(out45.results.find(r => r.label === 'Large End OD (D1)')?.value);
+  const h_45 = Number(out45.results.find(r => r.label.startsWith('Bevel Run'))?.value);
+  assert.ok(Math.abs(d1_45 - 10.625) < 1e-3);
+  assert.ok(Math.abs(h_45 - 2.0) < 1e-3);
+
+  const out30 = ConeModule.calculate(makeParams('cone', { branchDiameter: 4.5, insulationThickness: 1.5, angle: 30 }));
+  const d1_30 = Number(out30.results.find(r => r.label === 'Large End OD (D1)')?.value);
+  const h_30 = Number(out30.results.find(r => r.label.startsWith('Bevel Run'))?.value);
+  assert.ok(Math.abs(d1_30 - 7.5) < 1e-3);
+  assert.ok(Math.abs(h_30 - 1.5 / Math.tan((30 * Math.PI) / 180)) < 1e-2);
 });

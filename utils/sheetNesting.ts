@@ -135,7 +135,7 @@ export function computeProjectCutNesting(
       const p = item.parameters as any;
       const spec = calculateValveBoxSpec({
         nominal: p.nominal || p.plateRecord?.nominal || '6',
-        pressureClass: (p.pressureClass === 300 || p.pressureClass === 600 ? p.pressureClass : 150) as PressureClass,
+        pressureClass: (p.pressureClass === 300 || p.pressureClass === 600 || p.pressureClass === 900 || p.pressureClass === 1500 ? p.pressureClass : 150) as PressureClass,
         componentType: (p.componentType || p.plateRecord?.componentType || 'gate') as CatalogComponentType,
         insulationThickness: Math.max(0.5, Number(p.insulationThickness ?? p.thickness ?? 1.5)),
         boltPullClearance: p.boltPullClearance,
@@ -735,7 +735,7 @@ export function computeSingleLayoutNesting(
   } else if (params.type === 'valve-box') {
     const spec = calculateValveBoxSpec({
       nominal: params.nominal || params.mainNominal || '6',
-      pressureClass: (params.pressureClass === 300 || params.pressureClass === 600 ? params.pressureClass : 150) as PressureClass,
+      pressureClass: (params.pressureClass === 300 || params.pressureClass === 600 || params.pressureClass === 900 || params.pressureClass === 1500 ? params.pressureClass : 150) as PressureClass,
       componentType: (params.componentType as CatalogComponentType) || 'gate',
       insulationThickness: Math.max(0.5, params.insulationThickness ?? params.thickness ?? 1.5),
       boltPullClearance: params.boltPullClearance,

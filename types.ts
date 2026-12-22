@@ -425,7 +425,7 @@ export interface LayoutParams {
   schedule?: PipeSchedule;
   mainNominal?: string;
   branchNominal?: string;
-  pressureClass?: 150 | 300 | 600;
+  pressureClass?: 150 | 300 | 600 | 900 | 1500;
   componentType?: string;
   boltPullClearance?: number;
   bonnetHeight?: number;

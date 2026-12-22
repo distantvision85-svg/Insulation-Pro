@@ -346,7 +346,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
         const res = await scanDataPlatePhoto(base64);
         const normalizedNom = normalizeNominalFromPlate(res?.nominal);
         const cls: PressureClass =
-          Number(res?.pressureClass) === 300 ? 300 : Number(res?.pressureClass) === 600 ? 600 : 150;
+          ([300, 600, 900, 1500].includes(Number(res?.pressureClass)) ? Number(res?.pressureClass) : 150) as PressureClass;
         const validTypes = Object.keys(COMPONENT_LABELS) as CatalogComponentType[];
         const comp: CatalogComponentType = validTypes.includes(res?.componentType) ? res.componentType : 'gate';
         setPlateRecord({
@@ -1167,6 +1167,8 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                         <option value={150}>150#</option>
                         <option value={300}>300#</option>
                         <option value={600}>600#</option>
+                        <option value={900}>900#</option>
+                        <option value={1500}>1500#</option>
                       </select>
                     </div>
                     <div>

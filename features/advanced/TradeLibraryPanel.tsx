@@ -20,6 +20,7 @@ import {
 } from '../../utils/tradeNotebooks';
 import { DRAFTING_DATABASE } from '../layout/DraftingDatabase';
 import TradeNotebookDiagram from './TradeNotebookDiagram';
+import PocketReferencePanel from './PocketReferencePanel';
 
 interface TradeLibraryPanelProps {
   materialsGuide: MaterialGuideEntry[];
@@ -45,6 +46,7 @@ const TradeLibraryPanel: React.FC<TradeLibraryPanelProps> = ({
   const [openSystemId, setOpenSystemId] = useState<string | null>(null);
   const [showProcedures, setShowProcedures] = useState(false);
   const [showAiSearch, setShowAiSearch] = useState(false);
+  const [libraryMode, setLibraryMode] = useState<'pocket' | 'notebooks'>('pocket');
 
   const q = offlineQuery.trim().toLowerCase();
 
@@ -147,7 +149,34 @@ const TradeLibraryPanel: React.FC<TradeLibraryPanelProps> = ({
           </button>
         </div>
 
-        <div className="relative">
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setLibraryMode('pocket')}
+            className={`min-h-[44px] rounded-2xl text-xs font-black uppercase tracking-wider border transition-all ${
+              libraryMode === 'pocket'
+                ? 'bg-orange-600 text-white border-orange-500'
+                : 'bg-slate-800/80 text-slate-300 border-white/10'
+            }`}
+          >
+            Pocket Ref (150#–1500#)
+          </button>
+          <button
+            type="button"
+            onClick={() => setLibraryMode('notebooks')}
+            className={`min-h-[44px] rounded-2xl text-xs font-black uppercase tracking-wider border transition-all ${
+              libraryMode === 'notebooks'
+                ? 'bg-indigo-600 text-white border-indigo-500'
+                : 'bg-slate-800/80 text-slate-300 border-white/10'
+            }`}
+          >
+            Notebooks &amp; Systems
+          </button>
+        </div>
+
+        {libraryMode === 'notebooks' && (
+        <>
+                <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             value={offlineQuery}
@@ -203,7 +232,14 @@ const TradeLibraryPanel: React.FC<TradeLibraryPanelProps> = ({
             </div>
           </div>
         )}
+        </>
+        )}
       </div>
+
+      {libraryMode === 'pocket' ? (
+        <PocketReferencePanel />
+      ) : (
+      <>
 
       {/* AI Response Card (when online query was run) */}
       {libResponse && (
@@ -533,6 +569,8 @@ const TradeLibraryPanel: React.FC<TradeLibraryPanelProps> = ({
           factual fair-use citations to ASTM/MICA/TIAC/SMACNA designations.
         </p>
       </div>
+      </>
+      )}
     </div>
   );
 };

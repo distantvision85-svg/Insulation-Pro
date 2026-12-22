@@ -95,7 +95,7 @@ const FACTORY_DEFAULTS: Record<string, any> = {
   'tee': { lap: 2, angle: 90, startNumber: 1, ordinateCount: 12, branchDiameter: 0, mainDiameter: 0 },
   'bullhead-tee': { lap: 2, angle: 90, startNumber: 1, ordinateCount: 12, mainNominal: '6', branchNominal: '8', insulationThickness: 1.5 },
   'gored-elbow': { radiusType: 'LR', numPieces: 4, angle: 90, lap: 2, startNumber: 7, ordinateCount: 12, lapOrdinate: 4 },
-  'cone': { beadCrimpAllowance: 0.5, lap: 2, height: 3, insulationThickness: 1.5 },
+  'cone': { beadCrimpAllowance: 0.5, lap: 2, angle: 45, insulationThickness: 1.5 },
   'endcap-1pc': { mainDiameter: 6.625, insulationThickness: 1.5, beadCrimpAllowance: 0.75 },
   'endcap-2pc': { mainDiameter: 6.625, insulationThickness: 1.5, beadCrimpAllowance: 0.75, lap: 1.0 },
   'valve-box': { nominal: '6', mainDiameter: 6.625, pressureClass: 150, componentType: 'gate', insulationThickness: 1.5, boltPullClearance: 2.5, lap: 1.5 },
@@ -704,55 +704,6 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
               );
             })()}
 
-            {/* Sticky Live Readout & Quick Action Bar */}
-            <div className="sticky bottom-0 z-20 -mx-4 px-4 py-2.5 bg-slate-950/95 backdrop-blur-md border-t border-white/10 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-3 min-w-0 overflow-hidden">
-                {results.slice(0, 2).map((res, idx) => {
-                  const shortLabel = res.label
-                    .replace(/Total Stretchout/i, 'Stretch')
-                    .replace(/Division Step/i, 'Step')
-                    .replace(/Outer Circumference/i, 'Outer Circ');
-                  const numVal = typeof res.value === 'number' ? res.value : parseFloat(String(res.value));
-                  const isInches = res.unit === 'in' || res.unit === '"';
-                  const formatted = isInches && Number.isFinite(numVal)
-                    ? formatLength(numVal, settings.unitSystem, settings.precision, settings.imperialDisplay)
-                    : { value: String(res.value), unit: res.unit };
-                  return (
-                    <div key={idx} className="min-w-0">
-                      <span className="block text-xs font-bold text-slate-400 truncate leading-none">{shortLabel}</span>
-                      <span className={`text-sm font-black tabular-nums whitespace-nowrap ${idx === 0 ? 'text-orange-400' : 'text-emerald-400'}`}>
-                        {formatted.value} <small className="text-xs font-bold opacity-80">{formatted.unit}</small>
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab(SubTab.RESULTS)}
-                  className="min-h-[48px] px-3 rounded-xl bg-slate-800 border border-white/15 text-white text-xs font-black active:scale-95 transition-all"
-                >
-                  Guide
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab(SubTab.DRAWING)}
-                  className="min-h-[48px] px-3.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-black flex items-center gap-1.5 active:scale-95 transition-all"
-                >
-                  <PenTool className="w-4 h-4" /> Board
-                </button>
-                {onSave && (
-                  <button
-                    type="button"
-                    onClick={() => setShowSaveDialog(true)}
-                    className="min-h-[48px] px-3 rounded-xl bg-slate-800 border border-white/15 text-white text-xs font-bold active:scale-95 transition-all"
-                  >
-                    Save
-                  </button>
-                )}
-              </div>
-            </div>
           </div>
         )}
 

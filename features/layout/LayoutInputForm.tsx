@@ -346,7 +346,7 @@ const LayoutInputForm: React.FC<LayoutInputFormProps> = ({
         <div key={String(field.key)} className="bg-slate-800/70 border border-white/10 rounded-2xl p-3 space-y-2">
           <label className="text-xs font-bold text-slate-200 block">{field.label}</label>
           <div className="grid grid-cols-3 gap-1.5">
-            {([150, 300, 600] as const).map((cls) => (
+            {([150, 300, 600, 900, 1500] as const).map((cls) => (
               <button
                 key={cls}
                 type="button"

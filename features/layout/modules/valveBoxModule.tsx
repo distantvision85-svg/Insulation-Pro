@@ -22,7 +22,7 @@ const COLORS = {
 function resolveBox(params: any) {
   const nominal = params.nominal || params.mainNominal || '6';
   const pressureClass: PressureClass =
-    params.pressureClass === 300 || params.pressureClass === 600 ? params.pressureClass : 150;
+    (params.pressureClass === 300 || params.pressureClass === 600 || params.pressureClass === 900 || params.pressureClass === 1500 ? params.pressureClass : 150);
   const componentType: CatalogComponentType = (params.componentType as CatalogComponentType) || 'gate';
   const insulationThickness = Math.max(0.5, params.insulationThickness ?? params.thickness ?? 1.5);
   const boltPullClearance = params.boltPullClearance !== undefined ? Number(params.boltPullClearance) : undefined;

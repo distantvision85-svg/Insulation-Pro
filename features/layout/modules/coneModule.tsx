@@ -15,18 +15,32 @@ const COLORS = {
   AXIS: "rgba(255, 255, 255, 0.25)",
 };
 
-function resolveConeDims(params: any) {
-  const insul = params.insulationThickness ?? 1.5;
-  const pipeOD = params.branchDiameter || params.mainDiameter || 6.625;
-  // Default bevel endcap tapers from insulated jacket OD down to bare pipe OD
-  const rawD1 = params.mainDiameter && params.branchDiameter && params.mainDiameter > params.branchDiameter
-    ? params.mainDiameter
-    : pipeOD + insul * 2;
-  const rawD2 = params.branchDiameter && params.mainDiameter && params.mainDiameter > params.branchDiameter
-    ? params.branchDiameter
-    : pipeOD;
-  const h = params.height || Math.max(insul, 1.5);
-  return { d1: rawD1, d2: rawD2, h, insul };
+export function resolveConeDims(params: any) {
+  const insul = Math.max(0.25, Number(params.insulationThickness ?? 1.5));
+  const hasExplicitAngle = typeof params.angle === 'number' && Number.isFinite(params.angle) && params.angle > 0;
+  const bevelAngleDeg = Math.max(5, Math.min(85, hasExplicitAngle ? Number(params.angle) : 45));
+  const bevelRad = (bevelAngleDeg * Math.PI) / 180;
+
+  // Legacy explicit frustum mode only when no bevel angle is set and mainDiameter > branchDiameter
+  const useLegacyFrustum =
+    !hasExplicitAngle &&
+    params.mainDiameter &&
+    params.branchDiameter &&
+    params.mainDiameter > params.branchDiameter;
+
+  if (useLegacyFrustum) {
+    const d1 = Number(params.mainDiameter);
+    const d2 = Number(params.branchDiameter);
+    const h = Number(params.height) || Math.max((d1 - d2) / 2, 1.5);
+    const derivedAngle = (Math.atan2((d1 - d2) / 2, h) * 180) / Math.PI;
+    return { d1, d2, h, insul, bevelAngleDeg: derivedAngle };
+  }
+
+  // Standard pipe-to-insulation bevel: derived from Small End OD, Insulation Thickness, and Bevel Angle
+  const d2 = Number(params.branchDiameter || params.mainDiameter || 6.625);
+  const d1 = d2 + insul * 2;
+  const h = insul / Math.tan(bevelRad);
+  return { d1, d2, h, insul, bevelAngleDeg };
 }
 
 export const ConeModule: LayoutModule = {
@@ -35,7 +49,7 @@ export const ConeModule: LayoutModule = {
   procedure: DRAFTING_DATABASE['cone'],
 
   calculate: (params) => {
-    const { d1, d2, h } = resolveConeDims(params);
+    const { d1, d2, h, bevelAngleDeg } = resolveConeDims(params);
     const bead = params.beadCrimpAllowance ?? 0.5;
     const lap = params.lap ?? 2;
 
@@ -63,6 +77,8 @@ export const ConeModule: LayoutModule = {
 
     return {
       results: [
+        { label: 'Large End OD (D1)', value: d1.toFixed(3), unit: 'in' },
+        { label: `Bevel Run (${bevelAngleDeg.toFixed(0)}°)`, value: h.toFixed(3), unit: 'in' },
         { label: 'Outer Arc (π·D1)', value: circ.toFixed(3), unit: 'in' },
         { label: 'Inner Arc (π·D2)', value: innerCirc.toFixed(3), unit: 'in' },
         { label: 'True Slant Height', value: slant.toFixed(3), unit: 'in' },

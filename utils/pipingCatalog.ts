@@ -1,6 +1,12 @@
 import { PIPE_SIZES } from '../constants';
 
-export type PressureClass = 150 | 300 | 600;
+export type PressureClass = 150 | 300 | 600 | 900 | 1500;
+
+export function normalizePressureClass(raw: unknown): PressureClass {
+  const n = Number(raw);
+  if (n === 300 || n === 600 || n === 900 || n === 1500) return n;
+  return 150;
+}
 export type CatalogComponentType =
   | 'gate'
   | 'globe'
@@ -22,6 +28,9 @@ export interface FlangeSpec {
   boltCount: number;
   boltDia: number;
   studLen: number;    // Standard RF stud bolt length (in)
+  wrenchSize?: string; // Heavy hex nut wrench size (in)
+  rtjStudLen?: number; // Ring Type Joint stud bolt length (in)
+  rtjRing?: string;    // ASME B16.20 RTJ Ring Number (e.g. R45)
 }
 
 export interface ValveFaceToFace {
@@ -180,7 +189,43 @@ export const ASME_B16_5_FLANGES: Record<PressureClass, Record<string, FlangeSpec
     '16':    { od: 27.00, thickness: 3.00, boltCircle: 23.75, boltCount: 20, boltDia: 1.500, studLen: 10.00 },
     '18':    { od: 29.25, thickness: 3.25, boltCircle: 25.75, boltCount: 20, boltDia: 1.625, studLen: 10.75 },
     '20':    { od: 32.00, thickness: 3.50, boltCircle: 28.50, boltCount: 24, boltDia: 1.625, studLen: 11.25 },
-    '24':    { od: 37.00, thickness: 4.00, boltCircle: 33.00, boltCount: 24, boltDia: 1.875, studLen: 13.00 },
+    '24':    { od: 37.00, thickness: 4.00, boltCircle: 33.00, boltCount: 24, boltDia: 1.875, studLen: 13.00, wrenchSize: '2-15/16', rtjStudLen: 13.50, rtjRing: 'R77' },
+  },
+  900: {
+    '1/2':   { od: 4.75,  thickness: 0.88, boltCircle: 3.25,  boltCount: 4,  boltDia: 0.750, studLen: 4.00,  wrenchSize: '1-1/4',   rtjStudLen: 4.25,  rtjRing: 'R12' },
+    '3/4':   { od: 5.12,  thickness: 1.00, boltCircle: 3.50,  boltCount: 4,  boltDia: 0.750, studLen: 4.25,  wrenchSize: '1-1/4',   rtjStudLen: 4.50,  rtjRing: 'R14' },
+    '1':     { od: 5.88,  thickness: 1.12, boltCircle: 4.00,  boltCount: 4,  boltDia: 0.875, studLen: 4.75,  wrenchSize: '1-7/16',  rtjStudLen: 5.00,  rtjRing: 'R16' },
+    '1-1/2': { od: 7.00,  thickness: 1.25, boltCircle: 4.88,  boltCount: 4,  boltDia: 1.000, studLen: 5.25,  wrenchSize: '1-5/8',   rtjStudLen: 5.50,  rtjRing: 'R20' },
+    '2':     { od: 8.50,  thickness: 1.50, boltCircle: 6.50,  boltCount: 8,  boltDia: 0.875, studLen: 5.50,  wrenchSize: '1-7/16',  rtjStudLen: 5.75,  rtjRing: 'R24' },
+    '3':     { od: 9.50,  thickness: 1.50, boltCircle: 7.50,  boltCount: 8,  boltDia: 0.875, studLen: 5.50,  wrenchSize: '1-7/16',  rtjStudLen: 5.75,  rtjRing: 'R31' },
+    '4':     { od: 11.50, thickness: 1.75, boltCircle: 9.25,  boltCount: 8,  boltDia: 1.125, studLen: 6.50,  wrenchSize: '1-13/16', rtjStudLen: 6.75,  rtjRing: 'R37' },
+    '6':     { od: 15.00, thickness: 2.19, boltCircle: 12.50, boltCount: 12, boltDia: 1.125, studLen: 7.50,  wrenchSize: '1-13/16', rtjStudLen: 7.75,  rtjRing: 'R45' },
+    '8':     { od: 18.50, thickness: 2.50, boltCircle: 15.50, boltCount: 12, boltDia: 1.375, studLen: 8.50,  wrenchSize: '2-3/16',  rtjStudLen: 8.75,  rtjRing: 'R49' },
+    '10':    { od: 21.50, thickness: 2.75, boltCircle: 18.50, boltCount: 16, boltDia: 1.375, studLen: 9.00,  wrenchSize: '2-3/16',  rtjStudLen: 9.25,  rtjRing: 'R53' },
+    '12':    { od: 24.00, thickness: 3.12, boltCircle: 21.00, boltCount: 20, boltDia: 1.375, studLen: 9.75,  wrenchSize: '2-3/16',  rtjStudLen: 10.00, rtjRing: 'R57' },
+    '14':    { od: 25.25, thickness: 3.38, boltCircle: 22.00, boltCount: 20, boltDia: 1.500, studLen: 10.50, wrenchSize: '2-3/8',   rtjStudLen: 11.00, rtjRing: 'R62' },
+    '16':    { od: 27.75, thickness: 3.50, boltCircle: 24.25, boltCount: 20, boltDia: 1.625, studLen: 11.00, wrenchSize: '2-9/16',  rtjStudLen: 11.50, rtjRing: 'R66' },
+    '18':    { od: 31.00, thickness: 4.00, boltCircle: 27.00, boltCount: 20, boltDia: 1.875, studLen: 12.75, wrenchSize: '2-15/16', rtjStudLen: 13.25, rtjRing: 'R70' },
+    '20':    { od: 33.75, thickness: 4.25, boltCircle: 29.50, boltCount: 20, boltDia: 2.000, studLen: 13.50, wrenchSize: '3-1/8',   rtjStudLen: 14.25, rtjRing: 'R74' },
+    '24':    { od: 41.00, thickness: 5.50, boltCircle: 35.50, boltCount: 20, boltDia: 2.500, studLen: 17.00, wrenchSize: '3-7/8',   rtjStudLen: 18.00, rtjRing: 'R78' },
+  },
+  1500: {
+    '1/2':   { od: 4.75,  thickness: 0.88, boltCircle: 3.25,  boltCount: 4,  boltDia: 0.750, studLen: 4.00,  wrenchSize: '1-1/4',   rtjStudLen: 4.25,  rtjRing: 'R12' },
+    '3/4':   { od: 5.12,  thickness: 1.00, boltCircle: 3.50,  boltCount: 4,  boltDia: 0.750, studLen: 4.25,  wrenchSize: '1-1/4',   rtjStudLen: 4.50,  rtjRing: 'R14' },
+    '1':     { od: 5.88,  thickness: 1.12, boltCircle: 4.00,  boltCount: 4,  boltDia: 0.875, studLen: 4.75,  wrenchSize: '1-7/16',  rtjStudLen: 5.00,  rtjRing: 'R16' },
+    '1-1/2': { od: 7.00,  thickness: 1.25, boltCircle: 4.88,  boltCount: 4,  boltDia: 1.000, studLen: 5.25,  wrenchSize: '1-5/8',   rtjStudLen: 5.50,  rtjRing: 'R20' },
+    '2':     { od: 8.50,  thickness: 1.50, boltCircle: 6.50,  boltCount: 8,  boltDia: 0.875, studLen: 5.50,  wrenchSize: '1-7/16',  rtjStudLen: 5.75,  rtjRing: 'R24' },
+    '3':     { od: 10.50, thickness: 1.88, boltCircle: 8.00,  boltCount: 8,  boltDia: 1.125, studLen: 6.75,  wrenchSize: '1-13/16', rtjStudLen: 7.00,  rtjRing: 'R35' },
+    '4':     { od: 12.25, thickness: 2.12, boltCircle: 9.50,  boltCount: 8,  boltDia: 1.250, studLen: 7.50,  wrenchSize: '2',       rtjStudLen: 7.75,  rtjRing: 'R39' },
+    '6':     { od: 15.50, thickness: 3.25, boltCircle: 12.50, boltCount: 12, boltDia: 1.375, studLen: 10.00, wrenchSize: '2-3/16',  rtjStudLen: 10.25, rtjRing: 'R46' },
+    '8':     { od: 19.00, thickness: 3.62, boltCircle: 15.50, boltCount: 12, boltDia: 1.625, studLen: 11.25, wrenchSize: '2-9/16',  rtjStudLen: 11.75, rtjRing: 'R50' },
+    '10':    { od: 23.00, thickness: 4.25, boltCircle: 19.00, boltCount: 12, boltDia: 1.875, studLen: 13.25, wrenchSize: '2-15/16', rtjStudLen: 13.50, rtjRing: 'R54' },
+    '12':    { od: 26.50, thickness: 4.88, boltCircle: 22.50, boltCount: 16, boltDia: 2.000, studLen: 14.75, wrenchSize: '3-1/8',   rtjStudLen: 15.25, rtjRing: 'R58' },
+    '14':    { od: 29.50, thickness: 5.25, boltCircle: 25.00, boltCount: 16, boltDia: 2.250, studLen: 16.00, wrenchSize: '3-1/2',   rtjStudLen: 16.75, rtjRing: 'R63' },
+    '16':    { od: 32.50, thickness: 5.75, boltCircle: 27.75, boltCount: 16, boltDia: 2.500, studLen: 17.50, wrenchSize: '3-7/8',   rtjStudLen: 18.50, rtjRing: 'R67' },
+    '18':    { od: 36.00, thickness: 6.38, boltCircle: 30.50, boltCount: 16, boltDia: 2.750, studLen: 19.25, wrenchSize: '4-1/4',   rtjStudLen: 20.25, rtjRing: 'R71' },
+    '20':    { od: 38.75, thickness: 7.00, boltCircle: 32.75, boltCount: 16, boltDia: 3.000, studLen: 21.00, wrenchSize: '4-5/8',   rtjStudLen: 22.25, rtjRing: 'R75' },
+    '24':    { od: 46.00, thickness: 8.00, boltCircle: 39.00, boltCount: 16, boltDia: 3.500, studLen: 24.00, wrenchSize: '5-3/8',   rtjStudLen: 25.50, rtjRing: 'R79' },
   },
 };
 
@@ -248,6 +293,42 @@ export const ASME_B16_10_VALVES: Record<PressureClass, Record<string, ValveFaceT
     '18':    { gate: 43.00, globe: 43.00, ball: 43.00, check: 43.00, butterfly: 7.88 },
     '20':    { gate: 47.00, globe: 47.00, ball: 47.00, check: 47.00, butterfly: 8.50 },
     '24':    { gate: 55.00, globe: 55.00, ball: 55.00, check: 55.00, butterfly: 9.12 },
+  },
+  900: {
+    '1/2':   { gate: 8.50,  globe: 8.50,  ball: 8.50,  check: 8.50 },
+    '3/4':   { gate: 9.00,  globe: 9.00,  ball: 9.00,  check: 9.00 },
+    '1':     { gate: 10.00, globe: 10.00, ball: 10.00, check: 10.00 },
+    '1-1/2': { gate: 12.00, globe: 12.00, ball: 12.00, check: 12.00 },
+    '2':     { gate: 14.50, globe: 14.50, ball: 14.50, check: 14.50 },
+    '3':     { gate: 15.00, globe: 15.00, ball: 15.00, check: 15.00 },
+    '4':     { gate: 18.00, globe: 18.00, ball: 18.00, check: 18.00 },
+    '6':     { gate: 24.00, globe: 24.00, ball: 24.00, check: 24.00 },
+    '8':     { gate: 29.00, globe: 29.00, ball: 29.00, check: 29.00 },
+    '10':    { gate: 33.00, globe: 33.00, ball: 33.00, check: 33.00 },
+    '12':    { gate: 38.00, globe: 38.00, ball: 38.00, check: 38.00 },
+    '14':    { gate: 40.50, globe: 40.50, ball: 40.50, check: 40.50 },
+    '16':    { gate: 44.50, globe: 44.50, ball: 44.50, check: 44.50 },
+    '18':    { gate: 48.00, globe: 48.00, ball: 48.00, check: 48.00 },
+    '20':    { gate: 52.00, globe: 52.00, ball: 52.00, check: 52.00 },
+    '24':    { gate: 61.00, globe: 61.00, ball: 61.00, check: 61.00 },
+  },
+  1500: {
+    '1/2':   { gate: 8.50,  globe: 8.50,  ball: 8.50,  check: 8.50 },
+    '3/4':   { gate: 9.00,  globe: 9.00,  ball: 9.00,  check: 9.00 },
+    '1':     { gate: 10.00, globe: 10.00, ball: 10.00, check: 10.00 },
+    '1-1/2': { gate: 12.00, globe: 12.00, ball: 12.00, check: 12.00 },
+    '2':     { gate: 14.50, globe: 14.50, ball: 14.50, check: 14.50 },
+    '3':     { gate: 18.50, globe: 18.50, ball: 18.50, check: 18.50 },
+    '4':     { gate: 21.50, globe: 21.50, ball: 21.50, check: 21.50 },
+    '6':     { gate: 27.75, globe: 27.75, ball: 27.75, check: 27.75 },
+    '8':     { gate: 32.75, globe: 32.75, ball: 32.75, check: 32.75 },
+    '10':    { gate: 39.00, globe: 39.00, ball: 39.00, check: 39.00 },
+    '12':    { gate: 44.50, globe: 44.50, ball: 44.50, check: 44.50 },
+    '14':    { gate: 49.50, globe: 49.50, ball: 49.50, check: 49.50 },
+    '16':    { gate: 54.50, globe: 54.50, ball: 54.50, check: 54.50 },
+    '18':    { gate: 60.50, globe: 60.50, ball: 60.50, check: 60.50 },
+    '20':    { gate: 65.50, globe: 65.50, ball: 65.50, check: 65.50 },
+    '24':    { gate: 76.50, globe: 76.50, ball: 76.50, check: 76.50 },
   },
 };
 

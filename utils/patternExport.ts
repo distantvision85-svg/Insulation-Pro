@@ -275,7 +275,7 @@ export function buildDxfContent(
   if (params.type === 'valve-box') {
     const spec = calculateValveBoxSpec({
       nominal: params.nominal || params.mainNominal || '6',
-      pressureClass: (params.pressureClass === 300 || params.pressureClass === 600 ? params.pressureClass : 150) as PressureClass,
+      pressureClass: (params.pressureClass === 300 || params.pressureClass === 600 || params.pressureClass === 900 || params.pressureClass === 1500 ? params.pressureClass : 150) as PressureClass,
       componentType: (params.componentType as CatalogComponentType) || 'gate',
       insulationThickness: Math.max(0.5, params.insulationThickness ?? params.thickness ?? 1.5),
       boltPullClearance: params.boltPullClearance,
@@ -624,7 +624,7 @@ export function buildTiledPrintHtml(
   } else if (params.type === 'valve-box') {
     const spec = calculateValveBoxSpec({
       nominal: params.nominal || params.mainNominal || '6',
-      pressureClass: (params.pressureClass === 300 || params.pressureClass === 600 ? params.pressureClass : 150) as PressureClass,
+      pressureClass: (params.pressureClass === 300 || params.pressureClass === 600 || params.pressureClass === 900 || params.pressureClass === 1500 ? params.pressureClass : 150) as PressureClass,
       componentType: (params.componentType as CatalogComponentType) || 'gate',
       insulationThickness: Math.max(0.5, params.insulationThickness ?? params.thickness ?? 1.5),
       boltPullClearance: params.boltPullClearance,

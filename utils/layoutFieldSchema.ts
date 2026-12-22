@@ -150,15 +150,13 @@ export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
     type: 'cone',
     category: 'Cones & Transitions',
     shortLabel: 'Radial Cone / Taper',
-    summary: 'Radial-line frustum cone for pipe-to-insulation tapers.',
+    summary: 'Auto-sizes Large End OD & Bevel Run from Small End OD, Insulation Thickness, and Bevel Angle.',
     primaryFields: [
-      { ...F_MAIN_NOMINAL, label: 'Large End OD' },
-      { ...F_BRANCH_NOMINAL, label: 'Small End OD' },
+      { ...F_BRANCH_NOMINAL, label: 'Small End OD (Pipe)' },
       F_INSUL_THK,
+      { key: 'angle', label: 'Bevel Angle (°)', kind: 'number', unit: 'deg', min: 15, max: 75, step: 5 },
     ],
-    geometryFields: [
-      { key: 'height', label: 'Vertical Height', kind: 'number', unit: 'in', min: 1, max: 120, step: 0.5 },
-    ],
+    geometryFields: [],
     advancedFields: [F_LAP, F_BEAD],
   },
   'reducer': {
