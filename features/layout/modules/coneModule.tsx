@@ -103,7 +103,7 @@ export const ConeModule: LayoutModule = {
     const beadAmt = params.beadCrimpAllowance ?? 0.5;
     const lapAmt = params.lap ?? 2;
 
-    const scale = 110 / Math.max(d1, h, 10);
+    const scale = 115 / Math.max(d1, h, 2.5);
     const r1 = (d1 / 2) * scale;
     const r2 = (d2 / 2) * scale;
     const sh = h * scale;
@@ -164,7 +164,7 @@ export const ConeModule: LayoutModule = {
         <Wireframe3D
           rawLines={rawLines}
           title="3D Cone / Bevel Wireframe"
-          subtitle={`Outer Ø ${d1.toFixed(2)}" (πD1=${(Math.PI * d1).toFixed(2)}") • Inner Ø ${d2.toFixed(2)}" (πD2=${(Math.PI * d2).toFixed(2)}") • H=${h.toFixed(2)}"`}
+          subtitle={`Outer Ø ${d1.toFixed(2)}" • Inner Ø ${d2.toFixed(2)}" • H=${h.toFixed(2)}"`}
         />
       );
     }
@@ -225,7 +225,7 @@ export const ConeModule: LayoutModule = {
             id="cone-pat-arcs"
             x={0}
             y={Math.max(y1, y2, sSmallR, 30) + 20}
-            text={`OUTER ARC (π·D1): ${(Math.PI * d1).toFixed(2)}" • INNER ARC (π·D2): ${(Math.PI * d2).toFixed(2)}"`}
+            text={`Outer Arc: ${(Math.PI * d1).toFixed(2)}" • Inner Arc: ${(Math.PI * d2).toFixed(2)}"`}
             color={COLORS.TEXT_ORANGE}
             fontSize={7.8}
             className="uppercase tracking-[0.1em]"

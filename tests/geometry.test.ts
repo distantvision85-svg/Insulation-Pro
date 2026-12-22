@@ -1914,7 +1914,7 @@ test('v3.24.0: real ISO/IEC 18004 QR encoder, ZIP CRC-32 validation, metric mm D
   assert.ok(metDxf.includes('134.9375'), 'metric DXF emits exact 25.4x mm radius');
 
   // 4. Unified version constant
-  assert.equal(APP_VERSION, '3.31.1');
+  assert.equal(APP_VERSION, '3.32.0');
 });
 
 test('v3.24.1: TrueWyeModule computes exact 3-way double-miter geometry for 90° and 120° splits', () => {
@@ -2246,7 +2246,7 @@ test('v3.30.0: Bid & Man-Hour Estimator calculates NIA production rates, crew-da
 });
 
 
-test('v3.31.1: High-Pressure 900# & 1500# Flanges/Valves and Pocket Tradesman/RAFF Reference tables', () => {
+test('v3.32.0: High-Pressure 900# & 1500# Flanges/Valves and Pocket Tradesman/RAFF Reference tables', () => {
   assert.equal(normalizePressureClass(900), 900);
   assert.equal(normalizePressureClass(1500), 1500);
   assert.equal(ASME_B16_5_FLANGES[900]['6'].od, 15.0);
@@ -2265,7 +2265,7 @@ test('v3.31.1: High-Pressure 900# & 1500# Flanges/Valves and Pocket Tradesman/RA
 });
 
 
-test('v3.31.1: ConeModule derives Large End OD and Bevel Run from Small OD, Bevel Angle, and Insulation Thickness', () => {
+test('v3.32.0: ConeModule derives Large End OD and Bevel Run from Small OD, Bevel Angle, and Insulation Thickness', () => {
   const out45 = ConeModule.calculate(makeParams('cone', { branchDiameter: 6.625, insulationThickness: 2.0, angle: 45 }));
   const d1_45 = Number(out45.results.find(r => r.label === 'Large End OD (D1)')?.value);
   const h_45 = Number(out45.results.find(r => r.label.startsWith('Bevel Run'))?.value);

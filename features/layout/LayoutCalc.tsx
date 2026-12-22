@@ -1264,41 +1264,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                     <Plus className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                {onUpdateSettings && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const cur = getUnitReadoutMode(settings);
-                        const idx = UNIT_MODE_OPTIONS.findIndex(o => o.id === cur);
-                        const next = UNIT_MODE_OPTIONS[(idx + 1) % UNIT_MODE_OPTIONS.length];
-                        onUpdateSettings(unitSettingsForMode(next.id));
-                      }}
-                      className="px-2 sm:px-3 h-9 sm:h-10 rounded-xl sm:rounded-2xl bg-slate-900/90 border border-white/10 text-indigo-300 text-[11px] sm:text-[11px] font-black uppercase tracking-wide sm:tracking-wider backdrop-blur-md active:scale-95 transition-all shadow-xl"
-                      title="Tap to cycle unit mode (1/16, 1/32, Dec, mm, SI)"
-                    >
-                      {UNIT_MODE_OPTIONS.find(o => o.id === getUnitReadoutMode(settings))?.shortLabel}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onUpdateSettings({ daylightMode: !settings.daylightMode })}
-                      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl border flex items-center justify-center backdrop-blur-md active:scale-95 transition-all shadow-xl ${settings.daylightMode ? 'bg-amber-400 border-amber-500 text-slate-950' : 'bg-slate-900/90 border-white/10 text-amber-300'}`}
-                      title={settings.daylightMode ? 'Switch to Dark Blueprint' : 'Switch to Daylight / Sunlit Pipe-Rack Mode'}
-                      aria-label="Toggle Daylight Blueprint Mode"
-                    >
-                      {settings.daylightMode ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-                    </button>
-                  </>
-                )}
-                {hasMovedLabels && (
-                  <button
-                    type="button"
-                    onClick={resetCurrentViewLabels}
-                    className="px-2.5 sm:px-3 h-9 sm:h-10 rounded-xl sm:rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[11px] sm:text-[11px] font-black uppercase tracking-wide sm:tracking-wider backdrop-blur-md active:scale-95 transition-all"
-                  >
-                    Reset Labels
-                  </button>
-                )}
+
               </div>
 
               <DraftingOverlayHud
@@ -1335,6 +1301,18 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                 onChangeFoldProgress={setFoldProgress}
                 isImmersive={isImmersive}
                 onOpenSettings={() => setIsSettingsOpen(true)}
+                unitLabel={UNIT_MODE_OPTIONS.find(o => o.id === getUnitReadoutMode(settings))?.shortLabel}
+                onCycleUnit={onUpdateSettings ? () => {
+                  const cur = getUnitReadoutMode(settings);
+                  const idx = UNIT_MODE_OPTIONS.findIndex(o => o.id === cur);
+                  const next = UNIT_MODE_OPTIONS[(idx + 1) % UNIT_MODE_OPTIONS.length];
+                  onUpdateSettings(unitSettingsForMode(next.id));
+                } : undefined}
+                onToggleDaylight={onUpdateSettings ? () => onUpdateSettings({ daylightMode: !settings.daylightMode }) : undefined}
+                hasMovedLabels={hasMovedLabels}
+                onResetLabels={resetCurrentViewLabels}
+                stepStage={stepStage}
+                onChangeStepStage={setStepStage}
               />
 
               <svg ref={svgRef} viewBox="-150 -150 300 300" className={`w-full h-full select-none touch-none ${caliperActive && draftView !== DraftView.GHOST ? 'cursor-crosshair' : ''}`}>
@@ -1441,20 +1419,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                     </div>
                   )}
 
-                  {draftView !== DraftView.GHOST && (
-                    <div className="pointer-events-auto flex items-center gap-0.5 bg-slate-900/90 backdrop-blur-md p-1 rounded-2xl border border-white/10 shadow-xl">
-                      {([0, 1, 2, 3] as const).map(st => (
-                        <button
-                          key={st}
-                          type="button"
-                          onClick={() => setStepStage(st)}
-                          className={`px-2.5 py-1 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${stepStage === st ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}
-                        >
-                          {STEP_META[st].label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+
 
                   <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5">
                     <div className="flex items-center gap-1 bg-slate-900/90 backdrop-blur-md p-1 rounded-2xl border border-white/10 shadow-xl">
@@ -1508,15 +1473,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-2.5 px-2.5 py-0.5 rounded-full bg-slate-950/60 backdrop-blur-sm">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
-                    <span className={`text-[11px] font-black uppercase tracking-[0.2em] ${settings.daylightMode ? 'text-slate-900' : 'text-slate-300'}`}>
-                      {draftView}
-                    </span>
-                    <span className={`text-[11px] font-black uppercase tabular-nums ${settings.daylightMode ? 'text-slate-600' : 'text-slate-400'}`}>
-                      Zoom: {(zoom * 100).toFixed(0)}%
-                    </span>
-                  </div>
+
                 </div>
               )}
 
