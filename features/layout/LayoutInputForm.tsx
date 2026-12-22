@@ -437,10 +437,23 @@ const LayoutInputForm: React.FC<LayoutInputFormProps> = ({
     return renderNumberStepper(field);
   };
 
+  // Adapt visible primary & geometry fields to active sub-mode (e.g. vessel-head tank vs rect-duct)
+  const activeVesselMode = params.vesselMode || 'tank-head';
+  const visiblePrimaryFields = schema.primaryFields.filter((f) => {
+    if (params.type === 'vessel-head') {
+      if (f.key === 'mainDiameter') return activeVesselMode !== 'rect-duct';
+      if (f.key === 'sideWidth' || f.key === 'sideLength') return activeVesselMode === 'rect-duct';
+    }
+    return true;
+  });
+
   // Hide custom CLR field on gored-elbow unless radiusType === 'Custom'
   const visibleGeometryFields = schema.geometryFields.filter((f) => {
     if (params.type === 'gored-elbow' && f.key === 'radius') {
       return (params.radiusType || 'LR') === 'Custom';
+    }
+    if (params.type === 'vessel-head' && (f.key === 'headProfile' || f.key === 'segments')) {
+      return activeVesselMode !== 'rect-duct';
     }
     return true;
   });
@@ -458,7 +471,7 @@ const LayoutInputForm: React.FC<LayoutInputFormProps> = ({
         </div>
         <p className="text-xs text-slate-400 leading-relaxed">{schema.summary}</p>
         <div className="space-y-2.5">
-          {schema.primaryFields.map(renderField)}
+          {visiblePrimaryFields.map(renderField)}
         </div>
       </section>
 

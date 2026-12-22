@@ -16,7 +16,6 @@ import {
   Zap,
   HardHat,
   Flame,
-  Snowflake,
   Thermometer,
   Scissors,
   StickyNote,
@@ -147,8 +146,12 @@ const CoverPage: React.FC<CoverPageProps> = ({
           </p>
         </div>
 
-        {/* Active Job & Quick Resume Cockpit Strip */}
-        <div className="bg-slate-900/90 border border-white/10 rounded-2xl p-3 flex items-center justify-between gap-2.5 shadow-md">
+        {/* Active Job Strip (single clean tap target to open Projects & BOM) */}
+        <button
+          type="button"
+          onClick={() => onNavigateDestination('projects')}
+          className="w-full text-left bg-slate-900/90 border border-white/10 hover:border-orange-500/40 rounded-2xl p-3.5 flex items-center justify-between gap-2.5 shadow-md active:scale-[0.99] transition-all"
+        >
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" />
             <div className="min-w-0">
@@ -156,29 +159,14 @@ const CoverPage: React.FC<CoverPageProps> = ({
                 Active Job
               </div>
               <div className="text-xs sm:text-sm font-black text-white truncate mt-0.5">
-                {activeProject ? `${activeProject.name} (${activeProject.items?.length || 0} items)` : 'No Active Job Selected'}
+                {activeProject ? `${activeProject.name} (${activeProject.items?.length || 0} items)` : 'Select or Create Active Job'}
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => onNavigateDestination('notepad')}
-              className="min-h-[38px] px-2.5 rounded-xl bg-slate-800 border border-white/10 text-xs font-bold text-slate-200 flex items-center gap-1 active:scale-95 transition-all"
-            >
-              <StickyNote className="w-3.5 h-3.5 text-orange-400" />
-              Notes
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigateDestination('projects')}
-              className="min-h-[38px] px-2.5 rounded-xl ip-seg-active text-xs font-black flex items-center gap-1 active:scale-95 transition-all"
-            >
-              <Briefcase className="w-3.5 h-3.5" />
-              BOM
-            </button>
-          </div>
-        </div>
+          <span className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] font-black text-slate-300 shrink-0">
+            Open BOM
+          </span>
+        </button>
 
         {/* Customizable Primary Tradesman Dashboard */}
         <div className="space-y-3">
@@ -264,19 +252,7 @@ const CoverPage: React.FC<CoverPageProps> = ({
             </div>
           )}
 
-          <div className="flex items-center justify-between pt-2 text-[11px] text-slate-500">
-            <div className="flex items-center gap-3">
-              <span className="inline-flex items-center gap-1"><Flame className="w-3.5 h-3.5 text-orange-500" /> High Temp</span>
-              <span className="inline-flex items-center gap-1"><Snowflake className="w-3.5 h-3.5 text-blue-400" /> Cryo</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate(Tab.SETTINGS)}
-              className="inline-flex items-center gap-1.5 text-slate-400 hover:text-white font-semibold"
-            >
-              <Settings className="w-3.5 h-3.5" /> Settings
-            </button>
-          </div>
+
         </div>
       </div>
     </div>

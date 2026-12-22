@@ -1908,7 +1908,7 @@ test('v3.24.0: real ISO/IEC 18004 QR encoder, ZIP CRC-32 validation, metric mm D
   assert.ok(metDxf.includes('134.9375'), 'metric DXF emits exact 25.4x mm radius');
 
   // 4. Unified version constant
-  assert.equal(APP_VERSION, '3.25.3');
+  assert.equal(APP_VERSION, '3.26.0');
 });
 
 test('v3.24.1: TrueWyeModule computes exact 3-way double-miter geometry for 90° and 120° splits', () => {
@@ -2031,4 +2031,26 @@ test('3D wireframe supports 4-point rectangular ducts, 3-layer cutaway shading, 
     // 8 main sheet strips + 1 lap flap = 9 shaded faces
     assert.equal(rf.faces.length, 9, `Roll/Fold at ${progress * 100}% should shade 8 strips + 1 lap flap`);
   }
+});
+
+test('v3.26.0: all 21 layout schemas stay synced with module geometry (bullhead, vessel-head, duct-elbow, expansion-joint, pipe-sphere, pipe-on-cone)', () => {
+  const bh90 = BullheadTeeModule.calculate(makeParams('bullhead-tee', { mainDiameter: 10.75, branchDiameter: 8.625, insulationThickness: 1.5, angle: 90 }));
+  const bh120 = BullheadTeeModule.calculate(makeParams('bullhead-tee', { mainDiameter: 10.75, branchDiameter: 8.625, insulationThickness: 1.5, angle: 120 }));
+  assert.ok(bh120.ordinates[3].value > bh90.ordinates[3].value, 'BullheadTeeModule scales V-crotch depth with intersection angle');
+
+  const vh8 = VesselHeadModule.calculate(makeParams('vessel-head', { vesselMode: 'tank-head', mainDiameter: 48, segments: 8, numPieces: 16 }));
+  const vh16 = VesselHeadModule.calculate(makeParams('vessel-head', { vesselMode: 'tank-head', mainDiameter: 48, segments: 16, numPieces: 8 }));
+  const w8 = Number(vh8.results.find(r => r.label.includes('Gore Base Width'))!.value);
+  const w16 = Number(vh16.results.find(r => r.label.includes('Gore Base Width'))!.value);
+  assert.ok(w8 > w16, 'VesselHeadModule uses segments for gore count');
+
+  const deSchema = getLayoutFieldSchema('duct-elbow');
+  assert.ok(deSchema.geometryFields.some(f => f.key === 'radius'), 'duct-elbow schema exposes radius');
+  const deSmall = DuctElbowModule.calculate(makeParams('duct-elbow', { sideWidth: 16, sideLength: 12, radius: 6, angle: 90 }));
+  const deLarge = DuctElbowModule.calculate(makeParams('duct-elbow', { sideWidth: 16, sideLength: 12, radius: 18, angle: 90 }));
+  assert.notEqual(deSmall.results.find(r => r.label === 'Throat Wrapper Length')!.value, deLarge.results.find(r => r.label === 'Throat Wrapper Length')!.value);
+
+  assert.ok(getLayoutFieldSchema('expansion-joint').primaryFields.some(f => f.key === 'branchDiameter'));
+  assert.ok(getLayoutFieldSchema('pipe-sphere').geometryFields.some(f => f.key === 'offset'));
+  assert.ok(getLayoutFieldSchema('pipe-on-cone').primaryFields.some(f => f.key === 'sideWidth'));
 });

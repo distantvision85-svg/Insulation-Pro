@@ -91,7 +91,7 @@ export const VesselHeadModule: LayoutModule = {
       insulationThickness: Number(params.insulationThickness ?? params.thickness ?? 2.0),
       headProfile: (params.headProfile as HeadProfileType) || '2to1-ellipsoidal',
       shellLengthFt: Number(params.height ?? 10),
-      numGores: Number(params.numPieces ?? 12),
+      numGores: Number(params.segments ?? params.numPieces ?? 12),
       lapAllowance: Number(params.lap ?? 1.5),
       stationCount: 8,
     });

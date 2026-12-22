@@ -121,6 +121,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
   const [draftView, setDraftView] = useState<DraftView>(DraftView.ELEVATION);
   const [hudStowed, setHudStowed] = useState(false);
   const [showSaveDialog, setShowSaveDialog] = useState(false);
+  const [presetsOpen, setPresetsOpen] = useState(false);
   const [itemName, setItemName] = useState('');
   const [selectedProjectId, setSelectedProjectId] = useState(activeProject?.id || projects[0]?.id || '');
   const [activeModule, setActiveModule] = useState<LayoutModule | null>(null);
@@ -586,11 +587,16 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
 
               <div className="space-y-2 pt-1">
                 <div className="flex items-center justify-between px-1">
-                  <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPresetsOpen(v => !v)}
+                    className="inline-flex items-center gap-1.5 py-1 text-[11px] font-black text-slate-400 hover:text-white uppercase tracking-widest transition-colors"
+                  >
                     <Bookmark className="w-3 h-3 text-orange-400" />
-                    <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Quick Presets</span>
-                  </div>
-                  {onUpdateSettings && (
+                    <span>Quick Presets ({layoutPresets.length})</span>
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${presetsOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  {onUpdateSettings && presetsOpen && (
                     <button
                       type="button"
                       onClick={handleSaveLayoutPreset}
@@ -600,6 +606,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                     </button>
                   )}
                 </div>
+                {presetsOpen && (
                 <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
                   {layoutPresets.map(preset => (
                     <div key={preset.id} className="inline-flex items-center shrink-0 rounded-xl bg-slate-800 border border-white/10 overflow-hidden">
@@ -628,6 +635,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                     </div>
                   ))}
                 </div>
+                )}
               </div>
             </div>
 

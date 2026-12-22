@@ -49,7 +49,6 @@ const F_BRANCH_NOMINAL: LayoutFieldDef = { key: 'branchDiameter', label: 'Branch
 const F_INSUL_THK: LayoutFieldDef = { key: 'insulationThickness', label: 'Insulation Thickness', kind: 'thickness', unit: 'in', min: 0, max: 12, step: 0.5 };
 const F_LAP: LayoutFieldDef = { key: 'lap', label: 'Seam Lap', kind: 'lap', unit: 'in', min: 0, max: 6, step: 0.5 };
 const F_BEAD: LayoutFieldDef = { key: 'beadCrimpAllowance', label: 'Flange / Crimp Allow.', kind: 'number', unit: 'in', min: 0, max: 3, step: 0.125 };
-const F_START_NUM: LayoutFieldDef = { key: 'startNumber', label: 'Start Station #', kind: 'number', unit: 'none', min: 1, max: 32, step: 1 };
 
 export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
   'gored-elbow': {
@@ -84,22 +83,22 @@ export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
     geometryFields: [
       { key: 'angle', label: 'Branch Angle', kind: 'number', unit: 'deg', min: 25, max: 90, step: 5 },
     ],
-    advancedFields: [F_LAP, F_BEAD, F_START_NUM],
+    advancedFields: [F_LAP],
   },
   'bullhead-tee': {
     type: 'bullhead-tee',
     category: 'Elbows & Tees',
     shortLabel: 'Bullhead Tee',
-    summary: '45° symmetrical V-crotch tee intersection.',
+    summary: 'Symmetrical V-crotch tee intersection (90° standard = 45° miters).',
     primaryFields: [
-      { ...F_MAIN_NOMINAL, label: 'Header Pipe OD' },
-      { ...F_BRANCH_NOMINAL, label: 'Branch Pipe OD' },
+      { ...F_MAIN_NOMINAL, label: 'Opposing Run OD' },
+      { ...F_BRANCH_NOMINAL, label: 'Bull Branch OD' },
       F_INSUL_THK,
     ],
     geometryFields: [
-      { key: 'angle', label: 'Intersection Angle', kind: 'number', unit: 'deg', min: 30, max: 90, step: 5 },
+      { key: 'angle', label: 'Intersection Angle', kind: 'number', unit: 'deg', min: 30, max: 150, step: 5, helper: '90° = standard 45° miters' },
     ],
-    advancedFields: [F_LAP, F_START_NUM],
+    advancedFields: [F_LAP, F_BEAD],
   },
   'offset-tee': {
     type: 'offset-tee',
@@ -115,7 +114,7 @@ export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
       { key: 'offset', label: 'Centerline Offset', kind: 'number', unit: 'in', min: 0, max: 48, step: 0.25 },
       { key: 'angle', label: 'Branch Angle', kind: 'number', unit: 'deg', min: 30, max: 90, step: 5 },
     ],
-    advancedFields: [F_LAP, F_BEAD],
+    advancedFields: [F_LAP],
   },
   'true-wye': {
     type: 'true-wye',
@@ -129,7 +128,7 @@ export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
     geometryFields: [
       { key: 'angle', label: 'Included Split Angle', kind: 'number', unit: 'deg', min: 30, max: 150, step: 5 },
     ],
-    advancedFields: [F_LAP, F_BEAD],
+    advancedFields: [F_LAP],
   },
   'duct-elbow': {
     type: 'duct-elbow',
@@ -137,15 +136,15 @@ export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
     shortLabel: 'Rect. Duct Elbow',
     summary: 'Rectangular duct heel, throat, and cheek turn pattern.',
     primaryFields: [
-      { key: 'sideLength', label: 'Duct Width (W)', kind: 'number', unit: 'in', min: 2, max: 144, step: 0.5 },
-      { key: 'sideWidth', label: 'Duct Depth (D)', kind: 'number', unit: 'in', min: 2, max: 144, step: 0.5 },
+      { key: 'sideWidth', label: 'Duct Width (W in turn)', kind: 'number', unit: 'in', min: 4, max: 144, step: 0.5 },
+      { key: 'sideLength', label: 'Duct Depth (D)', kind: 'number', unit: 'in', min: 4, max: 144, step: 0.5 },
       F_INSUL_THK,
     ],
     geometryFields: [
-      { key: 'height', label: 'Throat Radius', kind: 'number', unit: 'in', min: 1, max: 96, step: 0.5 },
+      { key: 'radius', label: 'Throat Radius', kind: 'number', unit: 'in', min: 2, max: 96, step: 0.5 },
       { key: 'angle', label: 'Turn Angle', kind: 'number', unit: 'deg', min: 15, max: 180, step: 5 },
     ],
-    advancedFields: [F_LAP, F_BEAD],
+    advancedFields: [F_BEAD],
   },
   'cone': {
     type: 'cone',
@@ -188,7 +187,7 @@ export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
       { key: 'offset', label: 'Center Offset', kind: 'number', unit: 'in', min: 0.5, max: 96, step: 0.5 },
       { key: 'height', label: 'Run Length', kind: 'number', unit: 'in', min: 2, max: 144, step: 0.5 },
     ],
-    advancedFields: [F_LAP, F_BEAD],
+    advancedFields: [F_LAP],
   },
   'square-to-round': {
     type: 'square-to-round',
@@ -205,7 +204,7 @@ export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
       { key: 'height', label: 'Transition Height', kind: 'number', unit: 'in', min: 2, max: 120, step: 0.5 },
       { key: 'offset', label: 'Neck Offset', kind: 'number', unit: 'in', min: 0, max: 48, step: 0.25 },
     ],
-    advancedFields: [F_LAP, F_BEAD],
+    advancedFields: [F_LAP],
   },
   'oval-to-round': {
     type: 'oval-to-round',
@@ -221,7 +220,7 @@ export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
     geometryFields: [
       { key: 'height', label: 'Transition Height', kind: 'number', unit: 'in', min: 2, max: 120, step: 0.5 },
     ],
-    advancedFields: [F_LAP, F_BEAD],
+    advancedFields: [F_LAP],
   },
   'oblique-cone': {
     type: 'oblique-cone',
@@ -237,7 +236,7 @@ export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
       { key: 'height', label: 'Vertical Height', kind: 'number', unit: 'in', min: 2, max: 120, step: 0.5 },
       { key: 'offset', label: 'Top Center Offset', kind: 'number', unit: 'in', min: 0, max: 48, step: 0.25 },
     ],
-    advancedFields: [F_LAP, F_BEAD],
+    advancedFields: [F_LAP],
   },
   'endcap-1pc': {
     type: 'endcap-1pc',
@@ -246,7 +245,7 @@ export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
     summary: 'Notched single-piece disc end cap with crimp tabs.',
     primaryFields: [F_MAIN_NOMINAL, F_INSUL_THK],
     geometryFields: [],
-    advancedFields: [F_BEAD, F_LAP],
+    advancedFields: [F_BEAD],
   },
   'endcap-2pc': {
     type: 'endcap-2pc',
@@ -266,7 +265,7 @@ export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
     geometryFields: [
       { key: 'height', label: 'Cone Peak Height', kind: 'number', unit: 'in', min: 1, max: 60, step: 0.5 },
     ],
-    advancedFields: [F_LAP, F_BEAD],
+    advancedFields: [F_LAP],
   },
   'valve-box': {
     type: 'valve-box',
@@ -279,23 +278,30 @@ export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
       { key: 'pressureClass', label: 'ASME Pressure Class', kind: 'pressure-class', unit: 'none' },
       { key: 'boltPullClearance', label: 'Bolt Pull Clearance', kind: 'number', unit: 'in', min: 0, max: 8, step: 0.25 },
     ],
-    advancedFields: [F_LAP, F_BEAD],
+    advancedFields: [
+      F_LAP,
+      F_BEAD,
+      { key: 'bonnetHeight', label: 'Bonnet Height Override', kind: 'number', unit: 'in', min: 0, max: 48, step: 0.5, helper: '0 = ASME auto' },
+    ],
   },
   'vessel-head': {
     type: 'vessel-head',
     category: 'Caps & Boxes',
-    shortLabel: 'Vessel Head / Tank',
-    summary: 'ASME 2:1 ellipsoidal, hemispherical, or flat tank head gores.',
+    shortLabel: 'Vessel Head / Rect. Duct',
+    summary: 'ASME 2:1 ellipsoidal, hemispherical, or flat tank head gores and rectangular duct wrappers.',
     primaryFields: [
+      { key: 'vesselMode', label: 'Equipment Mode', kind: 'vessel-mode', unit: 'none' },
       { ...F_MAIN_NOMINAL, label: 'Vessel Shell OD' },
+      { key: 'sideWidth', label: 'Duct Width (W)', kind: 'number', unit: 'in', min: 4, max: 144, step: 0.5 },
+      { key: 'sideLength', label: 'Duct Height (H)', kind: 'number', unit: 'in', min: 4, max: 144, step: 0.5 },
       F_INSUL_THK,
     ],
     geometryFields: [
-      { key: 'vesselMode', label: 'Equipment Mode', kind: 'vessel-mode', unit: 'none' },
       { key: 'headProfile', label: 'Head Profile', kind: 'head-profile', unit: 'none' },
       { key: 'segments', label: 'Gore Count', kind: 'number', unit: 'pcs', min: 4, max: 32, step: 2 },
+      { key: 'height', label: 'Shell / Duct Length (ft)', kind: 'number', unit: 'none', min: 1, max: 200, step: 1 },
     ],
-    advancedFields: [F_LAP, F_BEAD],
+    advancedFields: [F_LAP],
   },
   'pipe-on-cone': {
     type: 'pipe-on-cone',
@@ -303,14 +309,15 @@ export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
     shortLabel: 'Pipe on Cone',
     summary: 'Cylindrical nozzle intersecting a conical vessel transition.',
     primaryFields: [
-      { ...F_MAIN_NOMINAL, label: 'Cone Base OD' },
-      { ...F_BRANCH_NOMINAL, label: 'Nozzle Pipe OD' },
+      { ...F_MAIN_NOMINAL, label: 'Cone Base OD (D₁)' },
+      { ...F_BRANCH_NOMINAL, label: 'Cone Top OD (D₂)' },
+      { key: 'sideWidth', label: 'Nozzle Pipe OD', kind: 'number', unit: 'in', min: 1, max: 60, step: 0.25 },
       F_INSUL_THK,
     ],
     geometryFields: [
-      { key: 'height', label: 'Cone Height', kind: 'number', unit: 'in', min: 2, max: 144, step: 0.5 },
+      { key: 'height', label: 'Cone Height', kind: 'number', unit: 'in', min: 4, max: 144, step: 0.5 },
     ],
-    advancedFields: [F_LAP, F_BEAD],
+    advancedFields: [F_LAP],
   },
   'pipe-sphere': {
     type: 'pipe-sphere',
@@ -322,8 +329,10 @@ export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
       { ...F_BRANCH_NOMINAL, label: 'Nozzle Pipe OD' },
       F_INSUL_THK,
     ],
-    geometryFields: [],
-    advancedFields: [F_LAP, F_BEAD],
+    geometryFields: [
+      { key: 'offset', label: 'Nozzle Radial Offset', kind: 'number', unit: 'in', min: 0, max: 60, step: 0.5, helper: '0 = centered on pole' },
+    ],
+    advancedFields: [F_LAP],
   },
   'roof-flashing': {
     type: 'roof-flashing',
@@ -333,18 +342,21 @@ export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
     primaryFields: [F_MAIN_NOMINAL, F_INSUL_THK],
     geometryFields: [
       { key: 'angle', label: 'Roof Pitch Angle', kind: 'number', unit: 'deg', min: 5, max: 60, step: 2.5 },
-      { key: 'height', label: 'Collar Height', kind: 'number', unit: 'in', min: 2, max: 48, step: 0.5 },
     ],
-    advancedFields: [F_LAP, F_BEAD],
+    advancedFields: [F_LAP],
   },
   'expansion-joint': {
     type: 'expansion-joint',
     category: 'Specialty',
-    shortLabel: 'Expansion Joint Slip',
-    summary: 'Telescoping slip-joint cladding sleeve for thermal expansion.',
-    primaryFields: [F_MAIN_NOMINAL, F_INSUL_THK],
+    shortLabel: 'Expansion Joint / Bellows',
+    summary: 'Removable bellows / expansion-joint cover wrapper and end rings.',
+    primaryFields: [
+      { ...F_MAIN_NOMINAL, label: 'Pipe OD' },
+      { ...F_BRANCH_NOMINAL, label: 'Bellows OD' },
+      F_INSUL_THK,
+    ],
     geometryFields: [
-      { key: 'height', label: 'Slip Sleeve Length', kind: 'number', unit: 'in', min: 4, max: 48, step: 1 },
+      { key: 'height', label: 'Bellows Length', kind: 'number', unit: 'in', min: 4, max: 60, step: 1 },
     ],
     advancedFields: [F_LAP, F_BEAD],
   },

@@ -33,24 +33,29 @@ export const BullheadTeeModule: LayoutModule = {
   calculate: (params) => {
     const mNom = params.mainNominal || "6";
     const bNom = params.branchNominal || "8";
-    const insul = params.insulationThickness ?? 1.5;
+    const insul = Math.max(0, params.insulationThickness ?? 1.5);
 
-    const mainOD = getPipeOD(mNom) + (insul * 2);
-    const branchOD = getPipeOD(bNom) + (insul * 2);
+    const bareMainOD = (params.mainDiameter && params.mainDiameter > 0) ? params.mainDiameter : getPipeOD(mNom);
+    const bareBranchOD = (params.branchDiameter && params.branchDiameter > 0) ? params.branchDiameter : getPipeOD(bNom);
+    const mainOD = bareMainOD + (insul * 2);
+    const branchOD = bareBranchOD + (insul * 2);
 
     const branchR = branchOD / 2;
     const ordCount = params.ordinateCount || 12;
     const lap = params.lap ?? 2;
+    // Default 90° bullhead (45° miter bisector); custom intersection angle scales miter cut by tan(angle/2)
+    const intersectionDeg = Math.max(30, Math.min(150, params.angle || 90));
+    const miterFactor = Math.tan(((intersectionDeg / 2) * Math.PI) / 180);
 
     const divStep = (Math.PI * branchOD) / ordCount;
     const bead = params.beadCrimpAllowance ?? 0.5;
-    // Standard 45° mitered bullhead V-crotch:
+    // Mitered bullhead V-crotch (at 90° intersection -> 45° miter, tan(45°) = 1):
     // Shoulders (phi = 0°, 180°, stations 1 & N/2+1) are shortest;
-    // Front/back centerline apex points (phi = 90°, 270°) drop deepest by branchR * tan(45°) = branchR.
+    // Front/back centerline apex points (phi = 90°, 270°) drop deepest by branchR * tan(angle/2).
     const ordinates = [];
     for (let i = 0; i <= ordCount; i++) {
       const phi = ((i * 360) / ordCount) * (Math.PI / 180);
-      const vCut = branchR * (1 - Math.abs(Math.cos(phi)));
+      const vCut = branchR * (1 - Math.abs(Math.cos(phi))) * miterFactor;
       ordinates.push({
         index: i,
         label: i === ordCount ? '1' : String(i + 1),
@@ -60,7 +65,7 @@ export const BullheadTeeModule: LayoutModule = {
       });
     }
 
-    const runMiterCutback = mainOD; // 2 * mainR * tan(45°) = mainOD
+    const runMiterCutback = mainOD * miterFactor;
 
     return {
       results: [
