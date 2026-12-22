@@ -564,7 +564,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
                 onClick={() => { setQrQuery(''); setQrScanError(null); setIsQrLookupOpen(true); }}
                 title="Scan QR Sticker or Jump by Tag"
                 aria-label="Scan QR Sticker or Jump by Tag"
-                className="w-11 h-11 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-100 flex items-center justify-center active:scale-95 transition-all"
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-100 flex items-center justify-center active:scale-95 transition-all"
               >
                 <QrCode className="w-4 h-4 text-orange-400" />
               </button>
@@ -583,7 +583,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
                 }}
                 title={`Theme: ${appTheme.name} (tap to toggle Daylight / Dark)`}
                 aria-label="Toggle Daylight or Dark theme"
-                className="w-11 h-11 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-100 flex items-center justify-center active:scale-95 transition-all"
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-100 flex items-center justify-center active:scale-95 transition-all"
               >
                 {uiTheme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-cyan-300" />}
               </button>
@@ -593,7 +593,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
                 type="button"
                 onClick={() => setIsProjectPickerOpen(true)}
                 title="Switch Active Job"
-                className="max-w-[156px] sm:max-w-[220px] min-h-[44px] flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 active:scale-95 transition-all shrink-0"
+                className="max-w-[130px] sm:max-w-[220px] min-h-[40px] sm:min-h-[44px] flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 active:scale-95 transition-all shrink-0"
               >
                 <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
                 <span className="text-xs font-bold text-white truncate">

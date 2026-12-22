@@ -478,10 +478,25 @@ textarea:focus-visible {
 [data-app-theme="sunlight-high-contrast"] main .bg-slate-800,
 [data-app-theme="sunlight-high-contrast"] main .bg-slate-800\/70,
 [data-app-theme="sunlight-high-contrast"] main .bg-slate-800\/80,
+[data-app-theme="sunlight-high-contrast"] main .bg-slate-800\/90,
 [data-app-theme="sunlight-high-contrast"] main .bg-white\/5,
 [data-app-theme="sunlight-high-contrast"] main .bg-white\/10 {
   background-color: #f8fafc !important;
   color: #000000 !important;
+}
+[data-app-theme="sunlight-high-contrast"] main .bg-orange-600,
+[data-app-theme="sunlight-high-contrast"] main .bg-orange-600 *,
+[data-app-theme="sunlight-high-contrast"] main .bg-indigo-600,
+[data-app-theme="sunlight-high-contrast"] main .bg-indigo-600 *,
+[data-app-theme="sunlight-high-contrast"] main .bg-emerald-600,
+[data-app-theme="sunlight-high-contrast"] main .bg-emerald-600 *,
+[data-app-theme="sunlight-high-contrast"] main .bg-rose-600,
+[data-app-theme="sunlight-high-contrast"] main .bg-rose-600 *,
+[data-app-theme="sunlight-high-contrast"] main .bg-blue-600,
+[data-app-theme="sunlight-high-contrast"] main .bg-blue-600 *,
+[data-app-theme="sunlight-high-contrast"] main .bg-cyan-600,
+[data-app-theme="sunlight-high-contrast"] main .bg-cyan-600 * {
+  color: #ffffff !important;
 }
 [data-app-theme="sunlight-high-contrast"] main .text-emerald-400,
 [data-app-theme="sunlight-high-contrast"] main .text-emerald-300 {
