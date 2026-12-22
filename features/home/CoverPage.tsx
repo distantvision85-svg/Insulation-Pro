@@ -1,3 +1,4 @@
+import { t } from '../../utils/i18n';
 import React, { useState } from 'react';
 import {
   AppPageDestination,
@@ -37,6 +38,7 @@ interface CoverPageProps {
   pipeSpecs: GlobalPipeSpecs;
   settings: AppSettings;
   features?: Partial<FeatureFlags>;
+  onToggleWorkspaceMode?: () => void;
 }
 
 const ACCENT_STYLES: Record<DashboardTileAccent, { iconBg: string; borderHover: string; subtitle: string }> = {
@@ -75,6 +77,7 @@ const CoverPage: React.FC<CoverPageProps> = ({
   activeProject,
   pipeSpecs,
   settings,
+  onToggleWorkspaceMode,
 }) => {
   const activeJobs = projects.filter(p => p.status === 'active').length;
   const [mgmtOpen, setMgmtOpen] = useState(false);
@@ -142,7 +145,7 @@ const CoverPage: React.FC<CoverPageProps> = ({
             INSULATION <span className="text-orange-500">PRO</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 max-w-md">
-            Sheet-metal layout patterns, take-offs, thermal tools, and offline job notes.
+            {t(settings.language, 'home.subtitle')}
           </p>
         </div>
 
@@ -156,7 +159,7 @@ const CoverPage: React.FC<CoverPageProps> = ({
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" />
             <div className="min-w-0">
               <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider leading-none">
-                Active Job
+                {t(settings.language, 'home.activeJob')}
               </div>
               <div className="text-xs sm:text-sm font-black text-white truncate mt-0.5">
                 {activeProject ? `${activeProject.name} (${activeProject.items?.length || 0} ${(activeProject.items?.length || 0) === 1 ? 'item' : 'items'})` : 'Select or Create Active Job'}
@@ -164,7 +167,7 @@ const CoverPage: React.FC<CoverPageProps> = ({
             </div>
           </div>
           <span className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] font-black text-slate-300 shrink-0">
-            Open BOM
+            {t(settings.language, 'home.openBom')}
           </span>
         </button>
 
@@ -172,16 +175,33 @@ const CoverPage: React.FC<CoverPageProps> = ({
         <div className="space-y-3">
           <div className="flex items-center justify-between px-1">
             <span className="text-xs font-black uppercase tracking-wider text-orange-400">
-              Tradesman Tools
+              {t(settings.language, 'home.tradesmanTools')}
             </span>
-            <button
-              type="button"
-              onClick={() => onNavigateDestination('settings')}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-slate-300 active:scale-95 transition-all"
-            >
-              <Sliders className="w-3.5 h-3.5 text-orange-400" />
-              Customize Tiles
-            </button>
+            <div className="flex items-center gap-1.5">
+              {onToggleWorkspaceMode && (
+                <button
+                  type="button"
+                  onClick={onToggleWorkspaceMode}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-black uppercase active:scale-95 transition-all ${
+                    settings.workspaceMode === 'field'
+                      ? 'bg-orange-600/20 border-orange-500/40 text-orange-300'
+                      : 'bg-white/5 border-white/10 text-slate-300'
+                  }`}
+                >
+                  {settings.workspaceMode === 'field'
+                    ? t(settings.language, 'home.fieldMode')
+                    : t(settings.language, 'home.fullMode')}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onNavigateDestination('settings')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-slate-300 active:scale-95 transition-all"
+              >
+                <Sliders className="w-3.5 h-3.5 text-orange-400" />
+                {t(settings.language, 'home.customizeTiles')}
+              </button>
+            </div>
           </div>
 
           <div className={gridContainerClass}>
@@ -189,7 +209,8 @@ const CoverPage: React.FC<CoverPageProps> = ({
           </div>
         </div>
 
-        {/* Management & Estimating Drawer (Buried One Level Below) */}
+        {/* Management & Estimating Drawer (hidden in Field Mode) */}
+        {settings.workspaceMode !== 'field' && (
         <div className="space-y-2.5 pt-2 border-t border-white/10">
           <button
             type="button"
@@ -254,6 +275,7 @@ const CoverPage: React.FC<CoverPageProps> = ({
 
 
         </div>
+        )}
       </div>
     </div>
   );

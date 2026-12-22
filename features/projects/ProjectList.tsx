@@ -50,6 +50,7 @@ import {
   Package,
   Printer,
   Copy,
+  Share2,
   Check
 } from 'lucide-react';
 
@@ -1139,6 +1140,28 @@ const ProjectList: React.FC<ProjectListProps> = ({
                 >
                   {copiedOrder ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4 text-emerald-400" />}
                   {copiedOrder ? 'Order Copied' : 'Copy Order'}
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const text = buildSupplyHouseOrderText(p, bomSummary);
+                    try {
+                      if (typeof navigator !== 'undefined' && navigator.share) {
+                        await navigator.share({
+                          title: `${p.name} — Material Order`,
+                          text,
+                        });
+                        return;
+                      }
+                    } catch {
+                      // User cancelled share sheet or unsupported
+                    }
+                    window.location.href = `mailto:?subject=${encodeURIComponent(`${p.name} — Insulation Material Order`)}&body=${encodeURIComponent(text)}`;
+                  }}
+                  disabled={p.items.length === 0}
+                  className="w-full py-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-3xl font-black uppercase tracking-[0.14em] text-[11px] shadow-xl flex items-center justify-center gap-2 active:scale-95 disabled:opacity-40 transition-all"
+                >
+                  <Share2 className="w-4 h-4" /> Share Order
                 </button>
                 <button
                   onClick={handlePrintShopPacket}

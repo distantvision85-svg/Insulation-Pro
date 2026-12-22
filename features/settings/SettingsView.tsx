@@ -3,7 +3,8 @@ import DashboardCustomizerSection from './DashboardCustomizerSection';
 import { loadMediaBlob, loadNotepadEntries, saveMediaBlob, saveNotepadEntries } from '../../utils/notepadStore';
 import { downloadZipArchive, ZipEntryInput } from '../../utils/zipBuilder';
 import { decodeZipEntryText, readZipArchive } from '../../utils/zipReader';
-import { AppSettings, DraftingVisualSettings, FeatureFlags, Project, SavedSpecPreset, UnitReadoutMode } from '../../types';
+import { pushCloudSnapshot, pullCloudSnapshot } from '../../utils/cloudSync';
+import { AppLanguage, AppSettings, DraftingVisualSettings, FeatureFlags, Project, SavedSpecPreset, UnitReadoutMode } from '../../types';
 import { APP_VERSION, DEFAULT_SPEC_PRESETS, INSULATION_TYPES, JACKET_TYPES, PIPE_SYSTEMS } from '../../constants';
 import { DEFAULT_LAP_MAX, DEFAULT_LAP_MIN, DEFAULT_LAP_STEP, formatLapOption, getLapOptions, getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode } from '../../utils/units';
 import {
@@ -356,6 +357,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
   const [newPresetThk, setNewPresetThk] = useState(1.5);
   const [newPresetLayers, setNewPresetLayers] = useState<1 | 2>(1);
   const [activeSettingsTab, setActiveSettingsTab] = useState<'appearance' | 'units' | 'backups' | 'system'>('appearance');
+  const [cloudBusy, setCloudBusy] = useState(false);
+  const [cloudStatus, setCloudStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const selectSettingsTab = (tab: 'appearance' | 'units' | 'backups' | 'system') => {
     setActiveSettingsTab(tab);
     if (tab === 'units') setOpenSections(prev => ({ ...prev, presets: true }));
@@ -482,6 +485,61 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       </section>
 
       )}
+      {activeSettingsTab === 'units' && (
+      <section className="space-y-3">
+        <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Language &amp; Role Mode</h2>
+        <div className="bg-slate-900 rounded-3xl border border-white/10 p-4 space-y-4 shadow-xl">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <span className="block font-bold text-sm text-slate-200">Interface Language</span>
+              <span className="text-[11px] font-semibold text-slate-500">English • Français • Español</span>
+            </div>
+            <div className="flex gap-1 bg-slate-950 p-1 rounded-xl border border-white/10">
+              {(['en', 'fr', 'es'] as AppLanguage[]).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => setSettings({ ...settings, language: code })}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-black uppercase transition-all ${
+                    (settings.language || 'en') === code ? 'bg-orange-600 text-white' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 pt-3 border-t border-white/10">
+            <div>
+              <span className="block font-bold text-sm text-slate-200">Workspace Complexity</span>
+              <span className="text-[11px] font-semibold text-slate-500">Field Mode hides PM, Receiving &amp; Labor clutter</span>
+            </div>
+            <div className="flex gap-1 bg-slate-950 p-1 rounded-xl border border-white/10">
+              <button
+                type="button"
+                onClick={() => setSettings({ ...settings, workspaceMode: 'field' })}
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-black uppercase transition-all ${
+                  settings.workspaceMode === 'field' ? 'bg-orange-600 text-white' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                Field
+              </button>
+              <button
+                type="button"
+                onClick={() => setSettings({ ...settings, workspaceMode: 'full' })}
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-black uppercase transition-all ${
+                  (settings.workspaceMode || 'full') === 'full' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                Full PM
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+      )}
+
       {activeSettingsTab === 'units' && (
       <section className="space-y-3">
         <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Unit & Shop Allowance Preferences</h2>
@@ -946,6 +1004,84 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       </section>
 
       )}
+      {activeSettingsTab === 'backups' && (
+      <section className="space-y-3">
+        <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Field ↔ Shop Cloud Sync</h2>
+        <div className="bg-slate-900 rounded-3xl border border-white/10 p-5 space-y-3 shadow-xl">
+          <p className="text-[11px] font-semibold text-slate-400 leading-snug">
+            Sync active jobs &amp; take-offs between field phones and shop tablets using your own Apps Script or backend endpoint. Credentials stay only on this device.
+          </p>
+          <input
+            type="url"
+            placeholder="Cloud Sync Endpoint URL (https://...)"
+            value={settings.cloudSyncUrl || ''}
+            onChange={(e) => setSettings({ ...settings, cloudSyncUrl: e.target.value })}
+            className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2.5 text-xs font-bold text-white outline-none"
+          />
+          <input
+            type="password"
+            placeholder="Optional API Token"
+            value={settings.cloudSyncToken || ''}
+            onChange={(e) => setSettings({ ...settings, cloudSyncToken: e.target.value })}
+            className="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2.5 text-xs font-bold text-white outline-none"
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={cloudBusy}
+              onClick={async () => {
+                setCloudBusy(true);
+                setCloudStatus(null);
+                const res = await pushCloudSnapshot(
+                  settings.cloudSyncUrl || '',
+                  settings.cloudSyncToken || '',
+                  {
+                    version: APP_VERSION,
+                    syncedAt: new Date().toISOString(),
+                    deviceLabel: navigator.userAgent.includes('Mobile') ? 'Mobile Field' : 'Shop Desktop',
+                    projects: projects || [],
+                    settings: {
+                      unitSystem: settings.unitSystem,
+                      imperialDisplay: settings.imperialDisplay,
+                      language: settings.language,
+                      workspaceMode: settings.workspaceMode,
+                    },
+                  }
+                );
+                setCloudStatus({ ok: res.ok, text: res.message });
+                setCloudBusy(false);
+              }}
+              className="py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-black uppercase tracking-wider disabled:opacity-50 active:scale-95 transition-all"
+            >
+              {cloudBusy ? 'Syncing...' : 'Push to Cloud'}
+            </button>
+            <button
+              type="button"
+              disabled={cloudBusy}
+              onClick={async () => {
+                setCloudBusy(true);
+                setCloudStatus(null);
+                const res = await pullCloudSnapshot(settings.cloudSyncUrl || '', settings.cloudSyncToken || '');
+                if (res.ok && res.snapshot && onImportProjects) {
+                  onImportProjects(sanitizeImportedProjects(res.snapshot.projects));
+                }
+                setCloudStatus({ ok: res.ok, text: res.message });
+                setCloudBusy(false);
+              }}
+              className="py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-black uppercase tracking-wider disabled:opacity-50 active:scale-95 transition-all"
+            >
+              {cloudBusy ? 'Syncing...' : 'Pull from Cloud'}
+            </button>
+          </div>
+          {cloudStatus && (
+            <div className={`p-3 rounded-xl text-xs font-bold ${cloudStatus.ok ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}`}>
+              {cloudStatus.text}
+            </div>
+          )}
+        </div>
+      </section>
+      )}
+
       {activeSettingsTab === 'backups' && (
       <section className="space-y-3">
         <button

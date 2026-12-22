@@ -1909,7 +1909,7 @@ test('v3.24.0: real ISO/IEC 18004 QR encoder, ZIP CRC-32 validation, metric mm D
   assert.ok(metDxf.includes('134.9375'), 'metric DXF emits exact 25.4x mm radius');
 
   // 4. Unified version constant
-  assert.equal(APP_VERSION, '3.26.3');
+  assert.equal(APP_VERSION, '3.27.0');
 });
 
 test('v3.24.1: TrueWyeModule computes exact 3-way double-miter geometry for 90° and 120° splits', () => {
@@ -2059,4 +2059,76 @@ test('v3.26.0: all 21 layout schemas stay synced with module geometry (bullhead,
 test('v3.26.1: service worker CACHE_NAME stays synced with APP_VERSION', () => {
   const swText = fs.readFileSync('public/sw.js', 'utf-8');
   assert.ok(swText.includes(`insulation-pro-v${APP_VERSION}`), `public/sw.js CACHE_NAME must match APP_VERSION (${APP_VERSION})`);
+});
+
+
+import {
+  calculateMultiLayerThermal,
+  calculateFreezeTimeHours,
+  calculateFlowingTempDrop,
+  calculateThermalEconomics,
+  generateSpecMatrix
+} from '../utils/thermalCalc';
+import { buildSpecMatrixCsv, buildThermalReportHtml } from '../utils/thermalReportHtml';
+import { formatFeetInchesFraction, evaluateTradeOp } from '../features/advanced/TradeFractionCalcPanel';
+import { t } from '../utils/i18n';
+
+test('v3.27.0: multi-layer interface temp, freeze time, flowing temp drop, economics/CO2, spec matrix, trade calc & i18n', () => {
+  const base = {
+    pipeOD: 6.625,
+    thickness: 1.5,
+    processTempF: 450,
+    ambientTempF: 75,
+    relativeHumidity: 70,
+    windSpeedMph: 5,
+    insulationType: 'Rock Wool',
+  };
+
+  const multi = calculateMultiLayerThermal({
+    ...base,
+    outerInsulationType: 'Fiberglass',
+    outerThickness: 1.5,
+  });
+  assert.ok(multi.interfaceTempF > multi.surfaceTempF && multi.interfaceTempF < base.processTempF);
+  assert.equal(multi.interfaceTempOk, true);
+
+  const freezeCold = calculateFreezeTimeHours({ ...base, processTempF: 60, ambientTempF: 0 });
+  assert.equal(freezeCold.applicable, true);
+  assert.ok(freezeCold.hoursTo32F > 0 && freezeCold.hoursToSolidFreeze > freezeCold.hoursTo32F);
+  const freezeWarm = calculateFreezeTimeHours({ ...base, processTempF: 60, ambientTempF: 40 });
+  assert.equal(freezeWarm.applicable, false);
+
+  const flow = calculateFlowingTempDrop({ ...base, flowRateGpm: 50, pipeLengthFt: 200 });
+  assert.ok(flow.tempDropF > 0 && flow.outletTempF < base.processTempF);
+
+  const econ = calculateThermalEconomics({ ...base, pipeLengthFt: 100 });
+  assert.ok(econ.bareHeatFluxBtuHrFt > econ.insulatedHeatFluxBtuHrFt);
+  assert.ok(econ.annualSavingsUsd > 0 && econ.co2AvoidedTonsYr > 0 && econ.simplePaybackMonths > 0);
+
+  const rows = generateSpecMatrix(
+    { ambientTempF: 75, relativeHumidity: 70, windSpeedMph: 0, insulationType: 'Rock Wool' },
+    [{ nominal: '2', pipeOD: 2.375 }, { nominal: '6', pipeOD: 6.625 }],
+    [300, 600]
+  );
+  assert.equal(rows.length, 2);
+  const dummySettings: any = { unitSystem: 'imperial', imperialDisplay: 'fraction16', precision: 2 };
+  const csv = buildSpecMatrixCsv(rows, [300, 600], dummySettings);
+  assert.ok(csv.includes('300°F') && csv.includes('600°F'));
+  const html = buildThermalReportHtml({
+    pipeNominal: '6',
+    input: base,
+    result: calculateOfflineThermal(base),
+    multiLayer: multi,
+    freeze: freezeCold,
+    flowing: flow,
+    economics: econ,
+    settings: dummySettings,
+  });
+  assert.ok(html.includes('ASTM C680 Thermal Calculation Sheet') && html.includes('Dual-Layer Interface Verification'));
+
+  assert.equal(formatFeetInchesFraction(175.375, 16), "14' 7-3/8\"");
+  assert.equal(evaluateTradeOp(12, 3.5, '+'), 15.5);
+
+  assert.equal(t('fr', 'nav.layouts'), 'Tracés');
+  assert.equal(t('es', 'nav.layouts'), 'Trazos');
 });

@@ -567,6 +567,7 @@ const App: React.FC = () => {
       activeProjectId={resolvedActiveProjectId}
       onSelectActiveProject={handleSelectActiveProject}
       onJumpToItem={handleJumpToItem}
+      settings={settings}
       features={settings.features}
     >
       <div className="h-full relative">
@@ -579,6 +580,12 @@ const App: React.FC = () => {
             pipeSpecs={globalPipeSpecs}
             settings={settings}
             features={settings.features}
+            onToggleWorkspaceMode={() =>
+              setSettings((prev) => ({
+                ...prev,
+                workspaceMode: prev.workspaceMode === 'field' ? 'full' : 'field',
+              }))
+            }
           />
         )}
         <ErrorBoundary onReset={() => setActiveTab(Tab.HOME)}>

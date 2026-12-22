@@ -252,6 +252,8 @@ export interface SavedSpecPreset {
 }
 
 export type UiThemeMode = 'daylight' | 'dark';
+export type AppLanguage = 'en' | 'fr' | 'es';
+export type WorkspaceMode = 'full' | 'field';
 
 export type AppThemeId =
   | 'salamander-forge'
@@ -315,6 +317,10 @@ export interface AppSettings {
   uiTheme?: UiThemeMode;
   appTheme?: AppThemeId;
   dashboard?: DashboardConfig;
+  language?: AppLanguage;
+  workspaceMode?: WorkspaceMode;
+  cloudSyncUrl?: string;
+  cloudSyncToken?: string;
 }
 
 export interface CalculationResult {

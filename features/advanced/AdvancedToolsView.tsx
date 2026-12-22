@@ -6,6 +6,7 @@ const MaterialReceivingPanel = lazy(() => import('./MaterialReceivingPanel'));
 const FieldTapePanel = lazy(() => import('./FieldTapePanel'));
 const CameraMeasurePanel = lazy(() => import('./CameraMeasurePanel'));
 const TradeLibraryPanel = lazy(() => import('./TradeLibraryPanel'));
+const TradeFractionCalcPanel = lazy(() => import('./TradeFractionCalcPanel'));
 import { PIPE_SIZES, INSULATION_TYPES } from '../../constants';
 import {
   getInsulationAdvice,
@@ -14,7 +15,16 @@ import {
   getLaborEstimation,
   searchTechnicalLibrary
 } from '../../services/geminiService';
-import { calculateOfflineThermal } from '../../utils/thermalCalc';
+import {
+  calculateOfflineThermal,
+  calculateMultiLayerThermal,
+  calculateFreezeTimeHours,
+  calculateFlowingTempDrop,
+  calculateThermalEconomics,
+  generateSpecMatrix
+} from '../../utils/thermalCalc';
+import { buildSpecMatrixCsv, printThermalReport } from '../../utils/thermalReportHtml';
+import { t } from '../../utils/i18n';
 import { BTU_FT_TO_W_M, cToF, formatLength, formatNominalDisplay, formatThicknessDisplay, fToC } from '../../utils/units';
 import { compressBase64Thumbnail, savePhotoThumbnail } from '../../utils/photoStore';
 import {
@@ -47,7 +57,13 @@ import {
   Trash2,
   ListChecks,
   PackageCheck,
-  Ruler
+  Ruler,
+  Calculator,
+  Printer,
+  Download,
+  Snowflake,
+  Layers,
+  TrendingUp
 } from 'lucide-react';
 
 interface AdvancedToolsProps {
@@ -58,7 +74,7 @@ interface AdvancedToolsProps {
   onBatchSaveToProject?: (projectId: string, items: Omit<SavedItem, 'id' | 'timestamp'>[]) => void;
   onAddManifestEntry?: (projectId: string, entry: Omit<MaterialManifestEntry, 'id' | 'timestamp'>) => void;
   onOpenInDrafting?: (params: LayoutParams) => void;
-  initialSubTab?: 'thermal' | 'tape' | 'cam' | 'vision' | 'receiving' | 'labor' | 'library';
+  initialSubTab?: 'thermal' | 'tape' | 'calc' | 'cam' | 'vision' | 'receiving' | 'labor' | 'library';
 }
 
 interface WalkdownQueueEntry {
@@ -89,7 +105,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
 }) => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'thermal' | 'tape' | 'cam' | 'vision' | 'receiving' | 'labor' | 'library'>(initialSubTab || 'thermal');
+  const [activeTab, setActiveTab] = useState<'thermal' | 'tape' | 'calc' | 'cam' | 'vision' | 'receiving' | 'labor' | 'library'>(initialSubTab || 'thermal');
   const [showMgmtSubBar, setShowMgmtSubBar] = useState(initialSubTab === 'receiving' || initialSubTab === 'labor');
   useEffect(() => {
     if (initialSubTab) {
@@ -108,6 +124,14 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
   const [selectedPipeSize, setSelectedPipeSize] = useState(pipeSpecs.nominal || '6');
   const [selectedMaterial, setSelectedMaterial] = useState(INSULATION_TYPES[0]);
   const [advice, setAdvice] = useState<any>(null);
+  const [showEngExtras, setShowEngExtras] = useState(false);
+  const [useDualLayer, setUseDualLayer] = useState(false);
+  const [outerMaterial, setOuterMaterial] = useState(INSULATION_TYPES[1] || INSULATION_TYPES[0]);
+  const [outerThk, setOuterThk] = useState(1.5);
+  const [flowGpm, setFlowGpm] = useState(50);
+  const [runLengthFt, setRunLengthFt] = useState(100);
+  const [fuelCost, setFuelCost] = useState(12);
+  const [showSpecMatrix, setShowSpecMatrix] = useState(false);
 
   // Data-Plate Catalog Linker State
   const [scanMode, setScanMode] = useState<'dataplate' | 'site'>('dataplate');
@@ -147,19 +171,74 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
     return found?.ips || pipeSpecs.od || 6.625;
   }, [selectedPipeSize, pipeSpecs.od]);
 
-  const offlineThermal = useMemo(
+  const thermalInput = useMemo(
+    () => ({
+      pipeOD: selectedPipeOD,
+      thickness: thermalThk,
+      processTempF: temp,
+      ambientTempF: ambientTemp,
+      relativeHumidity: relHumidity,
+      windSpeedMph: windSpeed,
+      insulationType: selectedMaterial,
+    }),
+    [selectedPipeOD, thermalThk, temp, ambientTemp, relHumidity, windSpeed, selectedMaterial]
+  );
+
+  const offlineThermal = useMemo(() => calculateOfflineThermal(thermalInput), [thermalInput]);
+
+  const multiLayerThermal = useMemo(
     () =>
-      calculateOfflineThermal({
-        pipeOD: selectedPipeOD,
-        thickness: thermalThk,
-        processTempF: temp,
+      useDualLayer
+        ? calculateMultiLayerThermal({
+            ...thermalInput,
+            outerInsulationType: outerMaterial,
+            outerThickness: outerThk,
+          })
+        : null,
+    [useDualLayer, thermalInput, outerMaterial, outerThk]
+  );
+
+  const freezeResult = useMemo(() => calculateFreezeTimeHours(thermalInput), [thermalInput]);
+
+  const flowingResult = useMemo(
+    () =>
+      calculateFlowingTempDrop({
+        ...thermalInput,
+        flowRateGpm: flowGpm,
+        pipeLengthFt: runLengthFt,
+      }),
+    [thermalInput, flowGpm, runLengthFt]
+  );
+
+  const economicsResult = useMemo(
+    () =>
+      calculateThermalEconomics({
+        ...thermalInput,
+        pipeLengthFt: runLengthFt,
+        fuelCostPerMMBtu: fuelCost,
+      }),
+    [thermalInput, runLengthFt, fuelCost]
+  );
+
+  const specMatrixTempsF = [200, 300, 450, 600, 750];
+  const specMatrixRows = useMemo(() => {
+    if (!showSpecMatrix) return [];
+    const targetNominals = ['1/2', '1', '2', '4', '6', '8', '12', '16', '24'];
+    const pipes = targetNominals
+      .map((n) => PIPE_SIZES.find((p) => p.nominal === n))
+      .filter((p): p is (typeof PIPE_SIZES)[number] => Boolean(p && p.ips > 0))
+      .map((p) => ({ nominal: p.nominal, pipeOD: p.ips }));
+    return generateSpecMatrix(
+      {
         ambientTempF: ambientTemp,
         relativeHumidity: relHumidity,
         windSpeedMph: windSpeed,
         insulationType: selectedMaterial,
-      }),
-    [selectedPipeOD, thermalThk, temp, ambientTemp, relHumidity, windSpeed, selectedMaterial]
-  );
+      },
+      pipes,
+      specMatrixTempsF
+    );
+  }, [showSpecMatrix, ambientTemp, relHumidity, windSpeed, selectedMaterial]);
 
   const catalogMatch = useMemo(
     () => matchCatalogFromDataPlate(plateRecord, plateInsulThk),
@@ -187,7 +266,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
     return () => stopCamera();
   }, []);
 
-  const switchTab = (tab: 'thermal' | 'vision' | 'receiving' | 'labor' | 'library') => {
+  const switchTab = (tab: 'thermal' | 'tape' | 'calc' | 'cam' | 'vision' | 'receiving' | 'labor' | 'library') => {
     if (tab !== 'vision') stopCamera();
     setErrorMsg(null);
     setActiveTab(tab);
@@ -445,11 +524,12 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
       <div className="ip-seg-bar border-b sticky top-0 z-30 shadow-sm">
         <div className="p-2 flex gap-1 overflow-x-auto no-scrollbar">
           {[
-            { id: 'thermal', label: 'Thermal', icon: <Zap className="w-3.5 h-3.5" /> },
-            { id: 'tape', label: 'Tape', icon: <Ruler className="w-3.5 h-3.5" /> },
-            { id: 'cam', label: 'Cam', icon: <Camera className="w-3.5 h-3.5" /> },
-            { id: 'vision', label: 'Plates', icon: <ScanLine className="w-3.5 h-3.5" /> },
-            { id: 'library', label: 'Guide', icon: <Library className="w-3.5 h-3.5" /> },
+            { id: 'thermal', label: t(settings.language, 'field.thermal'), icon: <Zap className="w-3.5 h-3.5" /> },
+            { id: 'tape', label: t(settings.language, 'field.tape'), icon: <Ruler className="w-3.5 h-3.5" /> },
+            { id: 'calc', label: t(settings.language, 'field.calc'), icon: <Calculator className="w-3.5 h-3.5" /> },
+            { id: 'cam', label: t(settings.language, 'field.cam'), icon: <Camera className="w-3.5 h-3.5" /> },
+            { id: 'vision', label: t(settings.language, 'field.plates'), icon: <ScanLine className="w-3.5 h-3.5" /> },
+            { id: 'library', label: t(settings.language, 'field.guide'), icon: <Library className="w-3.5 h-3.5" /> },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -462,7 +542,8 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
             </button>
           ))}
         </div>
-        {/* Buried 1-Level-Below Management Calculators Strip */}
+        {/* Buried 1-Level-Below Management Calculators Strip (hidden in Field Mode) */}
+        {settings.workspaceMode !== 'field' && (
         <div className="px-3 pb-2 flex items-center justify-between gap-2 border-t border-white/10 pt-1.5">
           <button
             type="button"
@@ -477,7 +558,8 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
             </span>
           )}
         </div>
-        {showMgmtSubBar && (
+        )}
+        {settings.workspaceMode !== 'field' && showMgmtSubBar && (
           <div className="px-3 pb-2.5 flex gap-2 bg-slate-50/70">
             {[
               { id: 'receiving', label: 'Material Receiving', icon: <PackageCheck className="w-3.5 h-3.5" /> },
@@ -676,6 +758,226 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                 )}
               </div>
 
+              {/* Thermal Submittal PDF + Engineering Extras Row */}
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    printThermalReport({
+                      projectName: activeProject?.name,
+                      pipeNominal: selectedPipeSize,
+                      input: thermalInput,
+                      result: offlineThermal,
+                      multiLayer: multiLayerThermal,
+                      outerLayerDesc: useDualLayer ? `${outerThk}" ${outerMaterial}` : undefined,
+                      freeze: freezeResult,
+                      flowing: flowingResult,
+                      flowRateGpm: flowGpm,
+                      pipeLengthFt: runLengthFt,
+                      economics: economicsResult,
+                      settings,
+                    })
+                  }
+                  className="py-3 px-3 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+                >
+                  <Printer className="w-3.5 h-3.5" /> Thermal PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowSpecMatrix((v) => !v)}
+                  className="py-3 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+                >
+                  <ListChecks className="w-3.5 h-3.5 text-cyan-400" /> {showSpecMatrix ? 'Hide Matrix' : 'Spec Matrix'}
+                </button>
+              </div>
+
+              {/* Collapsible Engineering Extras: Dual-Layer, Freeze, Flow & ROI/CO2 */}
+              <div className="border-t border-white/10 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setShowEngExtras((v) => !v)}
+                  className="w-full flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-cyan-300"
+                >
+                  <span>{showEngExtras ? '▾' : '▸'} Dual-Layer • Freeze Time • Flow ΔT • ROI & CO₂</span>
+                  <span className="text-emerald-400 tabular-nums">${Math.round(economicsResult.annualSavingsUsd).toLocaleString()}/yr</span>
+                </button>
+
+                {showEngExtras && (
+                  <div className="mt-3 space-y-3">
+                    {/* ROI & CO2 Summary */}
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="bg-white/5 border border-white/10 rounded-xl p-2.5 text-center">
+                        <span className="block text-[10px] font-black uppercase text-slate-400 flex items-center justify-center gap-1">
+                          <TrendingUp className="w-3 h-3 text-emerald-400" /> Savings
+                        </span>
+                        <span className="text-sm font-black text-emerald-300 tabular-nums">
+                          ${Math.round(economicsResult.annualSavingsUsd).toLocaleString()}/yr
+                        </span>
+                      </div>
+                      <div className="bg-white/5 border border-white/10 rounded-xl p-2.5 text-center">
+                        <span className="block text-[10px] font-black uppercase text-slate-400">Payback</span>
+                        <span className="text-sm font-black text-white tabular-nums">
+                          {economicsResult.simplePaybackMonths > 120 ? '>10 yr' : `${economicsResult.simplePaybackMonths.toFixed(1)} mo`}
+                        </span>
+                      </div>
+                      <div className="bg-white/5 border border-white/10 rounded-xl p-2.5 text-center">
+                        <span className="block text-[10px] font-black uppercase text-slate-400">CO₂ Cut</span>
+                        <span className="text-sm font-black text-cyan-300 tabular-nums">
+                          {economicsResult.co2AvoidedTonsYr.toFixed(1)} t/yr
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Run Length, Flow Rate, Fuel Cost */}
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <label className="block text-[10px] font-black uppercase text-slate-400 mb-1">Run (ft)</label>
+                        <NumericInput value={runLengthFt} min={1} max={10000} onChange={setRunLengthFt} className="w-full bg-slate-800 border border-white/10 rounded-xl p-2 text-white font-black text-xs tabular-nums" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-black uppercase text-slate-400 mb-1">Flow (GPM)</label>
+                        <NumericInput value={flowGpm} min={1} max={5000} onChange={setFlowGpm} className="w-full bg-slate-800 border border-white/10 rounded-xl p-2 text-white font-black text-xs tabular-nums" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-black uppercase text-slate-400 mb-1">Fuel ($/MMBtu)</label>
+                        <NumericInput value={fuelCost} min={1} max={100} onChange={setFuelCost} className="w-full bg-slate-800 border border-white/10 rounded-xl p-2 text-white font-black text-xs tabular-nums" />
+                      </div>
+                    </div>
+
+                    {/* Flowing Temp Drop + Freeze Time */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="bg-white/5 border border-white/10 rounded-xl p-3">
+                        <span className="text-[10px] font-black uppercase text-slate-400 block">Flowing Outlet ΔT</span>
+                        <span className="text-sm font-black text-white tabular-nums">
+                          {settings.unitSystem === 'imperial'
+                            ? `${flowingResult.outletTempF.toFixed(1)}°F (Δ${flowingResult.tempDropF.toFixed(2)}°F)`
+                            : `${fToC(flowingResult.outletTempF).toFixed(1)}°C (Δ${((flowingResult.tempDropF * 5) / 9).toFixed(2)}°C)`}
+                        </span>
+                      </div>
+                      <div className="bg-white/5 border border-white/10 rounded-xl p-3">
+                        <span className="text-[10px] font-black uppercase text-slate-400 flex items-center gap-1">
+                          <Snowflake className="w-3 h-3 text-cyan-300" /> Freeze Time (Water)
+                        </span>
+                        <span className="text-sm font-black text-cyan-200 tabular-nums">
+                          {freezeResult.applicable
+                            ? `${freezeResult.hoursTo32F.toFixed(1)}h to 32°F`
+                            : 'Ambient ≥ 32°F'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Dual-Layer Interface Temp */}
+                    <div className="bg-white/5 border border-white/10 rounded-xl p-3 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-black uppercase text-slate-200 flex items-center gap-1.5">
+                          <Layers className="w-3.5 h-3.5 text-orange-400" /> Dual-Layer Interface Check
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setUseDualLayer((v) => !v)}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase ${useDualLayer ? 'bg-orange-600 text-white' : 'bg-slate-800 text-slate-400'}`}
+                        >
+                          {useDualLayer ? 'Active' : 'Enable'}
+                        </button>
+                      </div>
+                      {useDualLayer && multiLayerThermal && (
+                        <div className="space-y-2 pt-1">
+                          <div className="grid grid-cols-2 gap-2">
+                            <select
+                              value={outerMaterial}
+                              onChange={(e) => setOuterMaterial(e.target.value)}
+                              style={{ colorScheme: 'dark' }}
+                              className="bg-slate-800 border border-white/10 rounded-lg p-2 text-white text-xs font-bold"
+                            >
+                              {INSULATION_TYPES.map((m) => (
+                                <option key={m} value={m}>{m}</option>
+                              ))}
+                            </select>
+                            <select
+                              value={outerThk}
+                              onChange={(e) => setOuterThk(parseFloat(e.target.value))}
+                              style={{ colorScheme: 'dark' }}
+                              className="bg-slate-800 border border-white/10 rounded-lg p-2 text-white text-xs font-bold"
+                            >
+                              {THICKNESS_STEPS.map((st) => (
+                                <option key={st} value={st}>{formatThicknessDisplay(st, settings.unitSystem, settings.imperialDisplay)}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className={`p-2.5 rounded-xl text-xs font-black flex items-center justify-between ${multiLayerThermal.interfaceTempOk ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}`}>
+                            <span>
+                              Interface:{' '}
+                              {settings.unitSystem === 'imperial'
+                                ? `${multiLayerThermal.interfaceTempF.toFixed(1)}°F`
+                                : `${fToC(multiLayerThermal.interfaceTempF).toFixed(1)}°C`}
+                            </span>
+                            <span>
+                              {multiLayerThermal.interfaceTempOk ? 'PASS' : `EXCEEDS ${multiLayerThermal.outerMaxServiceTempF}°F`}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 1-Click Spec Matrix Table */}
+              {showSpecMatrix && specMatrixRows.length > 0 && (
+                <div className="bg-slate-950/90 border border-white/10 rounded-2xl p-3 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black uppercase text-cyan-300">
+                      ASTM C680 Min Thickness Matrix ({selectedMaterial})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const csv = buildSpecMatrixCsv(specMatrixRows, specMatrixTempsF, settings);
+                        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `spec-matrix-${selectedMaterial.toLowerCase().replace(/\s+/g, '-')}.csv`;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-cyan-600/30 border border-cyan-400/40 text-cyan-200 text-[10px] font-black uppercase flex items-center gap-1"
+                    >
+                      <Download className="w-3 h-3" /> CSV
+                    </button>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-[11px] tabular-nums">
+                      <thead>
+                        <tr className="text-slate-400 border-b border-white/10">
+                          <th className="py-1.5 text-left font-black">Pipe</th>
+                          {specMatrixTempsF.map((tf) => (
+                            <th key={tf} className="py-1.5 text-right font-black">
+                              {settings.unitSystem === 'imperial' ? `${tf}°F` : `${Math.round(fToC(tf))}°C`}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5">
+                        {specMatrixRows.map((row) => (
+                          <tr key={row.nominal}>
+                            <td className="py-1.5 font-black text-white">{formatNominalDisplay(row.nominal, settings.unitSystem)}</td>
+                            {specMatrixTempsF.map((tf) => {
+                              const cell = row.thicknessByTemp[tf];
+                              return (
+                                <td key={tf} className="py-1.5 text-right font-bold text-slate-200">
+                                  {cell.exceedsMax ? '>6"' : formatThicknessDisplay(cell.minThickness, settings.unitSystem, settings.imperialDisplay)}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
               <button
                 onClick={fetchAdvice}
                 disabled={loading}
@@ -708,6 +1010,11 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
           </div>
         )}
 
+        {activeTab === 'calc' && (
+          <Suspense fallback={<div className="p-8 text-center text-xs font-bold text-slate-400">Loading Trade Calculator...</div>}>
+            <TradeFractionCalcPanel />
+          </Suspense>
+        )}
         {activeTab === 'tape' && <Suspense fallback={<div className="p-8 text-center text-[11px] font-black uppercase tracking-widest text-slate-400">Loading Field Tool…</div>}><FieldTapePanel settings={settings} /></Suspense>}
         {activeTab === 'cam' && <Suspense fallback={<div className="p-8 text-center text-[11px] font-black uppercase tracking-widest text-slate-400">Loading Field Tool…</div>}><CameraMeasurePanel pipeSpecs={pipeSpecs} settings={settings} /></Suspense>}
 

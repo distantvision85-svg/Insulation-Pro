@@ -1,3 +1,4 @@
+import { t } from '../utils/i18n';
 import React,{ useEffect,useRef,useState } from 'react';
 import { FeatureFlags,Project,SavedItem,Tab,UiThemeMode } from '../types';
 import { AppThemeDefinition,APP_THEMES,getPairedOppositeThemeId } from '../utils/appThemes';
@@ -42,6 +43,7 @@ interface LayoutWrapperProps {
   onSelectActiveProject?: (projectId: string) => void;
   onJumpToItem?: (projectId: string, item: SavedItem) => void;
   features?: Partial<FeatureFlags>;
+  settings?: { language?: 'en' | 'fr' | 'es'; workspaceMode?: 'full' | 'field' };
 }
 
 const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
@@ -58,7 +60,8 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
   activeProjectId,
   onSelectActiveProject,
   onJumpToItem,
-  features
+  features,
+  settings,
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isMgmtExpanded, setIsMgmtExpanded] = useState(false);
@@ -200,11 +203,11 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
 
   // Primary Tradesman Navigation (top-level)
   const tradesNavItems = [
-    { id: Tab.HOME, label: 'Home', shortLabel: 'Home', icon: <Home className="w-5 h-5" />, enabled: true },
-    { id: Tab.LAYOUT, label: 'Layouts', shortLabel: 'Layouts', icon: ICONS.LAYOUT, enabled: features?.layoutLab !== false },
-    { id: Tab.INSULATION, label: 'Take-Off', shortLabel: 'Take-Off', icon: ICONS.INSULATION, enabled: true },
-    { id: Tab.ADVANCED, label: 'Field Tools', shortLabel: 'Field', icon: ICONS.ADVANCED, enabled: features?.thermalAi !== false },
-    { id: Tab.NOTEPAD, label: 'Notepad', shortLabel: 'Notepad', icon: <StickyNote className="w-5 h-5" />, enabled: true },
+    { id: Tab.HOME, label: t(settings?.language, 'nav.home'), shortLabel: 'Home', icon: <Home className="w-5 h-5" />, enabled: true },
+    { id: Tab.LAYOUT, label: t(settings?.language, 'nav.layouts'), shortLabel: 'Layouts', icon: ICONS.LAYOUT, enabled: features?.layoutLab !== false },
+    { id: Tab.INSULATION, label: t(settings?.language, 'nav.takeoff'), shortLabel: 'Take-Off', icon: ICONS.INSULATION, enabled: true },
+    { id: Tab.ADVANCED, label: t(settings?.language, 'nav.field'), shortLabel: 'Field', icon: ICONS.ADVANCED, enabled: features?.thermalAi !== false },
+    { id: Tab.NOTEPAD, label: t(settings?.language, 'nav.notepad'), shortLabel: 'Notepad', icon: <StickyNote className="w-5 h-5" />, enabled: true },
   ].filter(item => item.enabled);
 
   // Persistent thumb-reachable 4-tab Tradesman bottom bar (never includes Management)

@@ -25,6 +25,8 @@ import { DEFAULT_ORBIT,OrbitAngles } from '../../utils/wireframe3d';
 import { reviewLayoutGeometry } from '../../services/geminiService';
 import { formatLength,formatResultValue,getUnitReadoutMode,UNIT_MODE_OPTIONS,unitSettingsForMode } from '../../utils/units';
 import { useWakeLock } from '../../hooks/useWakeLock';
+import { t } from '../../utils/i18n';
+const MarkAndNextModal = React.lazy(() => import('./MarkAndNextModal'));
 import { buildCutListSummaryText,downloadDxfPattern,downloadSvgPattern,printPattern1to1 } from '../../utils/patternExport';
 import { buildAutoLayoutName } from '../../utils/projectBom';
 import { DEFAULT_LAYOUT_PRESETS } from '../../constants';
@@ -172,6 +174,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
   const [isImmersive, setIsImmersive] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [markedOrdinates, setMarkedOrdinates] = useState<Set<number>>(new Set());
+  const [isBenchModeOpen, setIsBenchModeOpen] = useState(false);
   const [copiedCutList, setCopiedCutList] = useState(false);
   const [stepStage, setStepStage] = useState<0 | 1 | 2 | 3>(0);
   const [nestStock, setNestStock] = useState<SingleNestStockId>('36x120');
@@ -887,6 +890,15 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                         <option key={n} value={n}>{n} pt{n === 12 ? ' (Field)' : n === 48 ? ' (CNC)' : ''}</option>
                       ))}
                     </select>
+                  )}
+                  {ordinates.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setIsBenchModeOpen(true)}
+                      className="px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-black uppercase tracking-wider active:scale-95 transition-all shadow-md"
+                    >
+                      {t(settings.language, 'layout.benchMode')}
+                    </button>
                   )}
                   <span className="text-[11px] font-black text-slate-500 uppercase tabular-nums">{markedOrdinates.size} / {ordinates.length} Marked</span>
                 </div>
@@ -1611,6 +1623,26 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
             <button onClick={() => setShowSaveDialog(false)} className="w-full text-[11px] font-black text-slate-500 uppercase tracking-widest py-2 text-center block">Discard Changes</button>
           </div>
         </div>
+      )}
+      {isBenchModeOpen && ordinates.length > 0 && (
+        <React.Suspense fallback={null}>
+          <MarkAndNextModal
+            title={activeModule?.label || 'Layout'}
+            ordinates={ordinates}
+            markedOrdinates={markedOrdinates}
+            onToggleMark={(idx) => toggleMark(idx)}
+            onMarkIndex={(idx) =>
+              setMarkedOrdinates((prev) => {
+                const next = new Set(prev);
+                next.add(idx);
+                return next;
+              })
+            }
+            onResetMarks={() => setMarkedOrdinates(new Set())}
+            onClose={() => setIsBenchModeOpen(false)}
+            settings={settings}
+          />
+        </React.Suspense>
       )}
     </div>
   );
