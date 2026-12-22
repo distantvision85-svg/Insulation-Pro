@@ -524,7 +524,8 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
       case SubTab.INPUT:
         return (
           <div className="p-4 space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300 pb-6">
-            {/* 1-Tap Industrial Spec Presets */}
+            {/* 1-Tap Industrial Spec Presets (hidden by default; enabled in Settings) */}
+            {settings.showPresets === true && (
             <section className="space-y-1.5">
               <div className="flex items-center justify-between px-1">
                 <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">1-Tap Plant Spec Presets</span>
@@ -555,6 +556,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                 })}
               </div>
             </section>
+            )}
             <section className="space-y-3">
               <div className="space-y-2 px-1">
                 <div className="flex items-center justify-between gap-2">
@@ -575,7 +577,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                         const next = UNIT_MODE_OPTIONS[(idx + 1) % UNIT_MODE_OPTIONS.length];
                         onUpdateSettings(unitSettingsForMode(next.id));
                       }}
-                      className="min-h-[44px] px-2.5 rounded-xl text-xs font-black uppercase tracking-wide bg-slate-200 text-slate-800 hover:bg-slate-300 flex items-center justify-center active:scale-95 transition-all"
+                      className="min-h-[44px] px-2.5 rounded-xl text-xs font-black uppercase tracking-wide bg-slate-800 text-slate-100 border border-white/15 hover:bg-slate-700 flex items-center justify-center active:scale-95 transition-all"
                       title="Tap to switch Fractional / Decimal / Metric / SI"
                     >
                       {UNIT_MODE_OPTIONS.find(o => o.id === getUnitReadoutMode(settings))?.shortLabel}

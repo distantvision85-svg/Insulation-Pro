@@ -586,6 +586,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                 <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               </div>
 
+              {settings.showPresets === true && (
               <div className="space-y-2 pt-1">
                 <div className="flex items-center justify-between px-1">
                   <button
@@ -638,6 +639,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                 </div>
                 )}
               </div>
+              )}
             </div>
 
             <LayoutInputForm params={params} setParams={setParams} pipeSpecs={pipeSpecs} onPipeSpecsChange={onPipeSpecsChange} settings={settings} />

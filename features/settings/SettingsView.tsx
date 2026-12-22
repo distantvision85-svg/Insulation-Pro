@@ -5,7 +5,7 @@ import { downloadZipArchive, ZipEntryInput } from '../../utils/zipBuilder';
 import { decodeZipEntryText, readZipArchive } from '../../utils/zipReader';
 import { pushCloudSnapshot, pullCloudSnapshot } from '../../utils/cloudSync';
 import { AppLanguage, AppSettings, DraftingVisualSettings, FeatureFlags, Project, SavedSpecPreset, UnitReadoutMode } from '../../types';
-import { APP_VERSION, DEFAULT_SPEC_PRESETS, INSULATION_TYPES, JACKET_TYPES, PIPE_SYSTEMS } from '../../constants';
+import { APP_VERSION, DEFAULT_FEATURES, DEFAULT_SPEC_PRESETS, INSULATION_TYPES, JACKET_TYPES, PIPE_SYSTEMS } from '../../constants';
 import { DEFAULT_LAP_MAX, DEFAULT_LAP_MIN, DEFAULT_LAP_STEP, formatLapOption, getLapOptions, getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode } from '../../utils/units';
 import {
   hasProxyAuth,
@@ -344,6 +344,14 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
   };
 
   const unitMode: UnitReadoutMode = getUnitReadoutMode(settings);
+  const presetsEnabled = settings.showPresets === true;
+  const setPresetsEnabled = (next: boolean) => {
+    setSettings({
+      ...settings,
+      showPresets: next,
+      features: { ...DEFAULT_FEATURES, ...(settings.features || {}), specPresets: next },
+    });
+  };
   const [openSections, setOpenSections] = useState<{ auth: boolean; features: boolean; backup: boolean; presets: boolean }>({
     auth: true,
     features: true,
@@ -407,6 +415,29 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
         </div>
       </div>
 
+      {activeSettingsTab === 'appearance' && (
+        <section className="space-y-3">
+          <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Quick Presets</h2>
+          <div className="bg-slate-900 rounded-3xl border border-white/10 p-4 flex justify-between items-center gap-3 shadow-xl">
+            <div>
+              <span className="block font-bold text-sm text-slate-200">Show Presets Across App</span>
+              <span className="text-[11px] font-semibold text-slate-500">
+                Plant spec, layout, thermal &amp; job spec presets (hidden by default)
+              </span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={presetsEnabled}
+              aria-label="Show Presets Across App"
+              onClick={() => setPresetsEnabled(!presetsEnabled)}
+              className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${presetsEnabled ? 'bg-orange-600' : 'bg-slate-700'}`}
+            >
+              <div className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${presetsEnabled ? 'translate-x-6' : 'translate-x-0'}`} />
+            </button>
+          </div>
+        </section>
+      )}
       {activeSettingsTab === 'appearance' && (
         <DashboardCustomizerSection settings={settings} setSettings={setSettings} />
       )}
@@ -872,6 +903,24 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
         </button>
         {openSections.presets && (
           <div className="bg-slate-900 rounded-3xl border border-white/10 p-4 space-y-3 shadow-xl">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
+              <div>
+                <span className="block font-bold text-sm text-slate-200">Show Presets Across App</span>
+                <span className="text-[11px] font-semibold text-slate-500">
+                  Enable 1-tap presets in Take-Off, Layouts, Thermal &amp; Jobs
+                </span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={presetsEnabled}
+                aria-label="Enable Presets Across App"
+                onClick={() => setPresetsEnabled(!presetsEnabled)}
+                className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${presetsEnabled ? 'bg-orange-600' : 'bg-slate-700'}`}
+              >
+                <div className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${presetsEnabled ? 'translate-x-6' : 'translate-x-0'}`} />
+              </button>
+            </div>
             <div className="space-y-2">
               {[...DEFAULT_SPEC_PRESETS, ...(settings.specPresets || [])].map(p => {
                 const isCustom = (settings.specPresets || []).some(c => c.id === p.id);
@@ -973,12 +1022,12 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
             { key: 'bomTab', label: 'BOM / Shop Tab', desc: 'Consolidated Size # order sheet & CSV export' },
             { key: 'costingTab', label: 'Estimate Tab', desc: 'Labor rate & budget estimation inside projects' },
             { key: 'journalTab', label: 'Job Log Tab', desc: 'Project activity log & field notes' },
-            { key: 'specPresets', label: 'Job Spec Presets', desc: 'Default thickness & jacket spec per job' },
+            { key: 'specPresets', label: 'Quick & Job Spec Presets', desc: '1-tap presets in Take-Off, Layouts, Thermal & Jobs' },
             { key: 'sizingNumbers', label: 'Jacket & Fitting Sizing #s', desc: 'SafetyJacs, Ell-Jacs & Zeston chart in Take-Off' },
             { key: 'layoutLab', label: 'Layouts Section', desc: 'Sheet-metal layout patterns & 3D X-Ray' },
             { key: 'thermalAi', label: 'Tools Section', desc: 'Scanners, C680 thermal, labor & materials guide' },
           ] as { key: keyof FeatureFlags; label: string; desc: string }[]).map((item) => {
-            const enabled = settings.features?.[item.key] !== false;
+            const enabled = item.key === 'specPresets' ? presetsEnabled : settings.features?.[item.key] !== false;
             return (
               <div key={item.key} className="p-4 flex justify-between items-center gap-3">
                 <div>
@@ -987,12 +1036,16 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
                 </div>
                 <button
                   type="button"
-                  onClick={() =>
-                    setSettings({
-                      ...settings,
-                      features: { ...(settings.features || {}), [item.key]: !enabled },
-                    })
-                  }
+                  onClick={() => {
+                    if (item.key === 'specPresets') {
+                      setPresetsEnabled(!presetsEnabled);
+                    } else {
+                      setSettings({
+                        ...settings,
+                        features: { ...(settings.features || {}), [item.key]: !enabled },
+                      });
+                    }
+                  }}
                   className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${enabled ? 'bg-orange-600' : 'bg-slate-700'}`}
                 >
                   <div className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${enabled ? 'translate-x-6' : 'translate-x-0'}`} />

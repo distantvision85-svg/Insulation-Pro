@@ -1914,7 +1914,7 @@ test('v3.24.0: real ISO/IEC 18004 QR encoder, ZIP CRC-32 validation, metric mm D
   assert.ok(metDxf.includes('134.9375'), 'metric DXF emits exact 25.4x mm radius');
 
   // 4. Unified version constant
-  assert.equal(APP_VERSION, '3.34.0');
+  assert.equal(APP_VERSION, '3.35.0');
 });
 
 test('v3.24.1: TrueWyeModule computes exact 3-way double-miter geometry for 90° and 120° splits', () => {
@@ -2277,4 +2277,9 @@ test('v3.34.0: ConeModule derives Large End OD and Bevel Run from Small OD, Beve
   const h_30 = Number(out30.results.find(r => r.label.startsWith('Bevel Run'))?.value);
   assert.ok(Math.abs(d1_30 - 7.5) < 1e-3);
   assert.ok(Math.abs(h_30 - 1.5 / Math.tan((30 * Math.PI) / 180)) < 1e-2);
+});
+
+test('v3.35.0: all presets are hidden by default and opt-in via Settings', () => {
+  assert.equal(DEFAULT_SETTINGS.showPresets, false);
+  assert.equal(DEFAULT_SETTINGS.features?.specPresets, false);
 });

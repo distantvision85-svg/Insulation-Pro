@@ -646,7 +646,8 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                 </select>
               </div>
 
-              {/* 1-Tap Field Condition Presets (Zero-Keyboard Quick Entry) */}
+              {/* 1-Tap Field Condition Presets (hidden by default; enabled in Settings) */}
+              {settings.showPresets === true && (
               <div className="flex flex-wrap gap-1.5">
                 {[
                   { label: settings.unitSystem === 'imperial' ? 'Steam 450°F' : 'Steam 232°C', t: 450, a: 75, rh: 50, w: 0 },
@@ -670,6 +671,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                   </button>
                 ))}
               </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>

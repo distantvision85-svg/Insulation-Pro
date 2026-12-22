@@ -401,6 +401,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
               <div className="space-y-3">
                 <input autoFocus value={newProjectName} onChange={e => setNewProjectName(e.target.value)} placeholder="Project ID (e.g. Unit 4 Steam)" className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500" />
                 <input value={newProjectClient} onChange={e => setNewProjectClient(e.target.value)} placeholder="Client Name" className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500" />
+                {settings?.showPresets === true && (
                 <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
                   <span className="text-[11px] font-black text-indigo-600 uppercase tracking-widest block">Job Spec Preset (Auto-Applies in Take-Off)</span>
                   <div className="grid grid-cols-2 gap-2.5">
@@ -437,6 +438,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                     </select>
                   </div>
                 </div>
+                )}
               </div>
               <button onClick={handleCreate} disabled={!newProjectName} className="w-full py-4 bg-indigo-600 text-white rounded-[24px] font-black uppercase tracking-widest text-xs shadow-xl active:scale-95 disabled:opacity-40 transition-all">
                 Initialize &amp; Set Active
@@ -685,8 +687,8 @@ const ProjectList: React.FC<ProjectListProps> = ({
 
           {activeProjectTab === ProjectSubTab.MATERIALS && (
             <div className="space-y-3 animate-in fade-in">
-              {/* Project Spec Preset Card */}
-              {features?.specPresets !== false && (
+              {/* Project Spec Preset Card (hidden by default; enabled in Settings) */}
+              {settings?.showPresets === true && (
               <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
                 <button
                   type="button"

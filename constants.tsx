@@ -1,5 +1,5 @@
 declare const __APP_VERSION__: string | undefined;
-export const APP_VERSION: string = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '3.34.0';
+export const APP_VERSION: string = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '3.35.0';
 
 import { SavedLayoutPreset,SavedSpecPreset } from './types';
 import {
@@ -41,7 +41,7 @@ export const DEFAULT_FEATURES = {
   bomTab: true,
   costingTab: true,
   journalTab: true,
-  specPresets: true,
+  specPresets: false,
   sizingNumbers: true,
   layoutLab: true,
   thermalAi: true,
@@ -57,6 +57,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   wakeLock: true,
   defaultLap: 1.5,
   jacketGauge: 0.016,
+  showPresets: false,
   features: { ...DEFAULT_FEATURES },
 };
 

@@ -382,6 +382,8 @@ export interface AppSettings {
   features?: Partial<FeatureFlags>;
   draftingVisuals?: Partial<DraftingVisualSettings>;
   specPresets?: SavedSpecPreset[];
+  /** Show 1-tap quick presets across Take-Off, Layouts, Thermal & Jobs (hidden by default) */
+  showPresets?: boolean;
   uiTheme?: UiThemeMode;
   appTheme?: AppThemeId;
   dashboard?: DashboardConfig;
