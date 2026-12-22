@@ -8,7 +8,8 @@ import {
   SavedItem,
   InsulationData,
   FeatureFlags,
-  AppSettings
+  AppSettings,
+  ProjectDrawing
 } from '../../types';
 import { JACKET_TYPES, PIPE_SYSTEMS, INSULATION_TYPES } from '../../constants';
 import { developProjectSpec } from '../../services/geminiService';
@@ -19,6 +20,7 @@ import { printShopCutPacket } from '../../utils/shopPacketPrint';
 import { loadNotepadEntries, loadNotepadPhotosAsDataUrls } from '../../utils/notepadStore';
 import { downloadProjectCncPack } from '../../utils/projectCncPack';
 import ProjectManifestTab from './ProjectManifestTab';
+import IsometricPinBoard from './IsometricPinBoard';
 import SheetNestingMapSvg from './SheetNestingMapSvg';
 import { computeProjectCutNesting, buildCutListCsv } from '../../utils/sheetNesting';
 import {
@@ -53,7 +55,8 @@ import {
   Share2,
   Check,
   Ruler,
-  Wrench
+  Wrench,
+  MapPin
 } from 'lucide-react';
 
 interface ProjectListProps {
@@ -66,6 +69,7 @@ interface ProjectListProps {
   onDeleteManifestEntry?: (projectId: string, entryId: string) => void;
   onCycleItemStatus?: (projectId: string, itemId: string) => void;
   onDuplicateItem?: (projectId: string, itemId: string) => void;
+  onUpdateDrawings?: (projectId: string, drawings: ProjectDrawing[]) => void;
   onUpdateStatus: (projectId: string, status: Project['status']) => void;
   onUpdateSpec?: (projectId: string, spec: ProjectSpec) => void;
   onUpdatePreset?: (projectId: string, preset: ProjectSpecPreset) => void;
@@ -88,6 +92,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
   onDeleteManifestEntry,
   onCycleItemStatus,
   onDuplicateItem,
+  onUpdateDrawings,
   onUpdateStatus,
   onUpdateSpec,
   onUpdatePreset,
@@ -608,6 +613,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
           <div className="flex px-4 overflow-x-auto no-scrollbar gap-1">
             {[
               { id: ProjectSubTab.MATERIALS, label: 'Line List', icon: <Layers className="w-3.5 h-3.5" />, enabled: true },
+              { id: ProjectSubTab.DRAWINGS, label: 'Iso / P&ID', icon: <MapPin className="w-3.5 h-3.5" />, enabled: true },
               { id: ProjectSubTab.BOM, label: 'Cut & Order', icon: <ShoppingBag className="w-3.5 h-3.5" />, enabled: features?.bomTab !== false },
               { id: ProjectSubTab.MANIFEST, label: 'Manifest', icon: <ClipboardList className="w-3.5 h-3.5" />, enabled: true },
               { id: ProjectSubTab.DEVELOP, label: 'Estimate', icon: <Calculator className="w-3.5 h-3.5" />, enabled: features?.costingTab !== false },
@@ -621,6 +627,14 @@ const ProjectList: React.FC<ProjectListProps> = ({
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 space-y-4 pb-6 no-scrollbar">
+          {activeProjectTab === ProjectSubTab.DRAWINGS && onUpdateDrawings && (
+            <IsometricPinBoard
+              project={p}
+              onUpdateDrawings={onUpdateDrawings}
+              onOpenTakeOff={onOpenTakeOff}
+              onOpenInDrafting={onOpenInDrafting}
+            />
+          )}
           {activeProjectTab === ProjectSubTab.MANIFEST && (
             <ProjectManifestTab project={p} onDeleteManifestEntry={onDeleteManifestEntry} />
           )}

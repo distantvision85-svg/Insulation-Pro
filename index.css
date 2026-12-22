@@ -510,3 +510,12 @@ textarea:focus-visible {
 [data-app-theme="sunlight-high-contrast"] main .text-amber-400 {
   color: #9a2a00 !important;
 }
+
+[data-app-theme="sunlight-high-contrast"] main .text-indigo-400,
+[data-app-theme="sunlight-high-contrast"] main .text-violet-400,
+[data-app-theme="sunlight-high-contrast"] main .text-purple-400 {
+  color: #3730a3 !important;
+}
+[data-app-theme="sunlight-high-contrast"] main .text-sky-400 {
+  color: #0369a1 !important;
+}

@@ -1,3 +1,4 @@
+import { clampPct, nextPinNumber, cyclePinStatus, summarizePinStatuses, buildSampleIsometricDataUrl } from '../utils/isometricPins';
 import fs from 'node:fs';
 import { computeImpliedInsulationThickness, computeScaleFromCaliper, matchNearestPipeByOD, measurePixelDistance, resolveReferencePipeOD, snapPointToStrongestEdge } from '../utils/cameraMeasureCalc';
 import { encodeQrMatrix, buildQrCodeSvg } from '../utils/qrCode';
@@ -1909,7 +1910,7 @@ test('v3.24.0: real ISO/IEC 18004 QR encoder, ZIP CRC-32 validation, metric mm D
   assert.ok(metDxf.includes('134.9375'), 'metric DXF emits exact 25.4x mm radius');
 
   // 4. Unified version constant
-  assert.equal(APP_VERSION, '3.28.1');
+  assert.equal(APP_VERSION, '3.29.0');
 });
 
 test('v3.24.1: TrueWyeModule computes exact 3-way double-miter geometry for 90° and 120° splits', () => {
@@ -2140,4 +2141,24 @@ test('v3.28.0: Sunlight 7:1 outdoor high-contrast theme pairing and fractional-1
   assert.strictEqual(getPairedOppositeThemeId('salamander-forge'), 'sunlight-high-contrast');
   assert.strictEqual(getPairedOppositeThemeId('sunlight-high-contrast'), 'salamander-forge');
   assert.strictEqual(DEFAULT_SETTINGS.imperialDisplay, 'fraction16');
+});
+
+test('v3.29.0: isometric pin helpers clamp coords, increment numbers, cycle statuses, and build sample SVG', () => {
+  assert.equal(clampPct(-5), 2);
+  assert.equal(clampPct(120), 98);
+  assert.equal(clampPct(42.346), 42.35);
+  assert.equal(nextPinNumber([]), 1);
+  assert.equal(cyclePinStatus('measured'), 'fabricated');
+  assert.equal(cyclePinStatus('fabricated'), 'installed');
+  assert.equal(cyclePinStatus('installed'), 'measured');
+  const pins = [
+    { id: '1', number: 1, xPct: 20, yPct: 30, label: 'Ell', status: 'measured' as const, createdAt: 1 },
+    { id: '2', number: 4, xPct: 50, yPct: 50, label: 'Valve', status: 'installed' as const, createdAt: 2 },
+  ];
+  assert.equal(nextPinNumber(pins), 5);
+  const s = summarizePinStatuses(pins);
+  assert.deepEqual(s, { total: 2, measured: 1, fabricated: 0, installed: 1 });
+  const svgUrl = buildSampleIsometricDataUrl();
+  assert.ok(svgUrl.startsWith('data:image/svg+xml;charset=utf-8,'));
+  assert.ok(decodeURIComponent(svgUrl).includes('FV-201'));
 });

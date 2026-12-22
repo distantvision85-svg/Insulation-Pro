@@ -11,7 +11,8 @@ import {
   ProjectLog,
   InsulationData,
   MaterialManifestEntry,
-  AppPageDestination
+  AppPageDestination,
+  ProjectDrawing
 } from './types';
 import { AdvancedSubToolKey, resolveDestinationNav } from './utils/dashboardConfig';
 import { applyThemeToDocument, getPairedOppositeThemeId, resolveAppTheme } from './utils/appThemes';
@@ -488,6 +489,10 @@ const App: React.FC = () => {
     applyThemeToDocument(activeAppTheme);
   }, [activeAppTheme]);
 
+  const handleUpdateProjectDrawings = (projectId: string, drawings: ProjectDrawing[]) => {
+    setProjects(prev => prev.map(p => (p.id === projectId ? { ...p, drawings } : p)));
+  };
+
   const handleDuplicateItem = (projectId: string, itemId: string) => {
     setProjects(prev => prev.map(p => {
       if (p.id !== projectId) return p;
@@ -640,6 +645,7 @@ const App: React.FC = () => {
             onDeleteManifestEntry={handleDeleteManifestEntry}
             onCycleItemStatus={handleCycleItemStatus}
             onDuplicateItem={handleDuplicateItem}
+            onUpdateDrawings={handleUpdateProjectDrawings}
             onUpdateStatus={handleUpdateStatus}
             onUpdateSpec={handleUpdateProjectSpec}
             onUpdatePreset={handleUpdateProjectPreset}

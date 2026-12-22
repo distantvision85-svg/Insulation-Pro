@@ -32,6 +32,7 @@ export enum ProjectSubTab {
   LAYOUTS = 'layouts',
   BOM = 'bom',
   MANIFEST = 'manifest',
+  DRAWINGS = 'drawings',
   LOGS = 'logs'
 }
 
@@ -198,6 +199,26 @@ export interface MaterialGuideEntry {
   updatedAt: number;
 }
 
+export interface DrawingPin {
+  id: string;
+  number: number;
+  xPct: number;
+  yPct: number;
+  label: string;
+  note?: string;
+  status: ItemWorkStatus;
+  linkedItemId?: string;
+  createdAt: number;
+}
+
+export interface ProjectDrawing {
+  id: string;
+  name: string;
+  imageDataUrl: string;
+  pins: DrawingPin[];
+  createdAt: number;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -207,6 +228,7 @@ export interface Project {
   createdAt: number;
   items: SavedItem[];
   manifest?: MaterialManifestEntry[];
+  drawings?: ProjectDrawing[];
   notes: string;
   developmentSpec?: ProjectSpec;
   specPreset?: ProjectSpecPreset;

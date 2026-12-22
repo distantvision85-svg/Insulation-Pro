@@ -707,14 +707,25 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
             {/* Sticky Live Readout & Quick Action Bar */}
             <div className="sticky bottom-0 z-20 -mx-4 px-4 py-2.5 bg-slate-950/95 backdrop-blur-md border-t border-white/10 flex items-center justify-between gap-2">
               <div className="flex items-center gap-3 min-w-0 overflow-hidden">
-                {results.slice(0, 2).map((res, idx) => (
-                  <div key={idx} className="min-w-0">
-                    <span className="block text-[11px] font-semibold text-slate-400 truncate leading-none">{res.label}</span>
-                    <span className={`text-sm font-black tabular-nums ${idx === 0 ? 'text-orange-400' : 'text-emerald-400'}`}>
-                      {res.value} <small className="text-[11px] font-bold opacity-75">{res.unit}</small>
-                    </span>
-                  </div>
-                ))}
+                {results.slice(0, 2).map((res, idx) => {
+                  const shortLabel = res.label
+                    .replace(/Total Stretchout/i, 'Stretch')
+                    .replace(/Division Step/i, 'Step')
+                    .replace(/Outer Circumference/i, 'Outer Circ');
+                  const numVal = typeof res.value === 'number' ? res.value : parseFloat(String(res.value));
+                  const isInches = res.unit === 'in' || res.unit === '"';
+                  const formatted = isInches && Number.isFinite(numVal)
+                    ? formatLength(numVal, settings.unitSystem, settings.precision, settings.imperialDisplay)
+                    : { value: String(res.value), unit: res.unit };
+                  return (
+                    <div key={idx} className="min-w-0">
+                      <span className="block text-xs font-bold text-slate-400 truncate leading-none">{shortLabel}</span>
+                      <span className={`text-sm font-black tabular-nums whitespace-nowrap ${idx === 0 ? 'text-orange-400' : 'text-emerald-400'}`}>
+                        {formatted.value} <small className="text-xs font-bold opacity-80">{formatted.unit}</small>
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
