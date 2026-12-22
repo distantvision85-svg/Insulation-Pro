@@ -129,7 +129,7 @@ export const ZoomableSvgBox: React.FC<ZoomableSvgBoxProps> = ({
   const btnCls =
     theme === 'dark'
       ? 'bg-slate-900/90 text-slate-200 border-white/15 hover:bg-slate-800'
-      : 'bg-white/95 text-slate-700 border-slate-300 hover:bg-slate-100 shadow-sm';
+      : 'bg-[#ffffff]/95 text-[#0f172a] border-[#94a3b8] hover:bg-[#f1f5f9] shadow-sm';
 
   return (
     <div

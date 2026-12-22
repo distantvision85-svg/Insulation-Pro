@@ -159,7 +159,7 @@ const CoverPage: React.FC<CoverPageProps> = ({
                 Active Job
               </div>
               <div className="text-xs sm:text-sm font-black text-white truncate mt-0.5">
-                {activeProject ? `${activeProject.name} (${activeProject.items?.length || 0} items)` : 'Select or Create Active Job'}
+                {activeProject ? `${activeProject.name} (${activeProject.items?.length || 0} ${(activeProject.items?.length || 0) === 1 ? 'item' : 'items'})` : 'Select or Create Active Job'}
               </div>
             </div>
           </div>

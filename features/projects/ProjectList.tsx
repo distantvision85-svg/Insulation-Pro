@@ -339,7 +339,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
                       )}
                     </div>
                     <p className="text-[11px] font-bold text-slate-400 uppercase mt-1.5">
-                      {p.client} • {p.items.length} Items
+                      {p.client} • {p.items.length} {p.items.length === 1 ? 'Item' : 'Items'}
                       {p.specPreset?.thickness ? ` • ${p.specPreset.thickness}" ${p.specPreset.jacketType?.split(' ')[0] || ''}` : ''}
                     </p>
                   </div>

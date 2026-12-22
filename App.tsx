@@ -674,7 +674,7 @@ const App: React.FC = () => {
         </ErrorBoundary>
 
         {toast && (
-          <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[250] w-[calc(100%-2rem)] max-w-md animate-in slide-in-from-bottom-5 fade-in duration-200">
+          <div className="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-[210] w-[calc(100%-2rem)] max-w-md animate-in slide-in-from-bottom-5 fade-in duration-200">
             <div className="bg-slate-900/95 backdrop-blur-md text-white px-4 py-3.5 rounded-2xl border border-emerald-500/30 shadow-2xl flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />

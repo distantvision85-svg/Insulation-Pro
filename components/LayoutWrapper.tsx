@@ -403,7 +403,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
                       <div className="overflow-hidden">
                         <p className="text-xs font-black truncate">{proj.name}</p>
                         <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                          {proj.client} • {proj.items.length} items
+                          {proj.client} • {proj.items.length} {proj.items.length === 1 ? 'item' : 'items'}
                           {proj.specPreset?.thickness ? ` • ${proj.specPreset.thickness}" spec` : ''}
                         </p>
                       </div>
