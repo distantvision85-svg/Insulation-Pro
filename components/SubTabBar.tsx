@@ -51,8 +51,10 @@ const SubTabBar: React.FC<SubTabBarProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onChange(item.id)}
-                className={`min-h-[40px] flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl text-[11px] font-black uppercase tracking-wide transition-all ${
-                  isScroll ? 'shrink-0 whitespace-nowrap px-3' : 'min-w-0 text-center leading-tight'
+                className={`min-h-[40px] flex items-center justify-center gap-1.5 py-1.5 rounded-xl font-black uppercase transition-all ${
+                  isScroll
+                    ? 'shrink-0 whitespace-nowrap px-3 text-[11px] tracking-wide'
+                    : 'min-w-0 px-1.5 sm:px-2.5 text-[10px] sm:text-[11px] tracking-normal sm:tracking-wide text-center leading-tight'
                 } ${
                   isActive
                     ? 'ip-seg-active'

@@ -145,7 +145,7 @@ const DashboardCustomizerSection: React.FC<DashboardCustomizerSectionProps> = ({
                 }
                 className={`p-3 rounded-xl border text-left transition-all active:scale-[0.98] space-y-1.5 ${
                   isSelected
-                    ? 'border-orange-500 ring-1 ring-orange-500 bg-orange-50/40'
+                    ? 'border-orange-500 ring-1 ring-orange-500 bg-orange-500/15'
                     : 'border-slate-200 bg-slate-50 hover:border-slate-300'
                 }`}
               >
@@ -163,11 +163,11 @@ const DashboardCustomizerSection: React.FC<DashboardCustomizerSectionProps> = ({
                 </div>
                 <p className="text-[11px] text-slate-500 leading-snug">{theme.tagline}</p>
                 <div className="flex items-center gap-1.5 pt-0.5">
-                  <span className="px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-700 text-[11px] font-bold">
+                  <span className="px-2 py-0.5 rounded-md ip-btn-secondary border text-[11px] font-bold">
                     {theme.category}
                   </span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-700 text-[11px] font-bold">
-                    {theme.mode === 'daylight' ? <Sun className="w-3 h-3 text-amber-600" /> : <Moon className="w-3 h-3 text-indigo-600" />}
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md ip-btn-secondary border text-[11px] font-bold">
+                    {theme.mode === 'daylight' ? <Sun className="w-3 h-3 text-amber-500" /> : <Moon className="w-3 h-3 text-orange-400" />}
                     {theme.mode === 'daylight' ? 'Daylight' : 'Dark'}
                   </span>
                 </div>
