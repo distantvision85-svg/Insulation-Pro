@@ -51,7 +51,9 @@ import {
   Printer,
   Copy,
   Share2,
-  Check
+  Check,
+  Ruler,
+  Wrench
 } from 'lucide-react';
 
 interface ProjectListProps {
@@ -63,6 +65,7 @@ interface ProjectListProps {
   onDeleteItem?: (projectId: string, itemId: string) => void;
   onDeleteManifestEntry?: (projectId: string, entryId: string) => void;
   onCycleItemStatus?: (projectId: string, itemId: string) => void;
+  onDuplicateItem?: (projectId: string, itemId: string) => void;
   onUpdateStatus: (projectId: string, status: Project['status']) => void;
   onUpdateSpec?: (projectId: string, spec: ProjectSpec) => void;
   onUpdatePreset?: (projectId: string, preset: ProjectSpecPreset) => void;
@@ -84,6 +87,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
   onDeleteItem,
   onDeleteManifestEntry,
   onCycleItemStatus,
+  onDuplicateItem,
   onUpdateStatus,
   onUpdateSpec,
   onUpdatePreset,
@@ -853,9 +857,21 @@ const ProjectList: React.FC<ProjectListProps> = ({
                           type="button"
                           onClick={() => onCycleItemStatus(p.id, item.id)}
                           title="Tap to advance status: Measured → Fabricated → Installed"
-                          className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-black uppercase tracking-wider shrink-0 active:scale-95 transition-all ${wsStyle}`}
+                          className={`min-h-[44px] px-3 py-1.5 rounded-xl border text-xs font-black uppercase tracking-wider shrink-0 inline-flex items-center gap-1.5 active:scale-95 transition-all ${wsStyle}`}
                         >
-                          {ws}
+                          {ws === 'installed' ? <CheckCircle2 className="w-3.5 h-3.5" /> : ws === 'fabricated' ? <Wrench className="w-3.5 h-3.5" /> : <Ruler className="w-3.5 h-3.5" />}
+                          <span>{ws === 'fabricated' ? 'Fab' : ws}</span>
+                        </button>
+                      )}
+                      {onDuplicateItem && (
+                        <button
+                          type="button"
+                          onClick={() => onDuplicateItem(p.id, item.id)}
+                          title="Duplicate Item"
+                          aria-label={`Duplicate ${item.name}`}
+                          className="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center shrink-0 active:scale-90 transition-all"
+                        >
+                          <Copy className="w-4 h-4" />
                         </button>
                       )}
                       {item.type === 'insulation' && onOpenTakeOff && (
@@ -863,7 +879,8 @@ const ProjectList: React.FC<ProjectListProps> = ({
                           type="button"
                           onClick={() => onOpenTakeOff(p.id, item)}
                           title="Edit in Take-Off"
-                          className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 active:scale-90 transition-all"
+                          aria-label={`Edit ${item.name} in Take-Off`}
+                          className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 active:scale-90 transition-all"
                         >
                           <Pencil className="w-4 h-4" />
                         </button>

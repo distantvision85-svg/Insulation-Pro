@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { computeImpliedInsulationThickness, computeScaleFromCaliper, matchNearestPipeByOD, measurePixelDistance, resolveReferencePipeOD, snapPointToStrongestEdge } from '../utils/cameraMeasureCalc';
 import { encodeQrMatrix, buildQrCodeSvg } from '../utils/qrCode';
 import { APP_VERSION } from '../constants';
-import { APP_THEMES, getNextAppThemeId, resolveAppTheme } from '../utils/appThemes';
+import { APP_THEMES, getPairedOppositeThemeId, getNextAppThemeId, resolveAppTheme } from '../utils/appThemes';
 import { readZipArchive, decodeZipEntryText } from '../utils/zipReader';
 import { buildZipArchive, crc32 } from '../utils/zipBuilder';
 import { buildProjectCncPackEntries } from '../utils/projectCncPack';
@@ -1820,7 +1820,7 @@ test('v3.21.0: zero-dependency ZIP builder, CNC Fab Pack, Notepad tag linking, S
 });
 
 test('v3.22.0: 6 Piping & Salamander global themes and full ZIP build/restore round-trip', () => {
-  assert.equal(APP_THEMES.length, 6, 'includes 6 Piping & Salamander themes');
+  assert.equal(APP_THEMES.length, 7, 'includes 7 Piping, Salamander & Sunlight themes');
   assert.ok(APP_THEMES.some(t => t.category === 'Salamander'), 'includes Salamander themes');
   assert.ok(APP_THEMES.some(t => t.category === 'Piping'), 'includes Piping themes');
 
@@ -1834,7 +1834,7 @@ test('v3.22.0: 6 Piping & Salamander global themes and full ZIP build/restore ro
     visited.add(cur);
     cur = getNextAppThemeId(cur);
   }
-  assert.equal(visited.size, 6, 'theme cycle visits all 6 themes');
+  assert.equal(visited.size, 7, 'theme cycle visits all 7 themes');
   assert.equal(cur, APP_THEMES[0].id, 'theme cycle wraps cleanly back to start');
 
   const backupJson = JSON.stringify({ schema: 'insulation-pro-full-backup-v2', projects: [{ id: 'p1', name: 'Mill' }] });
@@ -1863,10 +1863,10 @@ test('v3.22.1: unit formatters return valid React-safe strings and {value, unit}
 
 test('v3.23.0: all 6 Piping & Salamander themes define distinct palette swatches and valid modes', () => {
   const ids = new Set(APP_THEMES.map((t) => t.id));
-  assert.equal(ids.size, 6);
+  assert.equal(ids.size, 7);
   const daylightThemes = APP_THEMES.filter((t) => t.mode === 'daylight');
   const darkThemes = APP_THEMES.filter((t) => t.mode === 'dark');
-  assert.equal(daylightThemes.length, 2);
+  assert.equal(daylightThemes.length, 3);
   assert.equal(darkThemes.length, 4);
   for (const t of APP_THEMES) {
     assert.ok(t.statusBarColor.startsWith('#'));
@@ -1909,7 +1909,7 @@ test('v3.24.0: real ISO/IEC 18004 QR encoder, ZIP CRC-32 validation, metric mm D
   assert.ok(metDxf.includes('134.9375'), 'metric DXF emits exact 25.4x mm radius');
 
   // 4. Unified version constant
-  assert.equal(APP_VERSION, '3.27.0');
+  assert.equal(APP_VERSION, '3.28.0');
 });
 
 test('v3.24.1: TrueWyeModule computes exact 3-way double-miter geometry for 90° and 120° splits', () => {
@@ -2131,4 +2131,13 @@ test('v3.27.0: multi-layer interface temp, freeze time, flowing temp drop, econo
 
   assert.equal(t('fr', 'nav.layouts'), 'Tracés');
   assert.equal(t('es', 'nav.layouts'), 'Trazos');
+});
+
+test('v3.28.0: Sunlight 7:1 outdoor high-contrast theme pairing and fractional-1/16 default', () => {
+  const sunlight = APP_THEMES.find((t) => t.id === 'sunlight-high-contrast');
+  assert.ok(sunlight, 'sunlight-high-contrast theme exists');
+  assert.strictEqual(sunlight.mode, 'daylight');
+  assert.strictEqual(getPairedOppositeThemeId('salamander-forge'), 'sunlight-high-contrast');
+  assert.strictEqual(getPairedOppositeThemeId('sunlight-high-contrast'), 'salamander-forge');
+  assert.strictEqual(DEFAULT_SETTINGS.imperialDisplay, 'fraction16');
 });

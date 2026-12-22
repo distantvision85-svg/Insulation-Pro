@@ -593,7 +593,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({
                 type="button"
                 onClick={() => setIsProjectPickerOpen(true)}
                 title="Switch Active Job"
-                className="max-w-[116px] sm:max-w-[200px] min-h-[44px] flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 active:scale-95 transition-all shrink-0"
+                className="max-w-[156px] sm:max-w-[220px] min-h-[44px] flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 active:scale-95 transition-all shrink-0"
               >
                 <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
                 <span className="text-xs font-bold text-white truncate">

@@ -261,7 +261,8 @@ export type AppThemeId =
   | 'aluminum-jacket'
   | 'refinery-piping'
   | 'copper-process'
-  | 'cryo-frost';
+  | 'cryo-frost'
+  | 'sunlight-high-contrast';
 
 export type DashboardLayoutStyle = 'grid-2x2' | 'list-compact' | 'hero-plus-grid' | 'bento-3col';
 

@@ -646,51 +646,84 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {/* 1-Tap Field Condition Presets (Zero-Keyboard Quick Entry) */}
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { label: settings.unitSystem === 'imperial' ? 'Steam 450°F' : 'Steam 232°C', t: 450, a: 75, rh: 50, w: 0 },
+                  { label: settings.unitSystem === 'imperial' ? 'Hot H2O 180°F' : 'Hot H2O 82°C', t: 180, a: 75, rh: 50, w: 0 },
+                  { label: settings.unitSystem === 'imperial' ? 'Chilled 40°F' : 'Chilled 4°C', t: 40, a: 85, rh: 80, w: 0 },
+                  { label: settings.unitSystem === 'imperial' ? 'Winter -10°F' : 'Winter -23°C', t: 350, a: -10, rh: 40, w: 15 },
+                  { label: settings.unitSystem === 'imperial' ? 'Wind 20 mph' : 'Wind 32 km/h', t: temp, a: ambientTemp, rh: relHumidity, w: 20 },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      setTemp(preset.t);
+                      setAmbientTemp(preset.a);
+                      setRelHumidity(preset.rh);
+                      setWindSpeed(preset.w);
+                    }}
+                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-xs font-black text-cyan-300 active:scale-95 transition-all"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-black uppercase text-slate-400 mb-1">
+                  <label className="block text-xs font-black uppercase text-slate-400 mb-1">
                     {settings.unitSystem === 'imperial' ? 'Pipe (°F)' : 'Pipe (°C)'}
                   </label>
                   <NumericInput
+                    stepper
+                    step={settings.unitSystem === 'imperial' ? 10 : 5}
                     value={settings.unitSystem === 'imperial' ? temp : Math.round(fToC(temp))}
                     ariaLabel="Pipe temperature"
                     onChange={(raw) => setTemp(settings.unitSystem === 'imperial' ? raw : cToF(raw))}
-                    className="w-full bg-slate-800 border border-white/10 rounded-xl p-3 text-white font-black text-xs tabular-nums outline-none"
+                    className="w-full bg-slate-800 border border-white/10 rounded-xl p-2.5 text-white font-black text-sm tabular-nums outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-black uppercase text-slate-400 mb-1">
+                  <label className="block text-xs font-black uppercase text-slate-400 mb-1">
                     {settings.unitSystem === 'imperial' ? 'Ambient (°F)' : 'Ambient (°C)'}
                   </label>
                   <NumericInput
+                    stepper
+                    step={5}
                     value={settings.unitSystem === 'imperial' ? ambientTemp : Math.round(fToC(ambientTemp))}
                     ariaLabel="Ambient temperature"
                     onChange={(raw) => setAmbientTemp(settings.unitSystem === 'imperial' ? raw : cToF(raw))}
-                    className="w-full bg-slate-800 border border-white/10 rounded-xl p-3 text-white font-black text-xs tabular-nums outline-none"
+                    className="w-full bg-slate-800 border border-white/10 rounded-xl p-2.5 text-white font-black text-sm tabular-nums outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-black uppercase text-slate-400 mb-1">RH (%)</label>
+                  <label className="block text-xs font-black uppercase text-slate-400 mb-1">RH (%)</label>
                   <NumericInput
+                    stepper
+                    step={5}
                     value={relHumidity}
                     min={5}
                     max={100}
                     ariaLabel="Relative humidity percentage"
                     onChange={(v) => setRelHumidity(v)}
-                    className="w-full bg-slate-800 border border-white/10 rounded-xl p-3 text-white font-black text-xs tabular-nums outline-none"
+                    className="w-full bg-slate-800 border border-white/10 rounded-xl p-2.5 text-white font-black text-sm tabular-nums outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-black uppercase text-slate-400 mb-1">
+                  <label className="block text-xs font-black uppercase text-slate-400 mb-1">
                     {settings.unitSystem === 'imperial' ? 'Wind (mph)' : 'Wind (km/h)'}
                   </label>
                   <NumericInput
+                    stepper
+                    step={5}
                     value={settings.unitSystem === 'imperial' ? windSpeed : Math.round(windSpeed * 1.60934)}
                     min={0}
                     max={settings.unitSystem === 'imperial' ? 80 : 130}
                     ariaLabel="Wind speed"
                     onChange={(v) => setWindSpeed(settings.unitSystem === 'imperial' ? v : Number((v / 1.60934).toFixed(1)))}
-                    className="w-full bg-slate-800 border border-white/10 rounded-xl p-3 text-white font-black text-xs tabular-nums outline-none"
+                    className="w-full bg-slate-800 border border-white/10 rounded-xl p-2.5 text-white font-black text-sm tabular-nums outline-none"
                   />
                 </div>
               </div>

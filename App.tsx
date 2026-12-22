@@ -488,6 +488,39 @@ const App: React.FC = () => {
     applyThemeToDocument(activeAppTheme);
   }, [activeAppTheme]);
 
+  const handleDuplicateItem = (projectId: string, itemId: string) => {
+    setProjects(prev => prev.map(p => {
+      if (p.id !== projectId) return p;
+      const source = p.items.find(i => i.id === itemId);
+      if (!source) return p;
+      const cloned: SavedItem = {
+        ...source,
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: `${source.name} (Copy)`,
+        timestamp: Date.now(),
+        workStatus: 'measured',
+      };
+      return {
+        ...p,
+        items: [cloned, ...p.items],
+        logs: [{ id: Date.now().toString(), timestamp: Date.now(), type: 'item_added', message: `Duplicated "${source.name}"` }, ...p.logs],
+      };
+    }));
+    showToast('Duplicated item in job');
+  };
+
+  const activeScreenTitle = (() => {
+    switch (activeTab) {
+      case Tab.LAYOUT: return 'Layouts';
+      case Tab.INSULATION: return 'Take-Off';
+      case Tab.ADVANCED: return 'Field';
+      case Tab.NOTEPAD: return 'Notepad';
+      case Tab.PROJECTS: return 'Jobs';
+      case Tab.SETTINGS: return 'Settings';
+      default: return 'Insulation Pro';
+    }
+  })();
+
   const handleToggleUiTheme = () => {
     setSettings(prev => {
       const cur = resolveAppTheme(prev);
@@ -557,7 +590,7 @@ const App: React.FC = () => {
     <LayoutWrapper
       activeTab={activeTab}
       setActiveTab={handleNavigate}
-      title="Insulation Pro"
+      title={activeScreenTitle}
       themeColor={activeAppTheme.statusBarColor}
       uiTheme={activeAppTheme.mode}
       appTheme={activeAppTheme}
@@ -606,6 +639,7 @@ const App: React.FC = () => {
             onDeleteItem={handleDeleteProjectItem}
             onDeleteManifestEntry={handleDeleteManifestEntry}
             onCycleItemStatus={handleCycleItemStatus}
+            onDuplicateItem={handleDuplicateItem}
             onUpdateStatus={handleUpdateStatus}
             onUpdateSpec={handleUpdateProjectSpec}
             onUpdatePreset={handleUpdateProjectPreset}

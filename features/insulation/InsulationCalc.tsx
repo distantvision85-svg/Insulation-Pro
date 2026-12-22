@@ -651,9 +651,10 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                       {settings.unitSystem === 'imperial' ? 'Linear Footage' : 'Run Length (m)'}
                     </label>
                     <NumericInput
+                      stepper
                       value={settings.unitSystem === 'imperial' ? data.length : Number((data.length * FT_TO_M).toFixed(2))}
                       min={0}
-                      step={settings.unitSystem === 'imperial' ? 1 : 0.5}
+                      step={settings.unitSystem === 'imperial' ? 5 : 1}
                       ariaLabel={settings.unitSystem === 'imperial' ? 'Linear Footage' : 'Run Length (m)'}
                       onChange={(raw) => {
                         setData({
@@ -712,7 +713,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveSubTab(SubTab.RESULTS)}
-                  className="min-h-[44px] px-3 rounded-xl bg-slate-800 border border-white/15 text-xs font-bold text-white active:scale-95 transition-all"
+                  className="min-h-[48px] px-3.5 rounded-xl bg-slate-800 border border-white/15 text-xs font-black text-white active:scale-95 transition-all"
                 >
                   Results
                 </button>
@@ -720,7 +721,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowSaveDialog(true)}
-                    className="min-h-[44px] px-3.5 rounded-xl bg-orange-600 text-xs font-black text-white active:scale-95 transition-all"
+                    className="min-h-[48px] px-4 rounded-xl bg-orange-600 text-xs font-black text-white active:scale-95 transition-all"
                   >
                     Save
                   </button>

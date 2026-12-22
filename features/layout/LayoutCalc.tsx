@@ -719,8 +719,15 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
+                  onClick={() => setActiveSubTab(SubTab.RESULTS)}
+                  className="min-h-[48px] px-3 rounded-xl bg-slate-800 border border-white/15 text-white text-xs font-black active:scale-95 transition-all"
+                >
+                  Guide
+                </button>
+                <button
+                  type="button"
                   onClick={() => setActiveSubTab(SubTab.DRAWING)}
-                  className="min-h-[44px] px-3.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-black flex items-center gap-1.5 active:scale-95 transition-all"
+                  className="min-h-[48px] px-3.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-black flex items-center gap-1.5 active:scale-95 transition-all"
                 >
                   <PenTool className="w-4 h-4" /> Board
                 </button>
@@ -728,7 +735,7 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                   <button
                     type="button"
                     onClick={() => setShowSaveDialog(true)}
-                    className="min-h-[44px] px-3 rounded-xl bg-slate-800 border border-white/15 text-white text-xs font-bold active:scale-95 transition-all"
+                    className="min-h-[48px] px-3 rounded-xl bg-slate-800 border border-white/15 text-white text-xs font-bold active:scale-95 transition-all"
                   >
                     Save
                   </button>

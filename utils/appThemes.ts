@@ -65,6 +65,15 @@ export const APP_THEMES: AppThemeDefinition[] = [
     statusBarColor: '#071324',
     swatches: ['#071324', '#0ea5e9', '#38bdf8'],
   },
+  {
+    id: 'sunlight-high-contrast',
+    name: 'Sunlight 7:1',
+    tagline: 'Pure white + jet black WCAG AAA outdoor glare mode',
+    category: 'Piping',
+    mode: 'daylight',
+    statusBarColor: '#000000',
+    swatches: ['#ffffff', '#000000', '#b43200'],
+  },
 ];
 
 export const DEFAULT_APP_THEME_ID: AppThemeId = 'salamander-forge';
@@ -90,17 +99,17 @@ export function getNextAppThemeId(currentId: AppThemeId): AppThemeId {
 
 export function getPairedOppositeThemeId(currentId: AppThemeId): AppThemeId {
   switch (currentId) {
-    case 'salamander-forge':
-      return 'salamander-ember';
+    case 'sunlight-high-contrast':
     case 'salamander-ember':
       return 'salamander-forge';
     case 'aluminum-jacket':
       return 'refinery-piping';
+    case 'salamander-forge':
     case 'refinery-piping':
     case 'copper-process':
     case 'cryo-frost':
     default:
-      return 'aluminum-jacket';
+      return 'sunlight-high-contrast';
   }
 }
 

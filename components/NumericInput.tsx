@@ -7,6 +7,7 @@ interface NumericInputProps {
   max?: number;
   step?: number | string;
   integer?: boolean;
+  stepper?: boolean;
   placeholder?: string;
   className?: string;
   ariaLabel?: string;
@@ -17,7 +18,9 @@ const NumericInput: React.FC<NumericInputProps> = ({
   onChange,
   min,
   max,
+  step = 1,
   integer = false,
+  stepper = false,
   placeholder = '0',
   className = '',
   ariaLabel,
@@ -32,7 +35,7 @@ const NumericInput: React.FC<NumericInputProps> = ({
   }, [value, focused]);
 
   const clamp = (n: number) => {
-    let v = integer ? Math.round(n) : n;
+    let v = integer ? Math.round(n) : Number(n.toFixed(4));
     if (typeof min === 'number') v = Math.max(min, v);
     if (typeof max === 'number') v = Math.min(max, v);
     return v;
@@ -40,7 +43,6 @@ const NumericInput: React.FC<NumericInputProps> = ({
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value;
-    // Allow empty, minus (if min < 0 or unset), digits, and single decimal point
     const pattern = integer ? /^-?\d*$/ : /^-?\d*\.?\d*$/;
     if (!pattern.test(raw)) return;
     setText(raw);
@@ -68,7 +70,15 @@ const NumericInput: React.FC<NumericInputProps> = ({
     }
   };
 
-  return (
+  const delta = typeof step === 'number' ? step : (parseFloat(String(step)) || 1);
+  const bump = (dir: -1 | 1) => {
+    const base = Number.isFinite(value) ? value : (typeof min === 'number' ? min : 0);
+    const next = clamp(base + dir * delta);
+    onChange(next);
+    setText(String(next));
+  };
+
+  const inputEl = (
     <input
       type="text"
       inputMode={integer ? 'numeric' : 'decimal'}
@@ -81,8 +91,32 @@ const NumericInput: React.FC<NumericInputProps> = ({
       }}
       onChange={handleChange}
       onBlur={handleBlur}
-      className={className}
+      className={stepper ? `${className} text-center min-w-0 flex-1` : className}
     />
+  );
+
+  if (!stepper) return inputEl;
+
+  return (
+    <div className="flex items-stretch gap-1 w-full">
+      <button
+        type="button"
+        aria-label={ariaLabel ? `Decrease ${ariaLabel}` : 'Decrease value'}
+        onClick={() => bump(-1)}
+        className="w-10 min-h-[44px] shrink-0 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-white font-black text-base flex items-center justify-center active:scale-90 transition-all select-none"
+      >
+        −
+      </button>
+      {inputEl}
+      <button
+        type="button"
+        aria-label={ariaLabel ? `Increase ${ariaLabel}` : 'Increase value'}
+        onClick={() => bump(1)}
+        className="w-10 min-h-[44px] shrink-0 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-white font-black text-base flex items-center justify-center active:scale-90 transition-all select-none"
+      >
+        +
+      </button>
+    </div>
   );
 };
 
