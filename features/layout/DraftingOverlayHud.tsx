@@ -24,6 +24,13 @@ import {
   X,
   Crosshair,
   Settings,
+  ChevronUp,
+  ChevronDown,
+  Minus,
+  Plus,
+  Play,
+  Pause,
+  RotateCw,
 } from 'lucide-react';
 
 export interface CaliperPoint {
@@ -359,6 +366,16 @@ interface DraftingOverlayHudProps {
   onResetLabels?: () => void;
   stepStage?: 0 | 1 | 2 | 3;
   onChangeStepStage?: (stage: 0 | 1 | 2 | 3) => void;
+  drawerOpen: boolean;
+  onSetDrawerOpen: (open: boolean) => void;
+  zoom: number;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+  onResetZoom: () => void;
+  onChangeDraftView: (view: DraftView) => void;
+  autoSpin: boolean;
+  onToggleAutoSpin: () => void;
+  onResetOrbit: () => void;
 }
 
 export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
@@ -395,6 +412,16 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
   onResetLabels,
   stepStage = 0,
   onChangeStepStage,
+  drawerOpen,
+  onSetDrawerOpen,
+  zoom,
+  onZoomIn,
+  onZoomOut,
+  onResetZoom,
+  onChangeDraftView,
+  autoSpin,
+  onToggleAutoSpin,
+  onResetOrbit,
 }) => {
   const [layersOpen, setLayersOpen] = useState(false);
   const is3D = draftView === DraftView.GHOST;
@@ -412,323 +439,432 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
 
   const cardSurface = settings.daylightMode
     ? 'bg-white/95 border-slate-300 text-slate-900 shadow-lg'
-    : 'bg-slate-900/90 border-white/10 text-slate-100 shadow-xl';
+    : 'bg-slate-900/95 border-white/10 text-slate-100 shadow-2xl';
+
+  const chipSurface = settings.daylightMode
+    ? 'bg-slate-100 border-slate-300 text-slate-800'
+    : 'bg-white/5 border-white/10 text-slate-200';
+
+  const viewShortLabel =
+    draftView === DraftView.ELEVATION
+      ? 'Elev'
+      : draftView === DraftView.PROFILE
+        ? 'Profile'
+        : draftView === DraftView.PATTERN
+          ? 'Pattern'
+          : '3D';
 
   return (
     <>
-      {/* Top-Right Compact Tools: Caliper + Layers Drawer + Settings Gear (zero overlap) */}
-      <div
-        className={`absolute top-3 right-3 sm:top-4 sm:right-4 z-[120] flex flex-col items-end gap-1.5 transition-opacity ${isImmersive ? 'opacity-25 hover:opacity-100' : 'opacity-100'}`}
-        onMouseDown={(e) => e.stopPropagation()}
-        onTouchStart={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center gap-1 sm:gap-1.5">
-          {!is3D && (
-            <button
-              type="button"
-              onClick={onToggleCaliper}
-              className={`px-2 sm:px-3 h-9 sm:h-10 rounded-xl sm:rounded-2xl border flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-[11px] font-black uppercase tracking-wide sm:tracking-wider backdrop-blur-md active:scale-95 transition-all ${
-                caliperActive
-                  ? 'bg-amber-500 border-amber-400 text-slate-950 shadow-lg'
-                  : cardSurface
-              }`}
-              title="Tap 2 points on blueprint to measure distance & squareness"
-            >
-              <Crosshair className="w-3.5 h-3.5 shrink-0" />
-              <span>{caliperActive ? (caliperPoints.length === 1 ? 'Pt 2...' : 'On') : 'Tape'}</span>
-            </button>
-          )}
-          {caliperActive && caliperPoints.length > 0 && (
+      {/* Minimal active-tape exit chip when Tape is on and drawer is closed */}
+      {!is3D && caliperActive && !drawerOpen && (
+        <div
+          className="absolute top-3 right-3 z-[120] flex items-center gap-1"
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            onClick={onToggleCaliper}
+            className="px-2.5 h-8 rounded-xl bg-amber-500 border border-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-lg active:scale-95"
+          >
+            <Crosshair className="w-3 h-3" />
+            <span>{caliperPoints.length === 1 ? 'Tap Pt 2' : 'Tape On'}</span>
+            <X className="w-3 h-3 ml-0.5" />
+          </button>
+          {caliperPoints.length > 0 && (
             <button
               type="button"
               onClick={onClearCaliper}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-slate-900/90 border border-amber-400/40 text-amber-300 flex items-center justify-center active:scale-95"
-              title="Clear caliper points"
+              className="px-2 h-8 rounded-xl bg-slate-900/90 border border-amber-400/40 text-amber-300 text-[10px] font-black uppercase"
             >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setLayersOpen((o) => !o)}
-            className={`px-2 sm:px-3 h-9 sm:h-10 rounded-xl sm:rounded-2xl border flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-[11px] font-black uppercase tracking-wide sm:tracking-wider backdrop-blur-md active:scale-95 transition-all ${
-              layersOpen
-                ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg'
-                : cardSurface
-            }`}
-            title="Toggle drafting layers & legend"
-          >
-            <Layers className="w-3.5 h-3.5 shrink-0" />
-            <span>Layers</span>
-          </button>
-          {onOpenSettings && (
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              className="w-9 h-9 sm:w-10 sm:h-10 bg-indigo-600 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-xl active:scale-90 transition-all border border-indigo-400/30 shrink-0"
-              aria-label="Open drafting controls"
-              title="Drafting controls"
-            >
-              <Settings className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+              Clear
             </button>
           )}
         </div>
+      )}
 
-        {layersOpen && (
-          <div className={`w-52 rounded-2xl border p-2.5 backdrop-blur-md space-y-1.5 ${cardSurface}`}>
-            <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-500/20">
-              <span className="text-[11px] font-black uppercase tracking-widest opacity-70">Drafting Layers</span>
-              <button type="button" onClick={() => setLayersOpen(false)} className="opacity-60 hover:opacity-100">
-                <X className="w-3.5 h-3.5" />
-              </button>
+      {/* Optional Scale Bar & Line Legend (off by default; docked cleanly above bottom handle) */}
+      {!is3D && layers.scaleBar && !drawerOpen && (
+        <div
+          className={`absolute bottom-12 left-3 z-[105] pointer-events-none flex flex-col gap-1 max-w-[58%] transition-opacity ${isImmersive ? 'opacity-20' : 'opacity-95'}`}
+        >
+          <div className={`px-2 py-1 rounded-xl border backdrop-blur-md flex items-center gap-1.5 ${cardSurface}`}>
+            <Ruler className="w-3 h-3 text-amber-400 shrink-0" />
+            <div className="flex flex-col">
+              <div className="flex items-center">
+                <span className="w-0.5 h-2 bg-amber-400" />
+                <span className="h-0.5 bg-amber-400" style={{ width: `${Math.round(scaleInfo.barLengthSvg)}px` }} />
+                <span className="w-0.5 h-2 bg-amber-400" />
+              </div>
+              <span className="text-[10px] font-black uppercase tracking-wider tabular-nums mt-0.5">
+                Scale: {scaleInfo.barLabel}
+              </span>
             </div>
-            {layerItems.map((item) => {
-              const active = layers[item.key];
-              return (
+          </div>
+          <div className={`px-2 py-1 rounded-xl border backdrop-blur-md flex items-center gap-2 text-[7.5px] font-black uppercase tracking-wider ${cardSurface}`}>
+            <span className="flex items-center gap-1"><span className="w-2 h-0.5 bg-rose-500 inline-block" />Cut</span>
+            <span className="flex items-center gap-1"><span className="w-2 h-0.5 border-t border-dashed border-blue-500 inline-block" />Lap</span>
+            <span className="flex items-center gap-1"><span className="w-2 h-0.5 border-t border-dashed border-emerald-500 inline-block" />Bead</span>
+            <span className="flex items-center gap-1"><span className="w-2 h-0.5 border-t border-dotted border-orange-500 inline-block" />Crimp</span>
+          </div>
+        </div>
+      )}
+
+      {/* Collapsed Bottom Pull-Up Handle (default hidden state — 100% clean canvas) */}
+      {!drawerOpen && (
+        <div
+          className="absolute bottom-2 inset-x-0 z-[120] flex justify-center pointer-events-none"
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            onClick={() => onSetDrawerOpen(true)}
+            className={`pointer-events-auto flex items-center gap-2 px-3.5 py-1.5 rounded-full border backdrop-blur-md text-[11px] font-black uppercase tracking-wider active:scale-95 transition-all ${cardSurface}`}
+            title="Open drafting tool drawer"
+            aria-label="Open drafting tools"
+          >
+            <ChevronUp className="w-3.5 h-3.5 text-orange-400" />
+            <span>Tools</span>
+            <span className="opacity-40">•</span>
+            <span className="text-indigo-400">{viewShortLabel}</span>
+            <span className="opacity-60 tabular-nums">{Math.round(zoom * 100)}%</span>
+          </button>
+        </div>
+      )}
+
+      {/* Slide-Away Bottom Tool Drawer */}
+      <div
+        className={`absolute inset-x-0 bottom-0 z-[125] transition-transform duration-200 ease-out ${
+          drawerOpen ? 'translate-y-0 pointer-events-auto' : 'translate-y-full pointer-events-none'
+        }`}
+        onMouseDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
+      >
+        <div className={`rounded-t-2xl border-t backdrop-blur-xl px-3 pt-2 pb-2.5 space-y-2 max-h-[68vh] overflow-y-auto no-scrollbar ${cardSurface}`}>
+          {/* Drawer Handle & Close Row */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest opacity-70">
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <span>{viewShortLabel}</span>
+              <span className="tabular-nums">{Math.round(zoom * 100)}%</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => { setLayersOpen(false); onSetDrawerOpen(false); }}
+              className={`px-2.5 py-1 rounded-full border text-[10px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 ${chipSurface}`}
+              aria-label="Hide drafting tools"
+            >
+              <ChevronDown className="w-3.5 h-3.5 text-orange-400" />
+              <span>Hide</span>
+            </button>
+          </div>
+
+          {/* Row 1: View Switcher + 3D Spin/Reset */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className={`flex-1 min-w-[210px] grid grid-cols-4 gap-1 p-1 rounded-xl border ${chipSurface}`}>
+              {[
+                { id: DraftView.ELEVATION, label: 'Elev' },
+                { id: DraftView.PROFILE, label: 'Profile' },
+                { id: DraftView.PATTERN, label: 'Pattern' },
+                { id: DraftView.GHOST, label: '3D' },
+              ].map((v) => (
                 <button
-                  key={item.key}
+                  key={v.id}
                   type="button"
-                  onClick={() => onToggleLayer(item.key)}
-                  className={`w-full px-2.5 py-1.5 rounded-xl flex items-center justify-between text-[11px] font-black transition-all ${
-                    active
-                      ? settings.daylightMode
-                        ? 'bg-slate-100 text-slate-900'
-                        : 'bg-white/10 text-white'
-                      : 'opacity-45'
+                  onClick={() => onChangeDraftView(v.id)}
+                  className={`py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
+                    draftView === v.id ? 'bg-indigo-600 text-white shadow-sm' : 'opacity-70 hover:opacity-100'
                   }`}
                 >
-                  <span className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.swatch }} />
-                    {item.label}
-                  </span>
-                  {active ? <Eye className="w-3 h-3 text-emerald-400" /> : <EyeOff className="w-3 h-3" />}
+                  {v.label}
                 </button>
-              );
-            })}
+              ))}
+            </div>
+            {is3D && (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={onToggleAutoSpin}
+                  className={`px-2.5 h-9 rounded-xl border flex items-center gap-1 text-[10px] font-black uppercase tracking-wider active:scale-95 ${
+                    autoSpin ? 'bg-indigo-600 border-indigo-400 text-white' : chipSurface
+                  }`}
+                  title="Toggle 3D Auto-Spin"
+                >
+                  {autoSpin ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  <span>{autoSpin ? 'Stop' : 'Spin'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onResetOrbit}
+                  className={`w-9 h-9 rounded-xl border flex items-center justify-center active:scale-95 ${chipSurface}`}
+                  title="Reset 3D Angle"
+                  aria-label="Reset 3D angle"
+                >
+                  <RotateCw className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
 
-            {/* Compact Quick Display & Step Controls (moved off canvas to declutter visualizer) */}
-            {(onCycleUnit || onToggleDaylight || (hasMovedLabels && onResetLabels)) && (
-              <div className="pt-1.5 mt-1 border-t border-slate-500/20 flex flex-wrap items-center gap-1">
-                {onCycleUnit && unitLabel && (
+          {/* Row 2: Zoom + Tape + Layers + Quick Controls */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className={`flex items-center h-9 rounded-xl border p-0.5 ${chipSurface}`}>
+              <button
+                type="button"
+                onClick={onZoomOut}
+                className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-white/10 active:scale-90"
+                aria-label="Zoom out"
+              >
+                <Minus className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={onResetZoom}
+                className="px-2 h-7 text-[11px] font-black tabular-nums"
+                title="Tap to reset zoom & pan"
+              >
+                {Math.round(zoom * 100)}%
+              </button>
+              <button
+                type="button"
+                onClick={onZoomIn}
+                className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-white/10 active:scale-90"
+                aria-label="Zoom in"
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {!is3D && (
+              <button
+                type="button"
+                onClick={() => {
+                  onToggleCaliper();
+                  if (!caliperActive) onSetDrawerOpen(false);
+                }}
+                className={`px-2.5 h-9 rounded-xl border flex items-center gap-1 text-[10px] font-black uppercase tracking-wider active:scale-95 ${
+                  caliperActive ? 'bg-amber-500 border-amber-400 text-slate-950' : chipSurface
+                }`}
+              >
+                <Crosshair className="w-3.5 h-3.5" />
+                <span>{caliperActive ? 'Tape On' : 'Tape'}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setLayersOpen((o) => !o)}
+              className={`px-2.5 h-9 rounded-xl border flex items-center gap-1 text-[10px] font-black uppercase tracking-wider active:scale-95 ${
+                layersOpen ? 'bg-indigo-600 border-indigo-400 text-white' : chipSurface
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Layers</span>
+            </button>
+
+            {onCycleUnit && unitLabel && (
+              <button
+                type="button"
+                onClick={onCycleUnit}
+                className={`px-2.5 h-9 rounded-xl border text-[10px] font-black uppercase tracking-wider active:scale-95 ${chipSurface}`}
+              >
+                {unitLabel}
+              </button>
+            )}
+
+            {onToggleDaylight && (
+              <button
+                type="button"
+                onClick={onToggleDaylight}
+                className={`px-2.5 h-9 rounded-xl border text-[10px] font-black uppercase tracking-wider active:scale-95 ${
+                  settings.daylightMode ? 'bg-amber-400 border-amber-500 text-slate-950' : chipSurface
+                }`}
+              >
+                {settings.daylightMode ? 'Dark' : 'Light'}
+              </button>
+            )}
+
+            {hasMovedLabels && onResetLabels && (
+              <button
+                type="button"
+                onClick={onResetLabels}
+                className="px-2.5 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[10px] font-black uppercase tracking-wider active:scale-95"
+              >
+                Reset Labels
+              </button>
+            )}
+
+            {onOpenSettings && (
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                className="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center border border-indigo-400/30 text-white active:scale-90 ml-auto"
+                aria-label="Open drafting settings"
+                title="Drafting settings"
+              >
+                <Settings className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          {/* 3D Camera Presets & Display Toggles (only when in 3D) */}
+          {is3D && (
+            <div className="space-y-1.5 pt-1 border-t border-slate-500/20">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <div className={`flex items-center gap-0.5 p-0.5 rounded-xl border ${chipSurface}`}>
+                  {ORBIT_PRESETS.map((p) => {
+                    const isMatch = Math.abs(orbit.yaw - p.orbit.yaw) < 3 && Math.abs(orbit.pitch - p.orbit.pitch) < 3;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => onSetOrbitPreset(p.orbit)}
+                        className={`px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider ${
+                          isMatch ? 'bg-indigo-600 text-white' : 'opacity-70 hover:opacity-100'
+                        }`}
+                      >
+                        {p.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  onClick={onToggleShaded3D}
+                  className={`px-2 py-1.5 rounded-xl border text-[10px] font-black uppercase tracking-wider flex items-center gap-1 ${
+                    shaded3D ? 'bg-cyan-600 border-cyan-400 text-white' : chipSurface
+                  }`}
+                >
+                  <Box className="w-3 h-3" />
+                  {shaded3D ? 'Shaded' : 'Wire'}
+                </button>
+                <button
+                  type="button"
+                  onClick={onToggleHiddenLines3D}
+                  className={`px-2 py-1.5 rounded-xl border text-[10px] font-black uppercase tracking-wider ${
+                    hiddenLines3D ? 'bg-slate-700 border-slate-500 text-white' : chipSurface
+                  }`}
+                >
+                  Hidden
+                </button>
+                <button
+                  type="button"
+                  onClick={onToggleCutaway3D}
+                  className={`px-2 py-1.5 rounded-xl border text-[10px] font-black uppercase tracking-wider ${
+                    cutaway3D ? 'bg-amber-500 border-amber-400 text-slate-950' : chipSurface
+                  }`}
+                >
+                  Cutaway
+                </button>
+                {ordinates.length >= 2 && (
                   <button
                     type="button"
-                    onClick={onCycleUnit}
-                    className="px-2 py-1 rounded-lg bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-[10px] font-black uppercase tracking-wider"
-                  >
-                    Unit: {unitLabel}
-                  </button>
-                )}
-                {onToggleDaylight && (
-                  <button
-                    type="button"
-                    onClick={onToggleDaylight}
-                    className={`px-2 py-1 rounded-lg border text-[10px] font-black uppercase tracking-wider ${
-                      settings.daylightMode
-                        ? 'bg-amber-400 border-amber-500 text-slate-950'
-                        : 'bg-white/5 border-white/10 text-amber-300'
+                    onClick={onToggleRollFoldMode}
+                    className={`px-2 py-1.5 rounded-xl border text-[10px] font-black uppercase tracking-wider flex items-center gap-1 ${
+                      rollFoldMode ? 'bg-orange-600 border-orange-400 text-white' : chipSurface
                     }`}
                   >
-                    {settings.daylightMode ? 'Dark Ink' : 'Daylight'}
-                  </button>
-                )}
-                {hasMovedLabels && onResetLabels && (
-                  <button
-                    type="button"
-                    onClick={() => { onResetLabels(); setLayersOpen(false); }}
-                    className="px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[10px] font-black uppercase tracking-wider"
-                  >
-                    Reset Labels
+                    <Sparkles className="w-3 h-3" />
+                    {rollFoldMode ? '3D Shell' : 'Roll/Fold'}
                   </button>
                 )}
               </div>
-            )}
 
-            {!is3D && onChangeStepStage && (
-              <div className="pt-1.5 mt-1 border-t border-slate-500/20 space-y-1">
-                <div className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1">Drafting Steps</div>
-                <div className="grid grid-cols-2 gap-1">
+              {rollFoldMode && ordinates.length >= 2 && (
+                <div className="px-1 space-y-1">
+                  <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider">
+                    <span>Flat 2D</span>
+                    <span className="text-orange-400 tabular-nums">Roll {Math.round(foldProgress * 100)}%</span>
+                    <span>3D Shell</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={Math.round(foldProgress * 100)}
+                    onChange={(e) => onChangeFoldProgress(Number(e.target.value) / 100)}
+                    className="w-full accent-orange-500 h-1.5"
+                    aria-label="2D to 3D roll fold progress"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Station Inspector Row (when Pattern/RollFold has ordinates) */}
+          {(isPattern || (is3D && rollFoldMode)) && ordinates.length > 0 && (
+            <div className="pt-1 border-t border-slate-500/20 flex items-center gap-1 overflow-x-auto no-scrollbar">
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-60 pr-1 shrink-0">Station</span>
+              {ordinates.map((o, idx) => {
+                const active = selectedOrdinateIndex === idx;
+                return (
+                  <button
+                    key={`st-${idx}`}
+                    type="button"
+                    onClick={() => onSelectOrdinate(active ? null : idx)}
+                    className={`px-2 py-1 rounded-lg text-[10px] font-black tabular-nums shrink-0 ${
+                      active ? 'bg-amber-400 text-slate-950' : chipSurface
+                    }`}
+                  >
+                    #{o.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Expandable Layers & 2D Drafting Steps Section */}
+          {layersOpen && (
+            <div className="pt-1.5 border-t border-slate-500/20 space-y-2">
+              <div className="grid grid-cols-2 gap-1">
+                {layerItems.map((item) => {
+                  const active = layers[item.key];
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => onToggleLayer(item.key)}
+                      className={`px-2 py-1.5 rounded-xl border flex items-center justify-between text-[10px] font-black transition-all ${
+                        active ? chipSurface : 'opacity-45 border-transparent'
+                      }`}
+                    >
+                      <span className="flex items-center gap-1.5 truncate">
+                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: item.swatch }} />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {active ? <Eye className="w-3 h-3 text-emerald-400 shrink-0" /> : <EyeOff className="w-3 h-3 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {!is3D && onChangeStepStage && (
+                <div className="grid grid-cols-4 gap-1">
                   {([
                     { id: 0 as const, label: 'All' },
-                    { id: 1 as const, label: '1. Profile' },
-                    { id: 2 as const, label: '2. Proj' },
-                    { id: 3 as const, label: '3. Cut' },
+                    { id: 1 as const, label: '1.Prof' },
+                    { id: 2 as const, label: '2.Proj' },
+                    { id: 3 as const, label: '3.Cut' },
                   ]).map((st) => (
                     <button
                       key={st.id}
                       type="button"
                       onClick={() => onChangeStepStage(st.id)}
-                      className={`px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${
-                        stepStage === st.id
-                          ? 'bg-orange-600 text-white'
-                          : settings.daylightMode
-                            ? 'bg-slate-100 text-slate-700'
-                            : 'bg-white/5 text-slate-300'
+                      className={`py-1 rounded-lg text-[10px] font-black uppercase tracking-wider ${
+                        stepStage === st.id ? 'bg-orange-600 text-white' : chipSurface
                       }`}
                     >
                       {st.label}
                     </button>
                   ))}
                 </div>
-              </div>
-            )}
-
-            {is3D && (
-              <div className="pt-1.5 mt-1 border-t border-slate-500/20 space-y-1">
-                <div className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1">3D Display</div>
-                <div className="grid grid-cols-2 gap-1">
-                  <button
-                    type="button"
-                    onClick={onToggleShaded3D}
-                    className={`px-2 py-1 rounded-lg border text-[10px] font-black uppercase tracking-wider ${
-                      shaded3D ? 'bg-cyan-600 border-cyan-400 text-white' : 'bg-white/5 border-white/10'
-                    }`}
-                  >
-                    {shaded3D ? 'Shaded' : 'Wire'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onToggleHiddenLines3D}
-                    className={`px-2 py-1 rounded-lg border text-[10px] font-black uppercase tracking-wider ${
-                      hiddenLines3D ? 'bg-slate-700 border-slate-500 text-white' : 'bg-white/5 border-white/10'
-                    }`}
-                  >
-                    Hidden Dash
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onToggleCutaway3D}
-                    className={`px-2 py-1 rounded-lg border text-[10px] font-black uppercase tracking-wider ${
-                      cutaway3D ? 'bg-amber-500 border-amber-400 text-slate-950' : 'bg-white/5 border-white/10'
-                    }`}
-                  >
-                    Cutaway
-                  </button>
-                  {ordinates.length >= 2 && (
-                    <button
-                      type="button"
-                      onClick={onToggleRollFoldMode}
-                      className={`px-2 py-1 rounded-lg border text-[10px] font-black uppercase tracking-wider ${
-                        rollFoldMode ? 'bg-orange-600 border-orange-400 text-white' : 'bg-white/5 border-white/10'
-                      }`}
-                    >
-                      {rollFoldMode ? 'Assembly 3D' : 'Roll/Fold'}
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Bottom-Left Compact Scale Bar & Shop Line-Type Legend */}
-      {!is3D && layers.scaleBar && (
-        <div
-          className={`absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-[105] pointer-events-none flex flex-col gap-1 max-w-[54%] transition-opacity ${isImmersive ? 'opacity-20' : 'opacity-95'}`}
-        >
-          <div className={`px-2.5 py-1.5 rounded-xl border backdrop-blur-md flex items-center gap-2 ${cardSurface}`}>
-            <Ruler className="w-3 h-3 text-amber-400 shrink-0" />
-            <div className="flex flex-col">
-              <div className="flex items-center">
-                <span className="w-0.5 h-2 bg-amber-400" />
-                <span
-                  className="h-0.5 bg-amber-400"
-                  style={{ width: `${Math.round(scaleInfo.barLengthSvg)}px` }}
-                />
-                <span className="w-0.5 h-2 bg-amber-400" />
-              </div>
-              <span className="text-[11px] font-black uppercase tracking-wider tabular-nums mt-0.5">
-                Scale: {scaleInfo.barLabel}
-              </span>
-            </div>
-          </div>
-
-          <div className={`px-2.5 py-1 rounded-xl border backdrop-blur-md flex items-center gap-2.5 text-[7.5px] font-black uppercase tracking-wider ${cardSurface}`}>
-            <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 bg-rose-500 inline-block" />Cut</span>
-            <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 border-t border-dashed border-blue-500 inline-block" />Lap</span>
-            <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 border-t border-dashed border-emerald-500 inline-block" />Bead</span>
-            <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 border-t border-dotted border-orange-500 inline-block" />Crimp</span>
-          </div>
-        </div>
-      )}
-
-      {/* Synced Station Inspector Bar (Pattern view or 3D Roll/Fold mode when ordinates exist) */}
-      {(isPattern || (is3D && rollFoldMode)) && ordinates.length > 0 && (
-        <div
-          className={`absolute top-16 sm:top-20 inset-x-3 sm:inset-x-4 z-[108] flex justify-center pointer-events-none transition-opacity ${isImmersive ? 'opacity-20 hover:opacity-100' : 'opacity-100'}`}
-          onMouseDown={(e) => e.stopPropagation()}
-          onTouchStart={(e) => e.stopPropagation()}
-        >
-          <div className={`pointer-events-auto max-w-full overflow-x-auto no-scrollbar flex items-center gap-1 px-2 py-1 rounded-2xl border backdrop-blur-md ${cardSurface}`}>
-            <span className="text-[11px] font-black uppercase tracking-widest opacity-60 px-1.5 shrink-0">Station</span>
-            {ordinates.map((o, idx) => {
-              const active = selectedOrdinateIndex === idx;
-              return (
-                <button
-                  key={`st-${idx}`}
-                  type="button"
-                  onClick={() => onSelectOrdinate(active ? null : idx)}
-                  className={`px-2 py-1 rounded-lg text-[11px] font-black tabular-nums shrink-0 transition-all ${
-                    active
-                      ? 'bg-amber-400 text-slate-950 shadow-sm'
-                      : settings.daylightMode
-                        ? 'text-slate-700 hover:bg-slate-200'
-                        : 'text-slate-300 hover:bg-white/10'
-                  }`}
-                >
-                  #{o.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* 3D Camera Presets (single compact row, zero overlap) & Roll/Fold Slider when active */}
-      {is3D && (
-        <div
-          className={`absolute top-14 sm:top-16 left-3 sm:left-4 z-[112] flex flex-col gap-1.5 transition-opacity ${isImmersive ? 'opacity-25 hover:opacity-100' : 'opacity-100'}`}
-          onMouseDown={(e) => e.stopPropagation()}
-          onTouchStart={(e) => e.stopPropagation()}
-        >
-          <div className={`flex items-center gap-0.5 p-0.5 rounded-xl border backdrop-blur-md ${cardSurface}`}>
-            {ORBIT_PRESETS.map((p) => {
-              const isMatch = Math.abs(orbit.yaw - p.orbit.yaw) < 3 && Math.abs(orbit.pitch - p.orbit.pitch) < 3;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => onSetOrbitPreset(p.orbit)}
-                  className={`px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${
-                    isMatch ? 'bg-indigo-600 text-white' : 'opacity-70 hover:opacity-100'
-                  }`}
-                >
-                  {p.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {rollFoldMode && ordinates.length >= 2 && (
-            <div className={`px-3 py-2 rounded-2xl border backdrop-blur-md w-56 space-y-1 ${cardSurface}`}>
-              <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider">
-                <span>Flat 2D</span>
-                <span className="text-orange-400 tabular-nums">Roll {Math.round(foldProgress * 100)}%</span>
-                <span>3D Shell</span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={Math.round(foldProgress * 100)}
-                onChange={(e) => onChangeFoldProgress(Number(e.target.value) / 100)}
-                className="w-full accent-orange-500 h-1.5"
-                aria-label="2D to 3D roll fold progress"
-              />
+              )}
             </div>
           )}
         </div>
-      )}
+      </div>
     </>
   );
 };

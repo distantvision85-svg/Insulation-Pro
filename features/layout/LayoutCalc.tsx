@@ -119,7 +119,7 @@ const LABEL_OFFSETS_KEY = 'insul_pro_label_offsets_v1';
 const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = null, onSave, initialParams, pipeSpecs, onPipeSpecsChange, settings, onUpdateSettings }) => {
   const [activeSubTab, setActiveSubTab] = useState<SubTab>(SubTab.INPUT);
   const [draftView, setDraftView] = useState<DraftView>(DraftView.ELEVATION);
-  const [hudStowed, setHudStowed] = useState(false);
+  const [hudStowed, setHudStowed] = useState(true);
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [presetsOpen, setPresetsOpen] = useState(false);
   const [itemName, setItemName] = useState('');
@@ -1232,41 +1232,6 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                 endDrag();
               }}
             >
-              {/* On-screen Zoom & Reset Labels Pill */}
-              <div
-                className={`absolute top-3 left-3 sm:top-4 sm:left-4 z-[115] flex flex-wrap items-center gap-1 sm:gap-1.5 max-w-[44%] sm:max-w-none transition-opacity ${isImmersive ? 'opacity-25 hover:opacity-100' : 'opacity-100'}`}
-                onMouseDown={e => e.stopPropagation()}
-                onTouchStart={e => e.stopPropagation()}
-              >
-                <div className="flex items-center h-9 sm:h-10 bg-slate-900/90 backdrop-blur-md border border-white/10 rounded-xl sm:rounded-2xl p-0.5 sm:p-1 shadow-xl">
-                  <button
-                    type="button"
-                    onClick={() => setZoom(z => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
-                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl flex items-center justify-center text-slate-200 hover:bg-white/10 active:scale-90 transition-all"
-                    aria-label="Zoom out"
-                  >
-                    <Minus className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}
-                    className="px-1.5 sm:px-2.5 h-7 sm:h-8 text-[11px] sm:text-[11px] font-black text-white tabular-nums"
-                    title="Tap to reset zoom & pan"
-                  >
-                    {Math.round(zoom * 100)}%
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setZoom(z => Math.min(5, Number((z + 0.25).toFixed(2))))}
-                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl flex items-center justify-center text-slate-200 hover:bg-white/10 active:scale-90 transition-all"
-                    aria-label="Zoom in"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-              </div>
-
               <DraftingOverlayHud
                 draftView={draftView}
                 settings={settings}
@@ -1313,6 +1278,16 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                 onResetLabels={resetCurrentViewLabels}
                 stepStage={stepStage}
                 onChangeStepStage={setStepStage}
+                drawerOpen={!hudStowed}
+                onSetDrawerOpen={(open) => setHudStowed(!open)}
+                zoom={zoom}
+                onZoomIn={() => setZoom(z => Math.min(5, Number((z + 0.25).toFixed(2))))}
+                onZoomOut={() => setZoom(z => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
+                onResetZoom={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}
+                onChangeDraftView={setDraftView}
+                autoSpin={autoSpin}
+                onToggleAutoSpin={() => { setAutoSpin(s => !s); setHasRotated(true); }}
+                onResetOrbit={() => { setOrbit(DEFAULT_ORBIT); setAutoSpin(false); }}
               />
 
               <svg ref={svgRef} viewBox="-150 -150 300 300" className={`w-full h-full select-none touch-none ${caliperActive && draftView !== DraftView.GHOST ? 'cursor-crosshair' : ''}`}>
@@ -1389,104 +1364,6 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                 </g>
               </svg>
 
-              {hudStowed ? (
-                <div
-                  className="absolute bottom-2 right-2.5 z-[110] flex items-center gap-1.5"
-                  onMouseDown={e => e.stopPropagation()}
-                  onTouchStart={e => e.stopPropagation()}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setHudStowed(false)}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 backdrop-blur-md border border-white/15 shadow-xl text-[11px] font-black uppercase tracking-wider text-slate-200 active:scale-95 transition-all"
-                    title="Show bottom controls"
-                  >
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                    <span>{draftView}</span>
-                    <span className="text-slate-400 tabular-nums">{(zoom * 100).toFixed(0)}%</span>
-                    <ChevronUp className="w-3.5 h-3.5 text-orange-400" />
-                  </button>
-                </div>
-              ) : (
-                <div
-                  className={`absolute bottom-2 inset-x-2 z-[110] flex flex-col items-center gap-1.5 pointer-events-none transition-opacity ${isImmersive ? 'opacity-20 hover:opacity-100' : 'opacity-100'}`}
-                  onMouseDown={e => e.stopPropagation()}
-                  onTouchStart={e => e.stopPropagation()}
-                >
-                  {draftView !== DraftView.GHOST && stepStage > 0 && (
-                    <div className="pointer-events-auto px-3 py-1 rounded-full bg-slate-900/90 border border-orange-500/40 text-[11px] font-black text-orange-300 uppercase tracking-wider shadow-lg whitespace-nowrap">
-                      {STEP_META[stepStage].tip}
-                    </div>
-                  )}
-
-
-
-                  <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5">
-                    <div className="flex items-center gap-1 bg-slate-900/90 backdrop-blur-md p-1 rounded-2xl border border-white/10 shadow-xl">
-                      {[
-                        { id: DraftView.ELEVATION, label: 'Elev' },
-                        { id: DraftView.PROFILE, label: 'Profile' },
-                        { id: DraftView.PATTERN, label: 'Pattern' },
-                        { id: DraftView.GHOST, label: '3D' },
-                      ].map(v => (
-                        <button
-                          key={v.id}
-                          type="button"
-                          onClick={() => setDraftView(v.id)}
-                          className={`px-3 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all ${draftView === v.id ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}
-                        >
-                          {v.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    {draftView === DraftView.GHOST && (
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => { setAutoSpin(s => !s); setHasRotated(true); }}
-                          className={`px-2.5 py-2 rounded-xl border flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest transition-all active:scale-95 ${autoSpin ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg shadow-indigo-900/40' : 'bg-slate-900/90 backdrop-blur-md border-white/10 text-slate-300 hover:border-indigo-500/50'}`}
-                          title="Toggle 3D Auto-Spin"
-                        >
-                          {autoSpin ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                          <span>{autoSpin ? 'Spinning' : 'Spin'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setOrbit(DEFAULT_ORBIT); setAutoSpin(false); }}
-                          className="p-2 rounded-xl bg-slate-900/90 backdrop-blur-md border border-white/10 text-slate-300 hover:border-indigo-500/50 transition-all active:scale-95"
-                          title="Reset 3D Angle"
-                        >
-                          <RotateCw className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => setHudStowed(true)}
-                      className="p-2 rounded-2xl bg-slate-900/90 backdrop-blur-md border border-white/10 text-slate-300 hover:text-white hover:border-orange-500/50 shadow-xl active:scale-95 transition-all"
-                      title="Stow bottom controls"
-                      aria-label="Stow bottom controls"
-                    >
-                      <ChevronDown className="w-4 h-4" />
-                    </button>
-                  </div>
-
-
-                </div>
-              )}
-
-              {!isDragging && ((draftView === DraftView.GHOST && !hasRotated) || (draftView !== DraftView.GHOST && pan.x === 0 && pan.y === 0)) && (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none animate-pulse">
-                  <div className="bg-white/5 backdrop-blur-md px-6 py-3 rounded-full border border-white/10 flex items-center gap-3">
-                    {draftView === DraftView.GHOST ? <RotateCw className="w-4 h-4 text-orange-400" /> : <Move className="w-4 h-4 text-indigo-400" />}
-                    <span className="text-[11px] font-black text-indigo-200 uppercase tracking-widest">
-                      {draftView === DraftView.GHOST ? 'Drag to rotate 3D model' : 'Drag to move model'}
-                    </span>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         )}
