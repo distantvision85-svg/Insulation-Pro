@@ -1,23 +1,22 @@
 declare const __APP_VERSION__: string | undefined;
-export const APP_VERSION: string = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '3.26.1';
+export const APP_VERSION: string = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '3.26.2';
 
-import { SavedLayoutPreset, SavedSpecPreset } from './types';
-import React from 'react';
-import { 
-  Briefcase, 
-  Layers, 
-  Ruler, 
-  Calculator, 
-  Settings, 
-  Plus, 
-  CheckCircle2, 
-  AlertCircle,
-  ArrowRight,
-  Info,
-  Trash2,
-  Target,
-  FileText,
-  Zap
+import { SavedLayoutPreset,SavedSpecPreset } from './types';
+import {
+Briefcase,
+Layers,
+Ruler,
+Calculator,
+Settings,
+Plus,
+CheckCircle2,
+AlertCircle,
+ArrowRight,
+Info,
+Trash2,
+Target,
+FileText,
+Zap
 } from 'lucide-react';
 import { AppSettings } from './types';
 

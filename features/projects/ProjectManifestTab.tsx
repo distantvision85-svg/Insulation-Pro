@@ -4,7 +4,6 @@ import { getPhotoThumbnails } from '../../utils/photoStore';
 import { buildManifestCsv, reconcileManifestAgainstBom } from '../../utils/materialManifest';
 import {
   AlertTriangle,
-  CheckCircle2,
   Download,
   PackageCheck,
   ReceiptText,

@@ -295,7 +295,10 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !onImportProjects) return;
+    if (!file || !onImportProjects) {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
@@ -303,22 +306,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
       if (!Array.isArray(rawProjects)) {
         throw new Error('Invalid backup file: missing projects array.');
       }
-      const importedProjects: Project[] = rawProjects
-        .filter((p: any) => p && typeof p === 'object')
-        .map((p: any, idx: number) => ({
-          id: typeof p.id === 'string' && p.id.trim() ? p.id : `restored_${Date.now()}_${idx}`,
-          name: typeof p.name === 'string' && p.name.trim() ? p.name : `Imported Project ${idx + 1}`,
-          client: typeof p.client === 'string' ? p.client : '',
-          location: typeof p.location === 'string' ? p.location : '',
-          status: p.status === 'completed' || p.status === 'archived' ? p.status : 'active',
-          createdAt: typeof p.createdAt === 'number' && Number.isFinite(p.createdAt) ? p.createdAt : Date.now(),
-          items: Array.isArray(p.items) ? p.items : [],
-          notes: typeof p.notes === 'string' ? p.notes : '',
-          specPreset: p.specPreset && typeof p.specPreset === 'object' ? p.specPreset : undefined,
-          progress: typeof p.progress === 'number' && Number.isFinite(p.progress) ? p.progress : 0,
-          logs: Array.isArray(p.logs) ? p.logs : [],
-          manifest: Array.isArray(p.manifest) ? p.manifest : undefined,
-        }));
+      const importedProjects: Project[] = sanitizeImportedProjects(rawProjects);
       if (importedProjects.length === 0 && rawProjects.length > 0) {
         throw new Error('Invalid backup file: no valid project records found.');
       }
@@ -356,10 +344,10 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings, setSettings, proj
 
   const unitMode: UnitReadoutMode = getUnitReadoutMode(settings);
   const [openSections, setOpenSections] = useState<{ auth: boolean; features: boolean; backup: boolean; presets: boolean }>({
-    auth: false,
-    features: false,
-    backup: false,
-    presets: false,
+    auth: true,
+    features: true,
+    backup: true,
+    presets: true,
   });
   const [newPresetName, setNewPresetName] = useState('');
   const [newPresetSystem, setNewPresetSystem] = useState(PIPE_SYSTEMS[0]);

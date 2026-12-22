@@ -350,18 +350,32 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
     setPendingAttachments((prev) => prev.filter((a) => a.id !== attId));
   };
 
+  const discardPendingAttachments = async () => {
+    if (pendingAttachments.length === 0) return;
+    const ids = pendingAttachments.map((a) => a.id);
+    revokeAttachmentUrls(ids);
+    for (const id of ids) {
+      await deleteMediaBlob(id);
+    }
+    setPendingAttachments([]);
+  };
+
   const handleStartEdit = (entry: NotepadEntry) => {
+    void discardPendingAttachments();
     setEditingId(entry.id);
     setTitle(entry.title);
     setBody(entry.body);
     setAreaTag(entry.areaTag || '');
-    setPendingAttachments([]);
   };
+
+  const scopedEntries = useMemo(
+    () => entries.filter((e) => !scopedProjectId || !e.projectId || e.projectId === scopedProjectId),
+    [entries, scopedProjectId]
+  );
 
   const filteredEntries = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return entries.filter((e) => {
-      if (scopedProjectId && e.projectId && e.projectId !== scopedProjectId) return false;
+    return scopedEntries.filter((e) => {
       if (mediaFilter === 'text' && (e.attachments?.length || 0) > 0) return false;
       if (mediaFilter !== 'all' && mediaFilter !== 'text') {
         if (!(e.attachments || []).some((a) => a.kind === mediaFilter)) return false;
@@ -373,7 +387,7 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
         .toLowerCase()
         .includes(q);
     });
-  }, [entries, scopedProjectId, mediaFilter, search]);
+  }, [scopedEntries, mediaFilter, search]);
 
   const formatTimer = (sec: number) => {
     const m = String(Math.floor(sec / 60)).padStart(2, '0');
@@ -388,7 +402,6 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
         ref={photoInputRef}
         type="file"
         accept="image/*"
-        capture="environment"
         multiple
         onChange={(e) => handleFilePick(e, 'photo')}
         className="hidden"
@@ -397,7 +410,6 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
         ref={videoInputRef}
         type="file"
         accept="video/*"
-        capture="environment"
         onChange={(e) => handleFilePick(e, 'video')}
         className="hidden"
       />
@@ -452,11 +464,11 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
             <button
               type="button"
               onClick={() => {
+                void discardPendingAttachments();
                 setEditingId(null);
                 setTitle('');
                 setBody('');
                 setAreaTag('');
-                setPendingAttachments([]);
               }}
               className="px-2.5 py-1 rounded-xl bg-white/10 text-[11px] font-black uppercase text-slate-300"
             >
@@ -588,7 +600,7 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {(
             [
-              { id: 'all', label: `All (${entries.length})` },
+              { id: 'all', label: `All (${scopedEntries.length})` },
               { id: 'text', label: 'Written' },
               { id: 'photo', label: 'Photos' },
               { id: 'video', label: 'Video' },

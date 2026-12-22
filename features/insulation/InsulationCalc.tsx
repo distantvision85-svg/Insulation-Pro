@@ -11,7 +11,7 @@ import {
   AppSettings
 } from '../../types';
 import SubTabNav from '../../components/SubTabNav';
-import { DEFAULT_SPEC_PRESETS, PIPE_SYSTEMS, INSULATION_TYPES, JACKET_TYPES, PIPE_SIZES } from '../../constants';
+import { PIPE_SYSTEMS, INSULATION_TYPES, JACKET_TYPES, PIPE_SIZES } from '../../constants';
 import { getTakeOffSizing } from '../../utils/fittingSizing';
 import { resolveInsulationOuterOD, FITTING_EQUIV_FT, computeHardwareTally } from '../../utils/pipingCatalog';
 import { buildAutoTakeOffName } from '../../utils/projectBom';
@@ -54,7 +54,6 @@ interface InsulationCalcProps {
 type DrawingView = 'section' | 'isometric' | 'pattern';
 
 const THICKNESS_OPTIONS = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0];
-const OVERLAP_OPTIONS = [1, 1.5, 2, 3];
 const ROLL_WIDTHS = [36, 48];
 const WASTE_OPTIONS = [0, 5, 10, 15];
 
@@ -125,7 +124,14 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
   const [manualVoiceText, setManualVoiceText] = useState('');
   const speechRecRef = useRef<any>(null);
 
-  const specPresets = useMemo(() => loadSpecPresets(), []);
+  const specPresets = useMemo(() => {
+    const base = loadSpecPresets();
+    const seen = new Set(base.map(p => p.id));
+    const customFromSettings: IndustrialSpecPreset[] = (settings.specPresets || [])
+      .filter(p => !seen.has(p.id))
+      .map(p => ({ ...p, badge: 'Custom', serviceTempRange: 'Custom', flangeWidthIn: 0.625 }));
+    return [...base, ...customFromSettings];
+  }, [settings.specPresets]);
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
 
   const applyIndustrialPreset = (preset: IndustrialSpecPreset) => {
@@ -140,6 +146,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
       layerCount: preset.layerCount,
       rollWidth: preset.rollWidth,
       overlap: preset.overlap,
+      lapLength: preset.overlap,
     }));
   };
 
@@ -248,6 +255,8 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
           elbowRadius: p.elbowRadius ?? 'LR',
           customRadius: p.customRadius ?? 12,
           fittings: { ...emptyFittings(), ...(p.fittings || {}) },
+          wastePercent: p.wastePercent ?? 10,
+          useAstmStepped: p.useAstmStepped ?? true,
         });
       }
       setItemName(editingItem.item.name);
@@ -382,7 +391,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
       { label: 'Fabrication Cut', value: cutLength.toFixed(settings.precision), unit: 'in' },
       { label: 'Fitting Equiv. Run', value: fittingEquivFt.toFixed(1), unit: 'equiv ft' },
       { label: 'Net Surface Area', value: netSurfaceArea.toFixed(2), unit: 'sq ft' },
-      { label: '3-ft Sheets Req.', value: piecesNeeded, unit: 'sheets' },
+      { label: `${fullData.rollWidth === 48 ? '4-ft' : '3-ft'} Sheets Req.`, value: piecesNeeded, unit: 'sheets' },
       { label: 'Roll Lin. Ft', value: rollLinearFeet.toFixed(1), unit: 'lin ft' },
       { label: `${fullData.rollWidth}"×100' Rolls`, value: rolls100Ft.toFixed(2), unit: 'rolls' },
       { label: 'Banding Stock', value: hw.bandLinearFt.toFixed(1), unit: 'lin ft' },
@@ -628,34 +637,6 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                 </div>
               )}
               <div className="bg-white p-5 rounded-3xl border border-slate-200 space-y-4 shadow-sm">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 px-1">Quick Spec Preset</label>
-                  <select
-                    value=""
-                    onChange={(e) => {
-                      const allPresets = [...DEFAULT_SPEC_PRESETS, ...(settings.specPresets || [])];
-                      const chosen = allPresets.find(p => p.id === e.target.value);
-                      if (!chosen) return;
-                      setData({
-                        ...data,
-                        pipeSystem: chosen.pipeSystem,
-                        insulationType: chosen.insulationType,
-                        jacketType: chosen.jacketType,
-                        thickness: chosen.thickness,
-                        layerCount: chosen.layerCount,
-                        rollWidth: chosen.rollWidth,
-                        overlap: chosen.overlap,
-                        lapLength: chosen.overlap,
-                      });
-                    }}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-700 outline-none"
-                  >
-                    <option value="">Apply saved spec preset...</option>
-                    {[...DEFAULT_SPEC_PRESETS, ...(settings.specPresets || [])].map(p => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
-                </div>
                 <SelectField label="Pipe System" value={data.pipeSystem} options={PIPE_SYSTEMS} onChange={(v: string) => setData({ ...data, pipeSystem: v })} />
                 <div className="grid grid-cols-2 gap-4">
                   <SelectField
@@ -709,31 +690,6 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
               </div>
             </section>
 
-            <div className="bg-slate-900 text-white px-4 py-3 rounded-2xl flex items-center justify-between gap-2 shadow-md">
-              <div>
-                <span className="block text-[11px] font-black uppercase tracking-widest text-slate-400">Live Jacket OD</span>
-                <span className="text-xs font-black text-orange-400 tabular-nums">
-                  {(() => {
-                    const fmt = formatLength(odInfo.outerOD, settings.unitSystem, settings.precision, settings.imperialDisplay);
-                    return `${fmt.value} ${fmt.unit}`;
-                  })()}
-                </span>
-              </div>
-              <div className="text-center">
-                <span className="block text-[11px] font-black uppercase tracking-widest text-slate-400">Size #</span>
-                <span className="text-xs font-black text-cyan-300 tabular-nums">{sizing.jacketSize || '—'}</span>
-              </div>
-              <div className="text-right">
-                <span className="block text-[11px] font-black uppercase tracking-widest text-slate-400">Run</span>
-                <span className="text-xs font-black text-emerald-300 tabular-nums">
-                  {(() => {
-                    const fmt = formatResultValue(data.length, 'lin ft', settings.unitSystem, settings.precision, settings.imperialDisplay);
-                    return `${fmt.value} ${fmt.unit}`;
-                  })()}
-                </span>
-              </div>
-            </div>
-
             {renderQuickActionBar()}
             {/* Sticky Live Take-Off Readout */}
             <div className="sticky bottom-0 z-20 -mx-4 px-4 py-2.5 bg-slate-900/95 backdrop-blur-md border-t border-white/10 text-white flex items-center justify-between gap-2">
@@ -742,12 +698,15 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                   <span className="block text-[11px] text-slate-400 leading-none">Size #</span>
                   <span className="text-sm font-black text-cyan-300 tabular-nums">{sizing.jacketSize || '—'}</span>
                 </div>
-                {results[0] && (
-                  <div>
-                    <span className="block text-[11px] text-slate-400 leading-none">{results[0].label}</span>
-                    <span className="text-sm font-black text-orange-400 tabular-nums">{results[0].value} {results[0].unit}</span>
-                  </div>
-                )}
+                <div>
+                  <span className="block text-[11px] text-slate-400 leading-none">{odInfo.isAstmStepped ? 'Jacket OD (C585)' : 'Jacket OD'}</span>
+                  <span className="text-sm font-black text-orange-400 tabular-nums">
+                    {(() => {
+                      const fmt = formatLength(odInfo.outerOD, settings.unitSystem, settings.precision, settings.imperialDisplay);
+                      return `${fmt.value} ${fmt.unit}`;
+                    })()}
+                  </span>
+                </div>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
@@ -947,9 +906,12 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
         );
 
       case SubTab.DRAWING: {
-        const jacketOD = fullData.pipeOD + (fullData.thickness * 2 * fullData.layerCount);
-        const cutLength = Math.PI * jacketOD + fullData.overlap;
-        const cutFmt = formatResultValue(cutLength.toFixed(2), 'in', settings.unitSystem, 2, settings.imperialDisplay);
+        const gauge = settings.jacketGauge ?? 0.016;
+        const jacketOD = odInfo.outerOD;
+        const cutLength = Math.PI * jacketOD + fullData.overlap + (gauge * 6);
+        const odFmt = formatLength(jacketOD, settings.unitSystem, settings.precision, settings.imperialDisplay);
+        const cutFmt = formatResultValue(cutLength.toFixed(settings.precision), 'in', settings.unitSystem, settings.precision, settings.imperialDisplay);
+        const runFmt = formatResultValue(fullData.length, 'lin ft', settings.unitSystem, 1, settings.imperialDisplay);
 
         return (
           <div className="p-4 space-y-4 animate-in fade-in duration-300 pb-6">
@@ -969,7 +931,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                     <circle cx="100" cy="100" r="48" fill="rgba(79,70,229,0.12)" stroke="#4f46e5" strokeWidth="3" />
                     <path d="M 100 52 L 100 38" stroke="#f97316" strokeWidth="2.5" strokeLinecap="round" />
                     <text x="100" y="175" textAnchor="middle" fontSize="8" fill="#475569" fontWeight="bold">
-                      JACKET OD: {jacketOD.toFixed(2)}"
+                      JACKET OD: {odFmt.value} {odFmt.unit}
                     </text>
                   </g>
                 )}
@@ -982,7 +944,7 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                     <path d="M 145 52 A 22 38 0 0 1 145 128" fill="none" stroke="#4f46e5" strokeWidth="2.5" />
                     <line x1="85" y1="72" x2="85" y2="148" stroke="#f97316" strokeWidth="1.5" strokeDasharray="4 2" />
                     <text x="100" y="182" textAnchor="middle" fontSize="8" fill="#475569" fontWeight="bold">
-                      {fullData.length} FT • {data.rollWidth}" ROLL ({data.layerCount} LAYER)
+                      {runFmt.value} {runFmt.unit.toUpperCase()} • {data.rollWidth}" ROLL ({data.layerCount} LAYER)
                     </text>
                   </g>
                 )}

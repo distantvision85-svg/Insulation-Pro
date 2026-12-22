@@ -1,12 +1,8 @@
-import { formatLapOption, getFlangeWidthOptions, getLapOptions } from '../../../utils/units';
-import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { MetalSheet, DimensionLine, DraftLabel, Wireframe3D } from '../DraftingPrimitives';
-import { circleXZ, Vec3 } from '../../../utils/wireframe3d';
+import { MetalSheet,DimensionLine,DraftLabel,Wireframe3D } from '../DraftingPrimitives';
+import { circleXZ,Vec3 } from '../../../utils/wireframe3d';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
-import NumericInput from '../../../components/NumericInput';
-import { Ruler, Layers } from 'lucide-react';
 
 const COLORS = {
   HEADER: "#cbd5e1",

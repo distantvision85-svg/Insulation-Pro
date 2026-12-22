@@ -1,13 +1,9 @@
-import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { DraftLabel, DimensionLine, MetalSheet, CenterPunch, Wireframe3D, ZoomText } from '../DraftingPrimitives';
+import { DraftLabel,DimensionLine,CenterPunch,Wireframe3D,ZoomText } from '../DraftingPrimitives';
 import { Vec3 } from '../../../utils/wireframe3d';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
-import { PIPE_SIZES } from '../../../constants';
-import { formatLapOption, getFlangeWidthOptions, getInsulationThicknessOptions, getLapOptions, parseNominalInches } from '../../../utils/units';
-import NumericInput from '../../../components/NumericInput';
-import { Ruler, ChevronDown } from 'lucide-react';
+import { parseNominalInches } from '../../../utils/units';
 
 const COLORS = {
   HEADER: "#cbd5e1",

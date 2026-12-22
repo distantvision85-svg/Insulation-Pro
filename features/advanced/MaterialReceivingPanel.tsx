@@ -67,7 +67,8 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
   const [scanning, setScanning] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const updateLine = (id: string, patch: Partial<MaterialLineItem>) => {
     setLines((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)));
@@ -131,7 +132,8 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
         });
       } finally {
         setScanning(false);
-        if (fileInputRef.current) fileInputRef.current.value = '';
+        if (cameraInputRef.current) cameraInputRef.current.value = '';
+        if (galleryInputRef.current) galleryInputRef.current.value = '';
       }
     };
     reader.readAsDataURL(file);
@@ -239,17 +241,24 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
 
         {/* Photo Capture / Upload */}
         <input
-          ref={fileInputRef}
+          ref={cameraInputRef}
           type="file"
           accept="image/*"
           capture="environment"
           onChange={handlePhotoUpload}
           className="hidden"
         />
+        <input
+          ref={galleryInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handlePhotoUpload}
+          className="hidden"
+        />
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => cameraInputRef.current?.click()}
             disabled={scanning}
             className="py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 transition-all"
           >
@@ -258,13 +267,7 @@ const MaterialReceivingPanel: React.FC<MaterialReceivingPanelProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => {
-              if (fileInputRef.current) {
-                fileInputRef.current.removeAttribute('capture');
-                fileInputRef.current.click();
-                fileInputRef.current.setAttribute('capture', 'environment');
-              }
-            }}
+            onClick={() => galleryInputRef.current?.click()}
             disabled={scanning}
             className="py-3.5 bg-white/10 hover:bg-white/15 text-white rounded-2xl text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 transition-all"
           >

@@ -1,13 +1,8 @@
-import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { MetalSheet, DimensionLine, DraftLabel, Wireframe3D, ZoomText } from '../DraftingPrimitives';
+import { MetalSheet,DimensionLine,DraftLabel,Wireframe3D,ZoomText } from '../DraftingPrimitives';
 import { DRAFTING_DATABASE } from '../DraftingDatabase';
-import { PIPE_SIZES } from '../../../constants';
-import { Vec3, circleXZ } from '../../../utils/wireframe3d';
-import NumericInput from '../../../components/NumericInput';
-import { formatLapOption, getInsulationThicknessOptions } from '../../../utils/units';
-import { ChevronDown, Target } from 'lucide-react';
+import { Vec3,circleXZ } from '../../../utils/wireframe3d';
 
 const COLORS = {
   HEADER: "#cbd5e1",

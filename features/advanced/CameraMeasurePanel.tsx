@@ -51,7 +51,7 @@ const INSUL_OPTIONS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6];
 const JACKET_OPTIONS = Object.keys(JACKET_CLADDING_THICKNESS) as JacketCladdingOption[];
 
 const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, settings }) => {
-  const isMetric = settings.unitSystem === 'metric';
+  const isMetric = settings.unitSystem !== 'imperial';
 
   // Reference pipe configuration
   const [refNominal, setRefNominal] = useState<string>(pipeSpecs.nominal || '4');
@@ -471,6 +471,7 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
       }
     };
     reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   const snapReferenceToEdges = () => {
@@ -596,7 +597,6 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
         ref={fileInputRef}
         type="file"
         accept="image/*"
-        capture="environment"
         onChange={handlePhotoUpload}
         className="hidden"
       />
@@ -661,11 +661,14 @@ const CameraMeasurePanel: React.FC<CameraMeasurePanelProps> = ({ pipeSpecs, sett
               onChange={(e) => setRefNominal(e.target.value)}
               className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs font-bold text-white"
             >
-              {PIPE_SIZES.map((p) => (
-                <option key={p.nominal} value={p.nominal}>
-                  {formatNominalDisplay(p.nominal, settings.unitSystem)} ({p.ips.toFixed(3)}" OD)
-                </option>
-              ))}
+              {PIPE_SIZES.filter((p) => (refMaterial === 'Copper' ? p.cts > 0 : p.ips > 0)).map((p) => {
+                const bareOd = refMaterial === 'Copper' ? p.cts : p.ips;
+                return (
+                  <option key={p.nominal} value={p.nominal}>
+                    {formatNominalDisplay(p.nominal, settings.unitSystem)} ({isMetric ? `${(bareOd * 25.4).toFixed(1)} mm` : `${bareOd.toFixed(3)}"`} OD)
+                  </option>
+                );
+              })}
             </select>
           </div>
 

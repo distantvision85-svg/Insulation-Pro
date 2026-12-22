@@ -1,11 +1,7 @@
-import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { DimensionLine, DraftLabel, MetalSheet, Wireframe3D } from '../DraftingPrimitives';
-import { PIPE_SIZES } from '../../../constants';
-import { formatLapOption, getFlangeWidthOptions, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
-import { RawWireLine, Vec3, circleYZ } from '../../../utils/wireframe3d';
-import { ChevronDown, CircleDot, Scissors, SplitSquareHorizontal } from 'lucide-react';
+import { DimensionLine,DraftLabel,MetalSheet,Wireframe3D } from '../DraftingPrimitives';
+import { RawWireLine,Vec3,circleYZ } from '../../../utils/wireframe3d';
 
 const COLORS = {
   HEADER: '#cbd5e1',
@@ -76,117 +72,6 @@ const END_CAP_2PC_PROCEDURE = {
     },
   ],
 };
-
-const SharedInputs: React.FC<{
-  params: any;
-  setParams: (p: any) => void;
-  pipeSpecs: any;
-  onPipeSpecsChange: (s: any) => void;
-  settings?: any;
-  showSplitLap: boolean;
-}> = ({ params, setParams, pipeSpecs, onPipeSpecsChange, settings, showSplitLap }) => (
-  <div className="space-y-4 pb-20 animate-in fade-in slide-in-from-bottom-4 duration-500">
-    <div className="bg-slate-900 p-6 rounded-[36px] border border-white/5 shadow-2xl space-y-5">
-      <div className="flex items-center gap-2 px-1">
-        {showSplitLap ? (
-          <SplitSquareHorizontal className="w-4 h-4 text-orange-400" />
-        ) : (
-          <CircleDot className="w-4 h-4 text-indigo-400" />
-        )}
-        <label className="text-[11px] font-black text-white uppercase tracking-widest">
-          {showSplitLap ? '2-PC Split Cap Spec' : '1-PC Blind Cap Spec'}
-        </label>
-      </div>
-
-      <div className="space-y-1">
-        <label className="text-[11px] font-black text-slate-500 uppercase ml-2">Nominal Pipe Size (NPS)</label>
-        <div className="relative">
-          <select
-            value={pipeSpecs.nominal}
-            onChange={(e) => {
-              const size = PIPE_SIZES.find((s) => s.nominal === e.target.value);
-              onPipeSpecsChange({ nominal: e.target.value });
-              if (size) setParams({ ...params, mainDiameter: size.ips });
-            }}
-            className="w-full bg-slate-800 p-4 rounded-2xl font-black text-white border border-white/5 appearance-none focus:border-indigo-500 outline-none"
-          >
-            {PIPE_SIZES.filter((s) => s.ips > 0).map((s) => (
-              <option key={s.nominal} value={s.nominal}>
-                {s.nominal}" NPS ({s.ips.toFixed(3)}" OD)
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none w-4 h-4" />
-        </div>
-      </div>
-
-      <div className={`grid ${showSplitLap ? 'grid-cols-3' : 'grid-cols-2'} gap-3`}>
-        <div className="space-y-1">
-          <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Insulation</label>
-          <div className="relative">
-            <select
-              value={params.insulationThickness ?? 1.5}
-              onChange={(e) => setParams({ ...params, insulationThickness: parseFloat(e.target.value) })}
-              className="w-full bg-slate-800 p-3.5 pr-7 rounded-2xl font-black text-white border border-white/5 text-xs appearance-none outline-none"
-            >
-              {getInsulationThicknessOptions(params.insulationThickness ?? 1.5).filter((v) => v >= 0.5).map((v) => (
-                <option key={v} value={v}>
-                  {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
-          </div>
-        </div>
-        <div className="space-y-1">
-          <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Flange (in)</label>
-          <div className="relative">
-            <select
-              value={params.beadCrimpAllowance ?? 0.75}
-              onChange={(e) => setParams({ ...params, beadCrimpAllowance: parseFloat(e.target.value) })}
-              className="w-full bg-slate-800 p-3.5 pr-7 rounded-2xl font-black text-white border border-white/5 text-xs appearance-none outline-none"
-            >
-              {getFlangeWidthOptions(params.beadCrimpAllowance ?? 0.75).map((v) => (
-                <option key={v} value={v}>
-                  {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
-          </div>
-        </div>
-        {showSplitLap && (
-          <div className="space-y-1">
-            <label className="text-[11px] font-black text-slate-500 uppercase ml-1">Split Lap (in)</label>
-            <div className="relative">
-              <select
-                value={params.lap ?? settings?.defaultLap ?? 1.0}
-                onChange={(e) => setParams({ ...params, lap: parseFloat(e.target.value) })}
-                className="w-full bg-slate-800 p-3.5 pr-7 rounded-2xl font-black text-white border border-white/5 text-xs appearance-none outline-none"
-              >
-                {getLapOptions(settings, params.lap ?? settings?.defaultLap ?? 1.0).map((v) => (
-                  <option key={v} value={v}>
-                    {formatLapOption(v, settings?.unitSystem, settings?.imperialDisplay)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-3.5 h-3.5" />
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-
-    <div className="bg-slate-900/70 p-5 rounded-[32px] border border-white/5 flex items-center gap-3">
-      <Scissors className="w-4 h-4 text-cyan-400 shrink-0" />
-      <p className="text-[11px] font-bold text-slate-400 uppercase leading-relaxed">
-        {showSplitLap
-          ? 'Cut 2 identical split halves. Each half wraps 180° around the continuing pipe plus Split Lap on both seams.'
-          : 'Single circular blank with radial crimp tabs folded 90° around the insulated jacket OD.'}
-      </p>
-    </div>
-  </div>
-);
 
 export const EndCap1PcModule: LayoutModule = {
   type: 'endcap-1pc',

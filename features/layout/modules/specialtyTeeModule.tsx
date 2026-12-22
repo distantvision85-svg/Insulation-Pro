@@ -1,12 +1,8 @@
-import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { DimensionLine, DraftLabel, Wireframe3D } from '../DraftingPrimitives';
+import { DimensionLine,DraftLabel,Wireframe3D } from '../DraftingPrimitives';
 import { PIPE_SIZES } from '../../../constants';
-import { RawWireLine, Vec3, circleXZ, circleYZ } from '../../../utils/wireframe3d';
-import NumericInput from '../../../components/NumericInput';
-import { formatLapOption, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
-import { ArrowLeftRight, ChevronDown, Compass, GitBranch, Layers, Scissors } from 'lucide-react';
+import { RawWireLine,Vec3,circleXZ,circleYZ } from '../../../utils/wireframe3d';
 
 const COLORS = {
   HEADER: '#cbd5e1',

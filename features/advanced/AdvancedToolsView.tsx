@@ -247,9 +247,9 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
       streamRef.current = stream;
       setIsCapturing(true);
       setTimeout(() => {
-        if (videoRef.current) {
+        if (cameraSessionRef.current === sessionId && videoRef.current) {
           videoRef.current.srcObject = stream;
-          videoRef.current.play();
+          videoRef.current.play().catch(() => {});
         }
       }, 100);
     } catch {
@@ -564,7 +564,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                 </select>
               </div>
 
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div>
                   <label className="block text-[11px] font-black uppercase text-slate-400 mb-1">
                     {settings.unitSystem === 'imperial' ? 'Pipe (°F)' : 'Pipe (°C)'}
@@ -588,13 +588,26 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-black uppercase text-slate-400 mb-1">RH (%) / Wind</label>
+                  <label className="block text-[11px] font-black uppercase text-slate-400 mb-1">RH (%)</label>
                   <NumericInput
                     value={relHumidity}
                     min={5}
                     max={100}
                     ariaLabel="Relative humidity percentage"
                     onChange={(v) => setRelHumidity(v)}
+                    className="w-full bg-slate-800 border border-white/10 rounded-xl p-3 text-white font-black text-xs tabular-nums outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-black uppercase text-slate-400 mb-1">
+                    {settings.unitSystem === 'imperial' ? 'Wind (mph)' : 'Wind (km/h)'}
+                  </label>
+                  <NumericInput
+                    value={settings.unitSystem === 'imperial' ? windSpeed : Math.round(windSpeed * 1.60934)}
+                    min={0}
+                    max={settings.unitSystem === 'imperial' ? 80 : 130}
+                    ariaLabel="Wind speed"
+                    onChange={(v) => setWindSpeed(settings.unitSystem === 'imperial' ? v : Number((v / 1.60934).toFixed(1)))}
                     className="w-full bg-slate-800 border border-white/10 rounded-xl p-3 text-white font-black text-xs tabular-nums outline-none"
                   />
                 </div>
@@ -658,7 +671,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
                     onClick={() => setThermalThk(offlineThermal.recommendedMinThickness)}
                     className="px-3 py-1.5 rounded-xl bg-white/15 text-white text-[11px] font-black uppercase shrink-0"
                   >
-                    Use {offlineThermal.recommendedMinThickness}"
+                    Use {formatThicknessDisplay(offlineThermal.recommendedMinThickness, settings.unitSystem, settings.imperialDisplay)}
                   </button>
                 )}
               </div>

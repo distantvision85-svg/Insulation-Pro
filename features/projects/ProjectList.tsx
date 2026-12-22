@@ -1,4 +1,3 @@
-import ZoomableSvgBox from '../../components/ZoomableSvgBox';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   Project,
@@ -126,6 +125,8 @@ const ProjectList: React.FC<ProjectListProps> = ({
   const [selectedItemPhoto, setSelectedItemPhoto] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'measured' | 'fabricated' | 'installed'>('all');
   const [nestingStock, setNestingStock] = useState<'48x96' | '36x120'>('48x96');
+  const [confirmDeleteProjectId, setConfirmDeleteProjectId] = useState<string | null>(null);
+  const [confirmDeleteItemId, setConfirmDeleteItemId] = useState<string | null>(null);
 
   // Calculator State
   const [laborRate, setLaborRate] = useState(65);
@@ -203,7 +204,18 @@ const ProjectList: React.FC<ProjectListProps> = ({
     setIsModalOpen(false);
   };
 
+  useEffect(() => {
+    if (!confirmDeleteProjectId && !confirmDeleteItemId) return;
+    const t = window.setTimeout(() => {
+      setConfirmDeleteProjectId(null);
+      setConfirmDeleteItemId(null);
+    }, 4000);
+    return () => window.clearTimeout(t);
+  }, [confirmDeleteProjectId, confirmDeleteItemId]);
+
   const goBack = () => {
+    setConfirmDeleteProjectId(null);
+    setConfirmDeleteItemId(null);
     if (navStack.mode === 'item') setNavStack(prev => ({ ...prev, mode: 'project', itemId: undefined }));
     else if (navStack.mode === 'project') {
       setShowPresetEditor(false);
@@ -272,7 +284,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  if (navStack.mode === 'list') {
+  if (navStack.mode === 'list' || !selectedProject || (navStack.mode === 'item' && !selectedItem)) {
     return (
       <div className="flex flex-col h-full bg-slate-50 animate-in fade-in duration-500">
         <header className="bg-slate-900 px-6 pt-10 pb-8 rounded-b-[48px] text-white shadow-2xl space-y-5">
@@ -433,13 +445,23 @@ const ProjectList: React.FC<ProjectListProps> = ({
           {onDeleteItem && (
             <button
               onClick={() => {
+                if (confirmDeleteItemId !== selectedItem.id) {
+                  setConfirmDeleteItemId(selectedItem.id);
+                  return;
+                }
+                setConfirmDeleteItemId(null);
                 onDeleteItem(selectedProject.id, selectedItem.id);
                 goBack();
               }}
               aria-label="Delete item"
-              className="w-10 h-10 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center shrink-0"
+              className={`h-10 rounded-xl flex items-center justify-center shrink-0 transition-all ${
+                confirmDeleteItemId === selectedItem.id
+                  ? 'px-3 bg-rose-600 text-white text-[11px] font-black uppercase tracking-wider gap-1'
+                  : 'w-10 bg-rose-50 text-rose-600'
+              }`}
             >
               <Trash2 className="w-4 h-4" />
+              {confirmDeleteItemId === selectedItem.id && <span>Confirm</span>}
             </button>
           )}
         </header>
@@ -558,13 +580,23 @@ const ProjectList: React.FC<ProjectListProps> = ({
               </button>
               <button
                 onClick={() => {
+                  if (confirmDeleteProjectId !== p.id) {
+                    setConfirmDeleteProjectId(p.id);
+                    return;
+                  }
+                  setConfirmDeleteProjectId(null);
                   onDeleteProject(p.id);
                   setNavStack({ mode: 'list' });
                 }}
                 title="Delete Project"
-                className="w-9 h-9 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center"
+                className={`h-9 rounded-xl flex items-center justify-center transition-all ${
+                  confirmDeleteProjectId === p.id
+                    ? 'px-3 bg-rose-600 text-white text-[11px] font-black uppercase tracking-wider gap-1'
+                    : 'w-9 bg-rose-50 text-rose-600'
+                }`}
               >
                 <Trash2 className="w-4 h-4" />
+                {confirmDeleteProjectId === p.id && <span>Confirm</span>}
               </button>
             </div>
           </div>
@@ -1038,31 +1070,9 @@ const ProjectList: React.FC<ProjectListProps> = ({
                 </div>
               )}
 
-              <div className="space-y-3">
-                {p.items.map(item => (
-                  <div key={item.id} className="bg-white p-5 rounded-2xl border border-slate-200 flex justify-between items-center shadow-sm">
-                    <div className="flex items-center gap-4">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${item.type === 'insulation' ? 'bg-indigo-50 text-indigo-600' : 'bg-cyan-50 text-cyan-600'}`}>
-                        {item.type === 'insulation' ? <Layers className="w-5 h-5" /> : <Layout className="w-5 h-5" />}
-                      </div>
-                      <div>
-                        <p className="text-xs font-black uppercase text-slate-900">{item.name}</p>
-                        <p className="text-[11px] font-bold text-slate-400 uppercase">{item.type}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-black text-indigo-600">
-                        {item.results.find(r => r.label === 'Net Surface Area' || r.label === 'Total Area' || r.label.includes('Stretchout'))?.value ?? '—'}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
               {/* Sheet-Metal Cut List & Nesting Optimizer */}
               {cutNesting && cutNesting.totalSheetCount > 0 && (
                 <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-                  <SheetNestingMapSvg nesting={cutNesting} daylightMode={Boolean(settings?.daylightMode)} />
                   <div className="flex items-center justify-between gap-2 px-1">
                     <div>
                       <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-800">Sheet-Metal Nesting Optimizer</h4>
@@ -1098,62 +1108,11 @@ const ProjectList: React.FC<ProjectListProps> = ({
                     ))}
                   </div>
 
-                  <div className="space-y-3">
-                    {cutNesting.sheets.slice(0, 4).map(sh => (
-                      <div key={sh.sheetIndex} className="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-1.5">
-                        <div className="flex justify-between items-center text-[11px] font-black uppercase text-slate-500">
-                          <span>{nestingStock === '36x120' ? 'Roll Cut' : 'Sheet'} #{sh.sheetIndex} ({sh.sheetWidth}" × {sh.sheetHeight}")</span>
-                          <span>Drop: {sh.dropHeightIn.toFixed(1)}" • Scrap {sh.scrapPercent.toFixed(0)}%</span>
-                        </div>
-                        <ZoomableSvgBox theme="dark" className="w-full h-32 bg-slate-900 rounded-xl border border-slate-700">
-                        <svg viewBox={`0 0 ${sh.sheetHeight} ${sh.sheetWidth}`} className="w-full h-full">
-                          {sh.placements.map((pl, idx) => {
-                            const fill =
-                              pl.category === 'valve-box' ? '#ea580c' :
-                              pl.category === 'end-disc' ? '#0891b2' :
-                              pl.category === 'tank-gore' ? '#10b981' :
-                              pl.category === 'duct' ? '#8b5cf6' : '#4f46e5';
-                            return (
-                              <g key={idx}>
-                                <rect
-                                  x={pl.y}
-                                  y={pl.x}
-                                  width={pl.height}
-                                  height={pl.width}
-                                  fill={fill}
-                                  fillOpacity={0.78}
-                                  stroke="#0f172a"
-                                  strokeWidth="0.6"
-                                />
-                                {pl.height >= 10 && pl.width >= 6 && (
-                                  <text
-                                    x={pl.y + pl.height / 2}
-                                    y={pl.x + pl.width / 2 + 1.5}
-                                    textAnchor="middle"
-                                    fontSize="3.2"
-                                    fill="#ffffff"
-                                    fontWeight="bold"
-                                  >
-                                    {pl.label.slice(0, 12)}
-                                  </text>
-                                )}
-                              </g>
-                            );
-                          })}
-                        </svg>
-                        </ZoomableSvgBox>
-                      </div>
-                    ))}
-                    {cutNesting.sheets.length > 4 && (
-                      <p className="text-[11px] font-bold text-slate-400 uppercase text-center">
-                        + {cutNesting.sheets.length - 4} additional {stockDims.label.toLowerCase()}(s) in Cut List CSV
-                      </p>
-                    )}
-                  </div>
+                  <SheetNestingMapSvg nesting={cutNesting} daylightMode={Boolean(settings?.daylightMode)} />
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <button
                   type="button"
                   onClick={async () => {

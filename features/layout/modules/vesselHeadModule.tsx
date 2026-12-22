@@ -1,17 +1,13 @@
-import NumericInput from '../../../components/NumericInput';
-import { formatLapOption, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
-import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { DimensionLine, DraftLabel, MetalSheet, Wireframe3D, ZoomText } from '../DraftingPrimitives';
+import { DimensionLine,DraftLabel,MetalSheet,Wireframe3D,ZoomText } from '../DraftingPrimitives';
 import {
-  calculateRectDuctSpec,
-  calculateTankHeadSpec,
-  HeadProfileType,
-  VesselMode,
+calculateRectDuctSpec,
+calculateTankHeadSpec,
+HeadProfileType,
+VesselMode,
 } from '../../../utils/vesselCalc';
-import { RawWireLine, Vec3, circleXZ } from '../../../utils/wireframe3d';
-import { Box, ChevronDown, Cylinder } from 'lucide-react';
+import { RawWireLine,Vec3,circleXZ } from '../../../utils/wireframe3d';
 
 const COLORS = {
   HEADER: '#cbd5e1',

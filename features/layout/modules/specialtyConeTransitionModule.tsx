@@ -1,12 +1,8 @@
-import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { DimensionLine, DraftLabel, Wireframe3D } from '../DraftingPrimitives';
-import { sampleObroundPoint, unfoldOvalToRoundPattern, unfoldReducerPattern } from '../../../utils/triangulation';
-import { Vec3, circleXZ } from '../../../utils/wireframe3d';
-import NumericInput from '../../../components/NumericInput';
-import { formatLapOption, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
-import { CircleDot, Cone, Layers, Shapes } from 'lucide-react';
+import { DimensionLine,DraftLabel,Wireframe3D } from '../DraftingPrimitives';
+import { sampleObroundPoint,unfoldOvalToRoundPattern,unfoldReducerPattern } from '../../../utils/triangulation';
+import { Vec3,circleXZ } from '../../../utils/wireframe3d';
 
 const COLORS = {
   HEADER: '#cbd5e1',

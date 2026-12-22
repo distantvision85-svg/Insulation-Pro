@@ -1,18 +1,11 @@
-import NumericInput from '../../../components/NumericInput';
-import { formatLapOption, getFlangeWidthOptions, getInsulationThicknessOptions, getLapOptions } from '../../../utils/units';
-import React from 'react';
 import { LayoutModule } from '../LayoutModuleInterface';
 import { DraftView } from '../../../types';
-import { DimensionLine, DraftLabel, MetalSheet, Wireframe3D } from '../DraftingPrimitives';
-import { PIPE_SIZES } from '../../../constants';
+import { DimensionLine,DraftLabel,MetalSheet,Wireframe3D } from '../DraftingPrimitives';
 import {
-  calculateValveBoxSpec,
-  CatalogComponentType,
-  COMPONENT_LABELS,
-  PressureClass,
+calculateValveBoxSpec,
+CatalogComponentType,PressureClass
 } from '../../../utils/pipingCatalog';
-import { RawWireLine, Vec3, circleYZ, circleXZ } from '../../../utils/wireframe3d';
-import { ChevronDown, Box, ShieldCheck } from 'lucide-react';
+import { RawWireLine,circleYZ,circleXZ } from '../../../utils/wireframe3d';
 
 const COLORS = {
   HEADER: '#cbd5e1',

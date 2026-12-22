@@ -1,30 +1,30 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { AppThemeId, FeatureFlags, Project, SavedItem, Tab, UiThemeMode } from '../types';
-import { AppThemeDefinition, APP_THEMES, getPairedOppositeThemeId } from '../utils/appThemes';
+import React,{ useEffect,useRef,useState } from 'react';
+import { FeatureFlags,Project,SavedItem,Tab,UiThemeMode } from '../types';
+import { AppThemeDefinition,APP_THEMES,getPairedOppositeThemeId } from '../utils/appThemes';
 import { triggerHaptic } from '../utils/haptics';
 import { findMatchingProjectItems } from '../utils/qrLookup';
-import { APP_VERSION, ICONS } from '../constants';
+import { APP_VERSION,ICONS } from '../constants';
 import { AdvancedSubToolKey } from '../utils/dashboardConfig';
 import {
-  Home,
-  Menu,
-  X,
-  Activity,
-  ShieldCheck,
-  Flame,
-  Snowflake,
-  HardHat,
-  Briefcase,
-  ChevronDown,
-  Check,
-  FolderPlus,
-  StickyNote,
-  PackageCheck,
-  Calculator,
-  Sun,
-  Moon,
-  QrCode,
-  Camera
+Home,
+Menu,
+X,
+Activity,
+ShieldCheck,
+Flame,
+Snowflake,
+HardHat,
+Briefcase,
+ChevronDown,
+Check,
+FolderPlus,
+StickyNote,
+PackageCheck,
+Calculator,
+Sun,
+Moon,
+QrCode,
+Camera
 } from 'lucide-react';
 
 interface LayoutWrapperProps {

@@ -1,71 +1,69 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React,{ useState,useMemo,useEffect,useRef } from 'react';
 import LayoutInputForm from './LayoutInputForm';
-import { LAYOUT_CATEGORIES, LayoutCategory, getLayoutFieldSchema } from '../../utils/layoutFieldSchema';
-import { SubTab, DraftView, LayoutParams, Project, SavedItem, GlobalPipeSpecs, AppSettings } from '../../types';
+import { LAYOUT_CATEGORIES,LayoutCategory,getLayoutFieldSchema } from '../../utils/layoutFieldSchema';
+import { SubTab,DraftView,LayoutParams,Project,SavedItem,GlobalPipeSpecs,AppSettings } from '../../types';
 import SubTabNav from '../../components/SubTabNav';
-import { LAYOUT_LIST, loadLayoutModule } from './modules/registry';
+import { LAYOUT_LIST,loadLayoutModule } from './modules/registry';
 import { LayoutModule } from './LayoutModuleInterface';
 import {
-  DEFAULT_DRAFTING_LAYERS,
-  DraftingDefs,
-  DraftingLayerVisibility,
-  DraftingVisualContext,
-  resolveDraftingVisuals,
-  WireframeOrbitContext,
+DEFAULT_DRAFTING_LAYERS,
+DraftingDefs,
+DraftingLayerVisibility,
+DraftingVisualContext,
+resolveDraftingVisuals,
+WireframeOrbitContext,
 } from './DraftingPrimitives';
-import DraftingOverlayHud, {
-  CaliperPoint,
-  CaliperSvgOverlay,
-  computePatternScaleInfo,
-  Cutaway3DSvg,
-  RollFold3DSvg,
-  SelectedStationSvgOverlay,
+import DraftingOverlayHud,{
+CaliperPoint,
+CaliperSvgOverlay,
+computePatternScaleInfo,
+Cutaway3DSvg,
+RollFold3DSvg,
+SelectedStationSvgOverlay,
 } from './DraftingOverlayHud';
-import { DEFAULT_ORBIT, OrbitAngles } from '../../utils/wireframe3d';
+import { DEFAULT_ORBIT,OrbitAngles } from '../../utils/wireframe3d';
 import { reviewLayoutGeometry } from '../../services/geminiService';
-import { formatLength, formatResultValue, getUnitReadoutMode, UNIT_MODE_OPTIONS, unitSettingsForMode } from '../../utils/units';
+import { formatLength,formatResultValue,getUnitReadoutMode,UNIT_MODE_OPTIONS,unitSettingsForMode } from '../../utils/units';
 import { useWakeLock } from '../../hooks/useWakeLock';
-import { buildCutListSummaryText, downloadDxfPattern, downloadSvgPattern, printPattern1to1 } from '../../utils/patternExport';
+import { buildCutListSummaryText,downloadDxfPattern,downloadSvgPattern,printPattern1to1 } from '../../utils/patternExport';
 import { buildAutoLayoutName } from '../../utils/projectBom';
 import { DEFAULT_LAYOUT_PRESETS } from '../../constants';
-import { computeSingleLayoutNesting, SingleNestStockId } from '../../utils/sheetNesting';
+import { computeSingleLayoutNesting,SingleNestStockId } from '../../utils/sheetNesting';
 import {
-  Maximize2,
-  Save,
-  ChevronDown,
-  ChevronUp,
-  RefreshCw,
-  Hash,
-  PenTool,
-  CheckCircle,
-  Compass,
-  Ruler,
-  Layers,
-  BookOpen,
-  Settings,
-  X,
-  Plus,
-  Minus,
-  Eye,
-  Box,
-  Layout,
-  Activity,
-  Sparkles,
-  ShieldCheck,
-  Zap,
-  AlertTriangle,
-  Move,
-  Printer,
-  Download,
-  RotateCw,
-  Pause,
-  Play,
-  Copy,
-  Check,
-  Sun,
-  Moon,
-  Bookmark,
-  Scissors
+Maximize2,
+Save,
+ChevronDown,
+ChevronUp,
+RefreshCw,
+Hash,
+PenTool,
+CheckCircle,
+Compass,
+Ruler,
+Layers,
+BookOpen,X,
+Plus,
+Minus,
+Eye,
+Box,
+Layout,
+Activity,
+Sparkles,
+ShieldCheck,
+Zap,
+AlertTriangle,
+Move,
+Printer,
+Download,
+RotateCw,
+Pause,
+Play,
+Copy,
+Check,
+Sun,
+Moon,
+Bookmark,
+Scissors
 } from 'lucide-react';
 
 interface LayoutCalcProps {
