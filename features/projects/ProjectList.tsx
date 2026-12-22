@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import SubTabBar from '../../components/SubTabBar';
 import {
   Project,
   ProjectSubTab,
@@ -572,74 +573,77 @@ const ProjectList: React.FC<ProjectListProps> = ({
 
     return (
       <div className="flex flex-col h-full bg-slate-50 animate-in slide-in-from-right duration-300">
-        <header className="bg-white border-b border-slate-200 sticky top-0 z-[60]">
-          <div className="p-4 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-3 overflow-hidden">
-              <button onClick={goBack} className="w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center text-slate-500 shrink-0"><ArrowLeft className="w-4 h-4" /></button>
-              <div className="overflow-hidden">
-                <h2 className="text-lg font-black text-slate-900 uppercase truncate tracking-tight leading-none">{p.name}</h2>
-                <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest mt-1">{p.client}</p>
+        <header className="ip-seg-bar border-b sticky top-0 z-30 shadow-sm">
+          <div className="px-3 pt-3 pb-2 space-y-2">
+            <div className="flex items-start gap-2.5">
+              <button onClick={goBack} className="w-9 h-9 bg-slate-800/80 border border-white/10 rounded-xl flex items-center justify-center text-slate-300 shrink-0 active:scale-95"><ArrowLeft className="w-4 h-4" /></button>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-base font-black text-white uppercase tracking-tight leading-snug break-words">{p.name}</h2>
+                {p.client && <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest mt-0.5 truncate">{p.client}</p>}
               </div>
             </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              {p.status !== 'archived' && onSetActiveProject && (
+            <div className="flex items-center justify-between gap-2">
+              {p.status !== 'archived' && onSetActiveProject ? (
                 <button
                   onClick={() => onSetActiveProject(p.id)}
                   disabled={isActiveJob}
-                  className={`px-3 h-9 rounded-xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all ${
+                  className={`px-3 h-8 rounded-xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all ${
                     isActiveJob
-                      ? 'bg-emerald-100 text-emerald-700'
-                      : 'bg-indigo-600 text-white active:scale-95'
+                      ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                      : 'bg-orange-600 text-white active:scale-95'
                   }`}
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  {isActiveJob ? 'Active' : 'Set Active'}
+                  {isActiveJob ? 'Active Job' : 'Set Active'}
                 </button>
-              )}
-              <button
-                onClick={() => onUpdateStatus(p.id, p.status === 'archived' ? 'active' : 'archived')}
-                title={p.status === 'archived' ? 'Restore Project' : 'Archive Project'}
-                className="w-9 h-9 bg-slate-100 text-slate-600 rounded-xl flex items-center justify-center"
-              >
-                <Archive className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => {
-                  if (confirmDeleteProjectId !== p.id) {
-                    setConfirmDeleteProjectId(p.id);
-                    return;
-                  }
-                  setConfirmDeleteProjectId(null);
-                  onDeleteProject(p.id);
-                  setNavStack({ mode: 'list' });
-                }}
-                title="Delete Project"
-                className={`h-9 rounded-xl flex items-center justify-center transition-all ${
-                  confirmDeleteProjectId === p.id
-                    ? 'px-3 bg-rose-600 text-white text-[11px] font-black uppercase tracking-wider gap-1'
-                    : 'w-9 bg-rose-50 text-rose-600'
-                }`}
-              >
-                <Trash2 className="w-4 h-4" />
-                {confirmDeleteProjectId === p.id && <span>Confirm</span>}
-              </button>
+              ) : <span />}
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  onClick={() => onUpdateStatus(p.id, p.status === 'archived' ? 'active' : 'archived')}
+                  title={p.status === 'archived' ? 'Restore Project' : 'Archive Project'}
+                  className="w-8 h-8 bg-slate-800/80 border border-white/10 text-slate-300 rounded-xl flex items-center justify-center active:scale-95"
+                >
+                  <Archive className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => {
+                    if (confirmDeleteProjectId !== p.id) {
+                      setConfirmDeleteProjectId(p.id);
+                      return;
+                    }
+                    setConfirmDeleteProjectId(null);
+                    onDeleteProject(p.id);
+                    setNavStack({ mode: 'list' });
+                  }}
+                  title="Delete Project"
+                  className={`h-8 rounded-xl flex items-center justify-center transition-all ${
+                    confirmDeleteProjectId === p.id
+                      ? 'px-3 bg-rose-600 text-white text-[11px] font-black uppercase tracking-wider gap-1'
+                      : 'w-8 bg-rose-500/15 border border-rose-500/30 text-rose-300'
+                  }`}
+                >
+                  <Trash2 className="w-4 h-4" />
+                  {confirmDeleteProjectId === p.id && <span>Confirm</span>}
+                </button>
+              </div>
             </div>
           </div>
-          <div className="flex px-4 overflow-x-auto no-scrollbar gap-1">
-            {[
-              { id: ProjectSubTab.MATERIALS, label: 'Line List', icon: <Layers className="w-3.5 h-3.5" />, enabled: true },
-              { id: ProjectSubTab.DRAWINGS, label: 'Iso / P&ID', icon: <MapPin className="w-3.5 h-3.5" />, enabled: true },
-              { id: ProjectSubTab.QA, label: 'QA / QC', icon: <ShieldCheck className="w-3.5 h-3.5" />, enabled: true },
-              { id: ProjectSubTab.BOM, label: 'Cut & Order', icon: <ShoppingBag className="w-3.5 h-3.5" />, enabled: features?.bomTab !== false },
-              { id: ProjectSubTab.MANIFEST, label: 'Manifest', icon: <ClipboardList className="w-3.5 h-3.5" />, enabled: true },
-              { id: ProjectSubTab.DEVELOP, label: 'Estimate', icon: <Calculator className="w-3.5 h-3.5" />, enabled: features?.costingTab !== false },
-              { id: ProjectSubTab.LOGS, label: 'Notepad', icon: <FileText className="w-3.5 h-3.5" />, enabled: features?.journalTab !== false }
-            ].filter(t => t.enabled).map(tab => (
-              <button key={tab.id} onClick={() => setActiveProjectTab(tab.id)} className={`flex-none min-h-[44px] flex items-center gap-2 px-4 py-3 text-[11px] font-black uppercase tracking-wider transition-all border-b-2 rounded-t-xl ${activeProjectTab === tab.id ? 'ip-subtab-active' : 'border-transparent text-slate-400 hover:text-slate-200'}`}>
-                {tab.icon} {tab.label}
-              </button>
-            ))}
-          </div>
+          <SubTabBar
+            layout="scroll"
+            sticky={false}
+            className="border-t border-white/10 border-b-0 shadow-none"
+            activeId={activeProjectTab}
+            onChange={(id) => setActiveProjectTab(id as ProjectSubTab)}
+            items={[
+              { id: ProjectSubTab.MATERIALS, label: 'Line List', icon: <Layers className="w-3.5 h-3.5 shrink-0" />, enabled: true },
+              { id: ProjectSubTab.DRAWINGS, label: 'Iso / P&ID', icon: <MapPin className="w-3.5 h-3.5 shrink-0" />, enabled: true },
+              { id: ProjectSubTab.QA, label: 'QA / QC', icon: <ShieldCheck className="w-3.5 h-3.5 shrink-0" />, enabled: true },
+              { id: ProjectSubTab.BOM, label: 'Cut & Order', icon: <ShoppingBag className="w-3.5 h-3.5 shrink-0" />, enabled: features?.bomTab !== false },
+              { id: ProjectSubTab.MANIFEST, label: 'Manifest', icon: <ClipboardList className="w-3.5 h-3.5 shrink-0" />, enabled: true },
+              { id: ProjectSubTab.DEVELOP, label: 'Estimate', icon: <Calculator className="w-3.5 h-3.5 shrink-0" />, enabled: features?.costingTab !== false },
+              { id: ProjectSubTab.LOGS, label: 'Notepad', icon: <FileText className="w-3.5 h-3.5 shrink-0" />, enabled: features?.journalTab !== false },
+            ].filter(t => t.enabled).map(({ id, label, icon }) => ({ id, label, icon }))}
+          />
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 space-y-4 pb-6 no-scrollbar">

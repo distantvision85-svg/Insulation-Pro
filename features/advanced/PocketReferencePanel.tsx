@@ -1,4 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AppSettings } from '../../types';
+import NumericInput from '../../components/NumericInput';
 import {
   Search,
   Wrench,
@@ -24,13 +26,23 @@ type RefSubTab = 'flanges' | 'fittings' | 'pipes' | 'iso' | 'charts';
 
 const PRESSURE_CLASSES: PressureClass[] = [150, 300, 600, 900, 1500];
 
-const PocketReferencePanel: React.FC = () => {
+interface PocketReferencePanelProps {
+  settings?: AppSettings;
+}
+
+const PocketReferencePanel: React.FC<PocketReferencePanelProps> = ({ settings }) => {
   const [subTab, setSubTab] = useState<RefSubTab>('flanges');
   const [search, setSearch] = useState('');
   const [pressureClass, setPressureClass] = useState<PressureClass>(150);
-  const [unitMetric, setUnitMetric] = useState(false);
+  const [unitMetric, setUnitMetric] = useState(() => settings?.unitSystem !== undefined && settings.unitSystem !== 'imperial');
   const [offsetInput, setOffsetInput] = useState('12');
   const [decFootIn, setDecFootIn] = useState('7.5');
+
+  useEffect(() => {
+    if (settings?.unitSystem) {
+      setUnitMetric(settings.unitSystem !== 'imperial');
+    }
+  }, [settings?.unitSystem]);
 
   const q = search.trim().toLowerCase();
 
@@ -283,12 +295,13 @@ const PocketReferencePanel: React.FC = () => {
               </div>
               <label className="block space-y-1">
                 <span className="text-xs font-bold text-slate-400">Enter Set or Travel (in)</span>
-                <input
-                  type="number"
-                  step="0.25"
-                  value={offsetInput}
-                  onChange={e => setOffsetInput(e.target.value)}
-                  className="w-full min-h-[42px] px-3 rounded-xl bg-slate-800 border border-white/10 text-sm font-black text-white tabular-nums"
+                <NumericInput
+                  stepper
+                  step={0.25}
+                  min={0}
+                  value={parseFloat(offsetInput) || 0}
+                  onChange={val => setOffsetInput(String(val))}
+                  ariaLabel="45 degree offset input"
                 />
               </label>
               <div className="grid grid-cols-2 gap-2 text-center tabular-nums">
@@ -314,12 +327,13 @@ const PocketReferencePanel: React.FC = () => {
               </div>
               <label className="block space-y-1">
                 <span className="text-xs font-bold text-slate-400">Inches (e.g. 7.5 for 7-1/2&quot;)</span>
-                <input
-                  type="number"
-                  step="0.0625"
-                  value={decFootIn}
-                  onChange={e => setDecFootIn(e.target.value)}
-                  className="w-full min-h-[42px] px-3 rounded-xl bg-slate-800 border border-white/10 text-sm font-black text-white tabular-nums"
+                <NumericInput
+                  stepper
+                  step={0.0625}
+                  min={0}
+                  value={parseFloat(decFootIn) || 0}
+                  onChange={val => setDecFootIn(String(val))}
+                  ariaLabel="Inches to decimal feet input"
                 />
               </label>
               <div className="grid grid-cols-2 gap-2 text-center tabular-nums">

@@ -29,7 +29,7 @@ import { t } from '../../utils/i18n';
 const MarkAndNextModal = React.lazy(() => import('./MarkAndNextModal'));
 import { buildCutListSummaryText,downloadDxfPattern,downloadSvgPattern,printPattern1to1 } from '../../utils/patternExport';
 import { buildAutoLayoutName } from '../../utils/projectBom';
-import { DEFAULT_LAYOUT_PRESETS } from '../../constants';
+import { DEFAULT_LAYOUT_PRESETS, LABEL_OFFSETS_STORAGE_KEY } from '../../constants';
 import { computeSingleLayoutNesting,SingleNestStockId } from '../../utils/sheetNesting';
 import {
 Maximize2,
@@ -114,7 +114,7 @@ const FACTORY_DEFAULTS: Record<string, any> = {
   'duct-elbow': { sideLength: 16, sideWidth: 12, height: 8, angle: 90, lap: 1.5, insulationThickness: 1.5 },
 };
 
-const LABEL_OFFSETS_KEY = 'insul_pro_label_offsets_v1';
+const LABEL_OFFSETS_KEY = LABEL_OFFSETS_STORAGE_KEY;
 
 const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = null, onSave, initialParams, pipeSpecs, onPipeSpecsChange, settings, onUpdateSettings }) => {
   const [activeSubTab, setActiveSubTab] = useState<SubTab>(SubTab.INPUT);
@@ -521,8 +521,8 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
           <div className="h-full overflow-y-auto p-4 space-y-6 pb-6 no-scrollbar animate-in fade-in">
             <div className="bg-slate-900 p-6 rounded-2xl border border-white/5 shadow-xl space-y-4">
               <div className="flex items-center gap-2 px-1">
-                <Compass className="w-4 h-4 text-indigo-500" />
-                <label className="text-[11px] font-black text-indigo-400 uppercase tracking-widest">Layout Template</label>
+                <Compass className="w-4 h-4 text-orange-400" />
+                <label className="text-[11px] font-black text-orange-400 uppercase tracking-widest">Layout Template</label>
               </div>
               {/* Recent Layouts Quick Strip */}
               {recentLayouts.length > 0 && (

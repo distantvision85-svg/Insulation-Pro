@@ -11,7 +11,7 @@ import {
   Layers,
   ShieldCheck,
 } from 'lucide-react';
-import { MaterialGuideEntry } from '../../types';
+import { AppSettings, MaterialGuideEntry } from '../../types';
 import {
   TRADE_NOTEBOOKS,
   TRADE_NOTEBOOK_CATEGORIES,
@@ -23,6 +23,7 @@ import TradeNotebookDiagram from './TradeNotebookDiagram';
 import PocketReferencePanel from './PocketReferencePanel';
 
 interface TradeLibraryPanelProps {
+  settings?: AppSettings;
   materialsGuide: MaterialGuideEntry[];
   libQuery: string;
   setLibQuery: (q: string) => void;
@@ -32,6 +33,7 @@ interface TradeLibraryPanelProps {
 }
 
 const TradeLibraryPanel: React.FC<TradeLibraryPanelProps> = ({
+  settings,
   materialsGuide,
   libQuery,
   setLibQuery,
@@ -237,7 +239,7 @@ const TradeLibraryPanel: React.FC<TradeLibraryPanelProps> = ({
       </div>
 
       {libraryMode === 'pocket' ? (
-        <PocketReferencePanel />
+        <PocketReferencePanel settings={settings} />
       ) : (
       <>
 

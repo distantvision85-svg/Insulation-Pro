@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import NumericInput from '../../components/NumericInput';
 import {
   TrendingUp,
   Clock,
@@ -232,17 +233,15 @@ const ProjectEstimateTab: React.FC<ProjectEstimateTabProps> = ({
           ].map(field => (
             <label key={field.key} className="block space-y-1">
               <span className="text-[11px] font-black uppercase text-slate-400">{field.label}</span>
-              <input
-                type="number"
+              <NumericInput
                 step={field.step}
                 min={field.min}
                 max={field.max}
-                value={(cfg as any)[field.key]}
-                onChange={e => {
-                  const val = parseFloat(e.target.value);
+                value={Number((cfg as any)[field.key]) || 0}
+                onChange={val => {
                   if (Number.isFinite(val)) patchCfg({ [field.key]: val } as Partial<ProjectBidConfig>);
                 }}
-                className="w-full min-h-[42px] px-3 rounded-xl bg-slate-800 border border-white/10 text-sm font-black text-white tabular-nums"
+                ariaLabel={field.label}
               />
             </label>
           ))}

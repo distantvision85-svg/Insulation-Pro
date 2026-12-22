@@ -1,4 +1,5 @@
 import NumericInput from '../../components/NumericInput';
+import SubTabBar from '../../components/SubTabBar';
 import React, { useState, useRef, useEffect, useMemo, lazy, Suspense } from 'react';
 import { GlobalPipeSpecs, AppSettings, Project, SavedItem, LayoutParams, MaterialManifestEntry, MaterialGuideEntry } from '../../types';
 import { loadMaterialsGuide } from '../../utils/materialManifest';
@@ -521,39 +522,31 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
 
   return (
     <div className="flex flex-col h-full bg-slate-50">
-      <div className="ip-seg-bar border-b sticky top-0 z-30 shadow-sm">
-        <div className="px-2 py-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:grid sm:grid-cols-6">
-          {[
-            { id: 'thermal', label: t(settings.language, 'field.thermal'), icon: <Zap className="w-4 h-4 shrink-0" /> },
-            { id: 'tape', label: t(settings.language, 'field.tape'), icon: <Ruler className="w-4 h-4 shrink-0" /> },
-            { id: 'calc', label: t(settings.language, 'field.calc'), icon: <Calculator className="w-4 h-4 shrink-0" /> },
-            { id: 'cam', label: t(settings.language, 'field.cam'), icon: <Camera className="w-4 h-4 shrink-0" /> },
-            { id: 'vision', label: t(settings.language, 'field.plates'), icon: <ScanLine className="w-4 h-4 shrink-0" /> },
-            { id: 'library', label: t(settings.language, 'field.guide'), icon: <Library className="w-4 h-4 shrink-0" /> },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => switchTab(tab.id as any)}
-              className={`min-h-[40px] shrink-0 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl text-[11px] font-black uppercase tracking-wide whitespace-nowrap transition-all ${
-                activeTab === tab.id ? 'ip-seg-active' : 'text-slate-400 hover:bg-white/5'
-              }`}
-            >
-              {tab.icon} <span className="truncate">{tab.label}</span>
-            </button>
-          ))}
-        </div>
+      <SubTabBar
+        layout="scroll"
+        activeId={activeTab}
+        onChange={(id) => switchTab(id as any)}
+        items={[
+          { id: 'thermal', label: t(settings.language, 'field.thermal'), icon: <Zap className="w-4 h-4 shrink-0" /> },
+          { id: 'tape', label: t(settings.language, 'field.tape'), icon: <Ruler className="w-4 h-4 shrink-0" /> },
+          { id: 'calc', label: t(settings.language, 'field.calc'), icon: <Calculator className="w-4 h-4 shrink-0" /> },
+          { id: 'cam', label: t(settings.language, 'field.cam'), icon: <Camera className="w-4 h-4 shrink-0" /> },
+          { id: 'vision', label: t(settings.language, 'field.plates'), icon: <ScanLine className="w-4 h-4 shrink-0" /> },
+          { id: 'library', label: t(settings.language, 'field.guide'), icon: <Library className="w-4 h-4 shrink-0" /> },
+        ]}
+      >
         {/* Buried 1-Level-Below Management Calculators Strip (hidden in Field Mode) */}
         {settings.workspaceMode !== 'field' && (
         <div className="px-3 pb-2 flex items-center justify-between gap-2 border-t border-white/10 pt-1.5">
           <button
             type="button"
             onClick={() => setShowMgmtSubBar((s) => !s)}
-            className="text-[11px] font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 py-0.5"
+            className="text-[11px] font-bold text-orange-400 hover:text-orange-300 flex items-center gap-1 py-0.5"
           >
             <span>{showMgmtSubBar ? '▾ Hide Management Calculators' : '▸ PM / Management Calculators (Receiving & Labor)'}</span>
           </button>
           {(activeTab === 'receiving' || activeTab === 'labor') && (
-            <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-black uppercase">
+            <span className="px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/30 text-[11px] font-black uppercase">
               PM Mode
             </span>
           )}
@@ -577,7 +570,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
             ))}
           </div>
         )}
-      </div>
+      </SubTabBar>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-5 pb-6 no-scrollbar">
         {errorMsg && (
@@ -1508,6 +1501,7 @@ const AdvancedTools: React.FC<AdvancedToolsProps> = ({
 
         {activeTab === 'library' && (
           <Suspense fallback={<div className="p-8 text-center text-[11px] font-black uppercase tracking-widest text-slate-400">Loading Field Tool…</div>}><TradeLibraryPanel
+            settings={settings}
             materialsGuide={materialsGuide}
             libQuery={libQuery}
             setLibQuery={setLibQuery}

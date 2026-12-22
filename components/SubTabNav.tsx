@@ -1,5 +1,6 @@
 import React from 'react';
 import { SubTab } from '../types';
+import SubTabBar from './SubTabBar';
 
 interface SubTabNavProps {
   activeSubTab: SubTab;
@@ -13,28 +14,15 @@ const SubTabNav: React.FC<SubTabNavProps> = ({ activeSubTab, setActiveSubTab, la
   if (labels[SubTab.PROCEDURE] || activeSubTab === SubTab.PROCEDURE) tabs.push(SubTab.PROCEDURE);
 
   return (
-    <div
-      style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
-      className="grid w-full bg-slate-900/95 backdrop-blur-md border-b border-white/10 sticky top-0 z-30 px-1.5 sm:px-2 gap-1"
-    >
-      {tabs.map((st) => {
-        const isActive = activeSubTab === st;
-        return (
-          <button
-            key={st}
-            type="button"
-            onClick={() => setActiveSubTab(st)}
-            className={`min-w-0 min-h-[50px] py-2 px-1 sm:px-2 flex items-center justify-center text-center text-xs leading-tight font-black uppercase tracking-normal sm:tracking-wider transition-all border-b-2 rounded-t-xl ${
-              isActive
-                ? 'ip-subtab-active'
-                : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/5'
-            }`}
-          >
-            <span className="line-clamp-2 break-normal">{labels[st] || st}</span>
-          </button>
-        );
-      })}
-    </div>
+    <SubTabBar
+      layout="grid"
+      activeId={activeSubTab}
+      onChange={(id) => setActiveSubTab(id as SubTab)}
+      items={tabs.map((st) => ({
+        id: st,
+        label: labels[st] || st,
+      }))}
+    />
   );
 };
 

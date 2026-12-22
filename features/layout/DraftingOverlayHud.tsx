@@ -574,7 +574,7 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
                 type="button"
                 onClick={() => onChangeDraftView(v.id)}
                 className={`py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
-                  draftView === v.id ? 'bg-indigo-600 text-white shadow-sm' : 'opacity-70 hover:opacity-100'
+                  draftView === v.id ? 'bg-orange-600 text-white shadow-sm' : 'opacity-70 hover:opacity-100'
                 }`}
               >
                 {v.label}
@@ -582,13 +582,13 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
             ))}
           </div>
 
-          {/* Row 2: Zoom + Tape + Layers + Quick Controls */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <div className={`flex items-center h-9 rounded-xl border p-0.5 ${chipSurface}`}>
+          {/* Row 2: Zoom + Tape + Layers + Quick Controls (compact single row) */}
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <div className={`flex items-center h-9 rounded-xl border p-0.5 shrink-0 ${chipSurface}`}>
               <button
                 type="button"
                 onClick={onZoomOut}
-                className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-white/10 active:scale-90"
+                className="w-6 h-7 rounded-lg flex items-center justify-center hover:bg-white/10 active:scale-90"
                 aria-label="Zoom out"
               >
                 <Minus className="w-3.5 h-3.5" />
@@ -596,7 +596,7 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
               <button
                 type="button"
                 onClick={onResetZoom}
-                className="px-2 h-7 text-[11px] font-black tabular-nums"
+                className="px-1.5 h-7 text-[11px] font-black tabular-nums"
                 title="Tap to reset zoom & pan"
               >
                 {Math.round(zoom * 100)}%
@@ -604,7 +604,7 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
               <button
                 type="button"
                 onClick={onZoomIn}
-                className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-white/10 active:scale-90"
+                className="w-6 h-7 rounded-lg flex items-center justify-center hover:bg-white/10 active:scale-90"
                 aria-label="Zoom in"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -618,7 +618,7 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
                   onToggleCaliper();
                   if (!caliperActive) onSetDrawerOpen(false);
                 }}
-                className={`px-2.5 h-9 rounded-xl border flex items-center gap-1 text-[10px] font-black uppercase tracking-wider active:scale-95 ${
+                className={`px-2 h-9 rounded-xl border shrink-0 flex items-center gap-1 text-[10px] font-black uppercase tracking-wider active:scale-95 ${
                   caliperActive ? 'bg-amber-500 border-amber-400 text-slate-950' : chipSurface
                 }`}
               >
@@ -630,8 +630,8 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
             <button
               type="button"
               onClick={() => setLayersOpen((o) => !o)}
-              className={`px-2.5 h-9 rounded-xl border flex items-center gap-1 text-[10px] font-black uppercase tracking-wider active:scale-95 ${
-                layersOpen ? 'bg-indigo-600 border-indigo-400 text-white' : chipSurface
+              className={`px-2 h-9 rounded-xl border shrink-0 flex items-center gap-1 text-[10px] font-black uppercase tracking-wider active:scale-95 ${
+                layersOpen ? 'bg-orange-600 border-orange-400 text-white' : chipSurface
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
@@ -642,7 +642,7 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
               <button
                 type="button"
                 onClick={onCycleUnit}
-                className={`px-2.5 h-9 rounded-xl border text-[10px] font-black uppercase tracking-wider active:scale-95 ${chipSurface}`}
+                className={`px-2 h-9 rounded-xl border shrink-0 text-[10px] font-black uppercase tracking-wider active:scale-95 ${chipSurface}`}
               >
                 {unitLabel}
               </button>
@@ -652,7 +652,7 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
               <button
                 type="button"
                 onClick={onToggleDaylight}
-                className={`px-2.5 h-9 rounded-xl border text-[10px] font-black uppercase tracking-wider active:scale-95 ${
+                className={`px-2 h-9 rounded-xl border shrink-0 text-[10px] font-black uppercase tracking-wider active:scale-95 ${
                   settings.daylightMode ? 'bg-amber-400 border-amber-500 text-slate-950' : chipSurface
                 }`}
               >
@@ -674,7 +674,7 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
               <button
                 type="button"
                 onClick={onOpenSettings}
-                className="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center border border-indigo-400/30 text-white active:scale-90 ml-auto"
+                className="w-9 h-9 bg-orange-600 rounded-xl shrink-0 flex items-center justify-center border border-orange-400/30 text-white active:scale-90 ml-auto"
                 aria-label="Open drafting settings"
                 title="Drafting settings"
               >
@@ -696,7 +696,7 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
                         type="button"
                         onClick={() => onSetOrbitPreset(p.orbit)}
                         className={`px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider ${
-                          isMatch ? 'bg-indigo-600 text-white' : 'opacity-70 hover:opacity-100'
+                          isMatch ? 'bg-orange-600 text-white' : 'opacity-70 hover:opacity-100'
                         }`}
                       >
                         {p.label}
@@ -708,7 +708,7 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
                   type="button"
                   onClick={onToggleAutoSpin}
                   className={`px-2 py-1.5 rounded-xl border flex items-center gap-1 text-[10px] font-black uppercase tracking-wider active:scale-95 ${
-                    autoSpin ? 'bg-indigo-600 border-indigo-400 text-white' : chipSurface
+                    autoSpin ? 'bg-orange-600 border-orange-400 text-white' : chipSurface
                   }`}
                   title="Toggle 3D Auto-Spin"
                 >

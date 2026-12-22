@@ -528,7 +528,7 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
             }`}
           >
             <FileText className="w-4 h-4" />
-            <span>{isDictating ? 'Listening…' : 'Dictate'}</span>
+            <span className="uppercase">{isDictating ? 'Listening…' : 'Dictate'}</span>
           </button>
           <button
             type="button"

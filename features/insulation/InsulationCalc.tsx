@@ -125,12 +125,12 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
   const speechRecRef = useRef<any>(null);
 
   const specPresets = useMemo(() => {
-    const base = loadSpecPresets();
-    const seen = new Set(base.map(p => p.id));
-    const customFromSettings: IndustrialSpecPreset[] = (settings.specPresets || [])
-      .filter(p => !seen.has(p.id))
-      .map(p => ({ ...p, badge: 'Custom', serviceTempRange: 'Custom', flangeWidthIn: 0.625 }));
-    return [...base, ...customFromSettings];
+    const byId = new Map<string, IndustrialSpecPreset>();
+    for (const p of loadSpecPresets()) byId.set(p.id, p);
+    for (const p of settings.specPresets || []) {
+      byId.set(p.id, { ...p, badge: 'Custom', serviceTempRange: 'Custom', flangeWidthIn: 0.625 });
+    }
+    return Array.from(byId.values());
   }, [settings.specPresets]);
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
 

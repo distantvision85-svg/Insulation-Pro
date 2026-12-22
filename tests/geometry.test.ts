@@ -30,7 +30,7 @@ import { PIPE_SIZES } from '../constants';
 import { buildCutListSummaryText, buildDxfContent, buildTakeOffCutListText, buildTiledPrintHtml, computeTeeHeaderOpening } from '../utils/patternExport';
 import { parseVoiceTakeOff } from '../utils/voiceParser';
 import { computeProjectCutNesting, buildCutListCsv, computeSingleLayoutNesting } from '../utils/sheetNesting';
-import { DEFAULT_LAYOUT_PRESETS, DEFAULT_SETTINGS, DEFAULT_SPEC_PRESETS } from '../constants';
+import { DEFAULT_LAYOUT_PRESETS, DEFAULT_SETTINGS, DEFAULT_SPEC_PRESETS, LABEL_OFFSETS_STORAGE_KEY } from '../constants';
 import { unfoldReducerPattern, unfoldSquareToRoundPattern } from '../utils/triangulation';
 import { getTakeOffSizing } from '../utils/fittingSizing';
 import { computeProjectBom, buildProjectBomCsv, buildBlanketScheduleCsv, buildAutoTakeOffName, buildSupplyHouseOrderText } from '../utils/projectBom';
@@ -1914,7 +1914,7 @@ test('v3.24.0: real ISO/IEC 18004 QR encoder, ZIP CRC-32 validation, metric mm D
   assert.ok(metDxf.includes('134.9375'), 'metric DXF emits exact 25.4x mm radius');
 
   // 4. Unified version constant
-  assert.equal(APP_VERSION, '3.35.0');
+  assert.equal(APP_VERSION, '3.36.0');
 });
 
 test('v3.24.1: TrueWyeModule computes exact 3-way double-miter geometry for 90° and 120° splits', () => {
@@ -2282,4 +2282,9 @@ test('v3.34.0: ConeModule derives Large End OD and Bevel Run from Small OD, Beve
 test('v3.35.0: all presets are hidden by default and opt-in via Settings', () => {
   assert.equal(DEFAULT_SETTINGS.showPresets, false);
   assert.equal(DEFAULT_SETTINGS.features?.specPresets, false);
+});
+
+test('v3.36.0: shared storage key and unified preset defaults stay synced', () => {
+  assert.equal(LABEL_OFFSETS_STORAGE_KEY, 'insul_pro_label_offsets_v1');
+  assert.equal(DEFAULT_SETTINGS.showPresets, false);
 });

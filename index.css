@@ -551,3 +551,26 @@ textarea:focus-visible {
 [data-app-theme="sunlight-high-contrast"][data-ui-theme="daylight"] main .bg-amber-600.text-white {
   color: #ffffff !important;
 }
+
+/* v3.36.0 Unified semantic theme surfaces & scroll fade cue */
+.ip-scroll-fade-r {
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, var(--ip-surface, #0f172a) 88%);
+}
+.ip-card {
+  background-color: var(--ip-surface, #0f172a);
+  border-color: var(--ip-border, rgba(255, 255, 255, 0.1));
+}
+.ip-card-muted {
+  background-color: var(--ip-surface-2, #1e293b);
+  border-color: var(--ip-border, rgba(255, 255, 255, 0.1));
+}
+.ip-input {
+  background-color: var(--ip-surface-2, #1e293b);
+  border-color: var(--ip-border, rgba(255, 255, 255, 0.12));
+  color: var(--ip-text, #f8fafc);
+}
+.ip-btn-secondary {
+  background-color: var(--ip-surface-2, #1e293b);
+  border-color: var(--ip-border, rgba(255, 255, 255, 0.12));
+  color: var(--ip-text, #f8fafc);
+}
