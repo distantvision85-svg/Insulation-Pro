@@ -122,16 +122,16 @@ const TradeLibraryPanel: React.FC<TradeLibraryPanelProps> = ({
   return (
     <div className="space-y-5 animate-in fade-in duration-500">
       {/* Unified Offline Library Search Header */}
-      <div className="bg-slate-900 rounded-[36px] p-6 text-white shadow-2xl space-y-4 border border-white/5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-11 h-11 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-lg shrink-0">
-              <BookOpen className="w-5 h-5" />
+      <div className="bg-slate-900 rounded-3xl p-4 text-white shadow-xl space-y-3 border border-white/5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center shadow-lg shrink-0">
+              <BookOpen className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-lg font-black uppercase tracking-tight truncate">Insulation Library</h3>
-              <p className="text-[11px] font-black text-indigo-400 uppercase tracking-widest mt-0.5">
-                {TRADE_NOTEBOOKS.length} Notebooks • {INSULATION_SYSTEMS_CATALOG.length} Systems • 21 Procedures (100% Offline)
+              <h3 className="text-sm font-black uppercase tracking-tight leading-tight">Insulation Library</h3>
+              <p className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider mt-0.5">
+                {TRADE_NOTEBOOKS.length} Guides • {INSULATION_SYSTEMS_CATALOG.length} Systems • Offline
               </p>
             </div>
           </div>

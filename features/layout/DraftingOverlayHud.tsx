@@ -561,51 +561,25 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
             </button>
           </div>
 
-          {/* Row 1: View Switcher + 3D Spin/Reset */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <div className={`flex-1 min-w-[210px] grid grid-cols-4 gap-1 p-1 rounded-xl border ${chipSurface}`}>
-              {[
-                { id: DraftView.ELEVATION, label: 'Elev' },
-                { id: DraftView.PROFILE, label: 'Profile' },
-                { id: DraftView.PATTERN, label: 'Pattern' },
-                { id: DraftView.GHOST, label: '3D' },
-              ].map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  onClick={() => onChangeDraftView(v.id)}
-                  className={`py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
-                    draftView === v.id ? 'bg-indigo-600 text-white shadow-sm' : 'opacity-70 hover:opacity-100'
-                  }`}
-                >
-                  {v.label}
-                </button>
-              ))}
-            </div>
-            {is3D && (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={onToggleAutoSpin}
-                  className={`px-2.5 h-9 rounded-xl border flex items-center gap-1 text-[10px] font-black uppercase tracking-wider active:scale-95 ${
-                    autoSpin ? 'bg-indigo-600 border-indigo-400 text-white' : chipSurface
-                  }`}
-                  title="Toggle 3D Auto-Spin"
-                >
-                  {autoSpin ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                  <span>{autoSpin ? 'Stop' : 'Spin'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onResetOrbit}
-                  className={`w-9 h-9 rounded-xl border flex items-center justify-center active:scale-95 ${chipSurface}`}
-                  title="Reset 3D Angle"
-                  aria-label="Reset 3D angle"
-                >
-                  <RotateCw className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
+          {/* Row 1: Full-Width View Switcher */}
+          <div className={`w-full grid grid-cols-4 gap-1 p-1 rounded-xl border ${chipSurface}`}>
+            {[
+              { id: DraftView.ELEVATION, label: 'Elev' },
+              { id: DraftView.PROFILE, label: 'Profile' },
+              { id: DraftView.PATTERN, label: 'Pattern' },
+              { id: DraftView.GHOST, label: '3D' },
+            ].map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                onClick={() => onChangeDraftView(v.id)}
+                className={`py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
+                  draftView === v.id ? 'bg-indigo-600 text-white shadow-sm' : 'opacity-70 hover:opacity-100'
+                }`}
+              >
+                {v.label}
+              </button>
+            ))}
           </div>
 
           {/* Row 2: Zoom + Tape + Layers + Quick Controls */}
@@ -730,6 +704,26 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
                     );
                   })}
                 </div>
+                <button
+                  type="button"
+                  onClick={onToggleAutoSpin}
+                  className={`px-2 py-1.5 rounded-xl border flex items-center gap-1 text-[10px] font-black uppercase tracking-wider active:scale-95 ${
+                    autoSpin ? 'bg-indigo-600 border-indigo-400 text-white' : chipSurface
+                  }`}
+                  title="Toggle 3D Auto-Spin"
+                >
+                  {autoSpin ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                  <span>{autoSpin ? 'Stop' : 'Spin'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onResetOrbit}
+                  className={`px-2 py-1.5 rounded-xl border flex items-center justify-center active:scale-95 ${chipSurface}`}
+                  title="Reset 3D Angle"
+                  aria-label="Reset 3D angle"
+                >
+                  <RotateCw className="w-3 h-3" />
+                </button>
                 <button
                   type="button"
                   onClick={onToggleShaded3D}

@@ -646,8 +646,8 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
                     displayMap={Object.fromEntries(PIPE_SIZES.filter(s => s.ips > 0).map(s => [s.nominal, formatNominalDisplay(s.nominal, settings.unitSystem)]))}
                     onChange={(v: string) => onPipeSpecsChange({ nominal: v })}
                   />
-                  <div className="bg-indigo-50/30 p-3 rounded-2xl border border-indigo-100">
-                    <label className="block text-[11px] font-bold text-indigo-600 uppercase tracking-widest mb-1.5 px-1">
+                  <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200">
+                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1.5 px-1">
                       {settings.unitSystem === 'imperial' ? 'Linear Footage' : 'Run Length (m)'}
                     </label>
                     <NumericInput
@@ -692,42 +692,6 @@ const InsulationCalc: React.FC<InsulationCalcProps> = ({
             </section>
 
             {renderQuickActionBar()}
-            {/* Sticky Live Take-Off Readout */}
-            <div className="sticky bottom-0 z-20 -mx-4 px-4 py-2.5 bg-slate-900/95 backdrop-blur-md border-t border-white/10 text-white flex items-center justify-between gap-2">
-              <div className="flex items-center gap-3 min-w-0">
-                <div>
-                  <span className="block text-[11px] text-slate-400 leading-none">Size #</span>
-                  <span className="text-sm font-black text-cyan-300 tabular-nums">{sizing.jacketSize || '—'}</span>
-                </div>
-                <div>
-                  <span className="block text-[11px] text-slate-400 leading-none">{odInfo.isAstmStepped ? 'Jacket OD (C585)' : 'Jacket OD'}</span>
-                  <span className="text-sm font-black text-orange-400 tabular-nums">
-                    {(() => {
-                      const fmt = formatLength(odInfo.outerOD, settings.unitSystem, settings.precision, settings.imperialDisplay);
-                      return `${fmt.value} ${fmt.unit}`;
-                    })()}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setActiveSubTab(SubTab.RESULTS)}
-                  className="min-h-[48px] px-3.5 rounded-xl bg-slate-800 border border-white/15 text-xs font-black text-white active:scale-95 transition-all"
-                >
-                  Results
-                </button>
-                {onSave && (
-                  <button
-                    type="button"
-                    onClick={() => setShowSaveDialog(true)}
-                    className="min-h-[48px] px-4 rounded-xl bg-orange-600 text-xs font-black text-white active:scale-95 transition-all"
-                  >
-                    Save
-                  </button>
-                )}
-              </div>
-            </div>
           </div>
         );
 

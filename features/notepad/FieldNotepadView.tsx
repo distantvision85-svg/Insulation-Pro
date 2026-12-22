@@ -597,7 +597,7 @@ const FieldNotepadView: React.FC<FieldNotepadViewProps> = ({
             className="w-full bg-slate-900 border border-white/10 rounded-2xl pl-11 pr-4 py-3 text-xs font-bold text-white outline-none focus:ring-2 focus:ring-orange-500"
           />
         </div>
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <div className="flex flex-wrap items-center gap-1">
           {(
             [
               { id: 'all', label: `All (${scopedEntries.length})` },

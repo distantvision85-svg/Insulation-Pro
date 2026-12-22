@@ -115,7 +115,11 @@ const ProjectList: React.FC<ProjectListProps> = ({
     mode: 'list' | 'project' | 'item';
     projectId?: string;
     itemId?: string;
-  }>({ mode: 'list' });
+  }>(() =>
+    activeProjectId && projects.some(p => p.id === activeProjectId && p.status !== 'archived')
+      ? { mode: 'project', projectId: activeProjectId }
+      : { mode: 'list' }
+  );
 
   const [activeProjectTab, setActiveProjectTab] = useState<ProjectSubTab>(ProjectSubTab.MATERIALS);
 
@@ -349,10 +353,10 @@ const ProjectList: React.FC<ProjectListProps> = ({
               >
                 <div className="flex justify-between items-start gap-3">
                   <div className="flex-1 overflow-hidden">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-lg font-black text-slate-900 uppercase truncate leading-tight">{p.name}</h3>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h3 className="text-base font-black text-slate-900 uppercase leading-tight">{p.name}</h3>
                       {isActiveJob && (
-                        <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-700 text-[11px] font-black uppercase tracking-widest shrink-0">
+                        <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-700 text-[10px] font-black uppercase tracking-wider shrink-0">
                           Active Job
                         </span>
                       )}
