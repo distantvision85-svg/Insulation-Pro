@@ -29,7 +29,7 @@ export const DEFAULT_DRAFTING_LAYERS: DraftingLayerVisibility = {
   dimensions: true,
   labels: true,
   projections: true,
-  scaleBar: true,
+  scaleBar: false,
 };
 
 export const DEFAULT_DRAFTING_VISUALS: DraftingVisualSettings = {
