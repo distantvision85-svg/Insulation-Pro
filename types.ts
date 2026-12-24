@@ -393,11 +393,15 @@ export interface AppSettings {
   cloudSyncToken?: string;
 }
 
+export type ResultGroup = 'fit' | 'allowances' | 'layout' | 'parts';
+
 export interface CalculationResult {
   label: string;
   value: string | number;
   unit: string;
   isActionable?: boolean;
+  group?: ResultGroup;
+  note?: string;
 }
 
 export interface LayoutParams {
@@ -417,6 +421,9 @@ export interface LayoutParams {
   radius?: number;
   radiusType?: 'LR' | 'SR' | 'Custom';
   beadCrimpAllowance?: number;
+  beadAllowance?: number;
+  crimpAllowance?: number;
+  hemAllowance?: number;
   lap?: number;
   lapOrdinate?: number;
   lapDirection?: 'right' | 'left';

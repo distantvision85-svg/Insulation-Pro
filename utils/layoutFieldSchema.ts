@@ -48,7 +48,10 @@ const F_MAIN_NOMINAL: LayoutFieldDef = { key: 'mainDiameter', label: 'Main Pipe 
 const F_BRANCH_NOMINAL: LayoutFieldDef = { key: 'branchDiameter', label: 'Branch / Small OD', kind: 'nominal-branch', unit: 'in', min: 0.5, max: 120, step: 0.125 };
 const F_INSUL_THK: LayoutFieldDef = { key: 'insulationThickness', label: 'Insulation Thickness', kind: 'thickness', unit: 'in', min: 0, max: 12, step: 0.5 };
 const F_LAP: LayoutFieldDef = { key: 'lap', label: 'Seam Lap', kind: 'lap', unit: 'in', min: 0, max: 6, step: 0.5 };
-const F_BEAD: LayoutFieldDef = { key: 'beadCrimpAllowance', label: 'Flange / Crimp Allow.', kind: 'number', unit: 'in', min: 0, max: 3, step: 0.125 };
+const F_BEAD: LayoutFieldDef = { key: 'beadCrimpAllowance', label: 'Bead / Crimp Allow.', kind: 'number', unit: 'in', min: 0, max: 3, step: 0.125 };
+const F_BEAD_ALLOW: LayoutFieldDef = { key: 'beadAllowance', label: 'Bead Allowance', kind: 'number', unit: 'in', min: 0, max: 2, step: 0.125, helper: 'Swage / bead stand-off beyond outer jacket radius' };
+const F_CRIMP_ALLOW: LayoutFieldDef = { key: 'crimpAllowance', label: 'Crimp Allowance', kind: 'number', unit: 'in', min: 0, max: 3, step: 0.125, helper: 'Notched turn-down crimp skirt beyond bead line' };
+const F_HEM_ALLOW: LayoutFieldDef = { key: 'hemAllowance', label: 'Hem Allowance', kind: 'number', unit: 'in', min: 0, max: 1.5, step: 0.125, helper: 'Safety fold-back edge allowance' };
 
 export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
   'gored-elbow': {
@@ -149,15 +152,15 @@ export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
   'cone': {
     type: 'cone',
     category: 'Cones & Transitions',
-    shortLabel: 'Radial Cone / Taper',
-    summary: 'Auto-sizes Large End OD & Bevel Run from Small End OD, Insulation Thickness, and Bevel Angle.',
+    shortLabel: '45° Bevel / Conical Endcap',
+    summary: 'Inner radius fits bare pipe OD; outer radius fits insulated OD, plus bead, crimp, lap, and hem.',
     primaryFields: [
-      { ...F_BRANCH_NOMINAL, label: 'Small End OD (Pipe)' },
+      { ...F_BRANCH_NOMINAL, label: 'Inner Pipe OD (Pipe Fit)' },
       F_INSUL_THK,
       { key: 'angle', label: 'Bevel Angle (°)', kind: 'number', unit: 'deg', min: 15, max: 75, step: 5 },
     ],
     geometryFields: [],
-    advancedFields: [F_LAP, F_BEAD],
+    advancedFields: [F_BEAD_ALLOW, F_CRIMP_ALLOW, F_LAP, F_HEM_ALLOW],
   },
   'reducer': {
     type: 'reducer',
@@ -240,30 +243,35 @@ export const LAYOUT_FIELD_SCHEMAS: Record<LayoutType, LayoutFormSchema> = {
     type: 'endcap-1pc',
     category: 'Caps & Boxes',
     shortLabel: '1-Piece End Cap',
-    summary: 'Notched single-piece disc end cap with crimp tabs.',
+    summary: 'Blind circular end cap: outer jacket radius plus bead and crimp allowances.',
     primaryFields: [F_MAIN_NOMINAL, F_INSUL_THK],
     geometryFields: [],
-    advancedFields: [F_BEAD],
+    advancedFields: [F_BEAD_ALLOW, F_CRIMP_ALLOW],
   },
   'endcap-2pc': {
     type: 'endcap-2pc',
     category: 'Caps & Boxes',
     shortLabel: '2-Piece End Cap',
-    summary: 'Split two-piece removable end cap with center lap.',
+    summary: 'Split penetration cap: outer jacket radius, inner pipe cutout, bead & crimp, Part A hem, and Part B lap.',
     primaryFields: [F_MAIN_NOMINAL, F_INSUL_THK],
     geometryFields: [],
-    advancedFields: [F_BEAD, F_LAP],
+    advancedFields: [
+      F_BEAD_ALLOW,
+      F_CRIMP_ALLOW,
+      { ...F_HEM_ALLOW, label: 'Part A Hem', helper: 'Safety hem folded along Part A straight centerline edge' },
+      { ...F_LAP, label: 'Part B Lap', helper: 'Overlap tab extending past centerline on Part B' },
+    ],
   },
   'conical-cap': {
     type: 'conical-cap',
     category: 'Caps & Boxes',
     shortLabel: 'Conical Rain Cap',
-    summary: 'Sloped conical weather cap for vertical risers and vents.',
+    summary: 'Sloped conical weather cap with outer radius, bead & crimp skirt, lap, and hem.',
     primaryFields: [F_MAIN_NOMINAL, F_INSUL_THK],
     geometryFields: [
       { key: 'height', label: 'Cone Peak Height', kind: 'number', unit: 'in', min: 1, max: 60, step: 0.5 },
     ],
-    advancedFields: [F_LAP],
+    advancedFields: [F_BEAD_ALLOW, F_CRIMP_ALLOW, F_LAP, F_HEM_ALLOW],
   },
   'valve-box': {
     type: 'valve-box',

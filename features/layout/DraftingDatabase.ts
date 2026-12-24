@@ -138,9 +138,9 @@ export const DRAFTING_DATABASE: Record<string, DraftingProcedure> = {
       },
       {
         phase: 'Development',
-        title: 'Trammel Arc Sweep & Chord Verification',
-        description: 'From a common center punch, sweep the outer arc at (R + bead) and the inner arc at r. Step off the outer and inner chords (or half-chords ×2 when θ > 180°) to verify exact circumference before cutting.',
-        technicalNote: 'Chord = 2·R_arc·sin(θ/2); add circumferential lap angle Δθ = (Lap / R) × (180/π).'
+        title: 'Trammel Arc Sweep: Pipe Fit r, Insul. R, Bead, Crimp, Hem & Lap',
+        description: 'From a common center punch, sweep the Inner Pipe Fit arc at r, Net Outer Insulation arc at R, Bead arc at (R + Bead), and Outer Cut arc at (R + Bead + Crimp). Add the Hem fold along one radial edge and Seam Lap along the mating edge, then step off the outer/inner chords before cutting.',
+        technicalNote: 'Chord = 2·R_arc·sin(θ/2); total sweep θ = (π·D₁ + Lap + Hem) / R × (180/π).'
       }
     ]
   },

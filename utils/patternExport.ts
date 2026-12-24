@@ -1,4 +1,5 @@
 import { AppSettings, CalculationResult, LayoutParams, Ordinate } from '../types';
+import { resolveEndCapDims } from '../features/layout/modules/endCapModule';
 import { formatLength, formatResultValue } from './units';
 import { Pt2D, TriangulatedPattern, unfoldOvalToRoundPattern, unfoldReducerPattern, unfoldSquareToRoundPattern } from './triangulation';
 import { calculateValveBoxSpec, CatalogComponentType, PressureClass } from './pipingCatalog';
@@ -32,9 +33,9 @@ function extractConeGeometry(results: CalculationResult[]): { largeR: number; sm
   for (const r of results) {
     const n = typeof r.value === 'number' ? r.value : parseFloat(String(r.value));
     if (isNaN(n)) continue;
-    if (/Pattern Radius \(R\)|Slant Radius \(s\)/i.test(r.label)) largeR = n;
-    else if (/Pattern Radius \(r\)/i.test(r.label)) smallR = n;
-    else if (/Radial Arc Angle|Sector Angle \(θ\)/i.test(r.label)) angleDeg = n;
+    if (/Pattern Radius \(R|Cut Slant Radius \(s|Slant Radius \(s\)/i.test(r.label)) largeR = n;
+    else if (/Pattern Radius \(r/i.test(r.label)) smallR = n;
+    else if (/Radial Arc Angle|Sector Angle \(θ/i.test(r.label)) angleDeg = n;
   }
   if (largeR > 0 && angleDeg > 0) {
     return { largeR, smallR: Math.max(0, smallR), angleDeg: Math.min(359, angleDeg) };
@@ -226,31 +227,23 @@ export function buildDxfContent(
     }
   }
 
-  // 2b. 1-PC Blind End Cap (concentric cut & bend circles)
+  // 2b. 1-PC Blind End Cap (Outer R + Bead + Crimp concentric circles)
   if (params.type === 'endcap-1pc') {
-    const pipeOD = params.mainDiameter || 6.625;
-    const insul = Math.max(0, params.insulationThickness ?? params.thickness ?? 1.5);
-    const flange = Math.max(0, params.beadCrimpAllowance ?? 0.75);
-    const bendR = (pipeOD + 2 * insul) / 2;
-    const cutR = bendR + flange;
+    const { jacketR: bendR, bead, beadR, cutR } = resolveEndCapDims(params);
     addCircle(0, 0, cutR, 'OUTLINE');
+    if (bead > 0) addCircle(0, 0, beadR, 'BEAD_LINE');
     addCircle(0, 0, bendR, 'FOLD_LINE');
     lines.push('0', 'ENDSEC', '0', 'EOF');
     return lines.join('\n') + '\n';
   }
 
-  // 2c. 2-PC Split Penetration End Cap (Inner Half w/ Tab + Outer Half Flush at Centerline)
+  // 2c. 2-PC Split Penetration End Cap (Part B w/ Lap + Part A w/ Hem)
   if (params.type === 'endcap-2pc') {
-    const pipeOD = params.mainDiameter || 6.625;
-    const insul = Math.max(0, params.insulationThickness ?? params.thickness ?? 1.5);
-    const flange = Math.max(0, params.beadCrimpAllowance ?? 0.75);
-    const lap = Math.max(0, params.lap ?? 1.0);
-    const pipeR = pipeOD / 2;
-    const bendR = (pipeOD + 2 * insul) / 2;
-    const cutR = bendR + flange;
-    // Piece 1: INNER HALF (with full lap tab past centerline)
+    const { pipeR, jacketR: bendR, bead, beadR, cutR, lap, hem } = resolveEndCapDims(params);
+    // Piece 1: PART B (with full Lap tab past centerline)
     addArc(0, 0, cutR, 270, 90, 'OUTLINE');
     addArc(0, 0, pipeR, 270, 90, 'OUTLINE');
+    if (bead > 0) addArc(0, 0, beadR, 270, 90, 'BEAD_LINE');
     addArc(0, 0, bendR, 270, 90, 'FOLD_LINE');
     addLine(-lap, cutR, 0, cutR, 'OUTLINE');
     addLine(-lap, -cutR, 0, -cutR, 'OUTLINE');
@@ -260,13 +253,25 @@ export function buildDxfContent(
     addLine(-lap, -cutR, -lap, -pipeR, 'OUTLINE');
     addLine(0, pipeR, 0, cutR, 'SEAM_ALLOWANCE');
     addLine(0, -cutR, 0, -pipeR, 'SEAM_ALLOWANCE');
-    // Piece 2: OUTER HALF (cut flush at centerline, offset to the right)
-    const ox = cutR + 2.0;
+    // Piece 2: PART A (with Hem fold allowance along centerline, offset to the right)
+    const ox = cutR + hem + 2.0;
     addArc(ox, 0, cutR, 270, 90, 'OUTLINE');
     addArc(ox, 0, pipeR, 270, 90, 'OUTLINE');
+    if (bead > 0) addArc(ox, 0, beadR, 270, 90, 'BEAD_LINE');
     addArc(ox, 0, bendR, 270, 90, 'FOLD_LINE');
-    addLine(ox, pipeR, ox, cutR, 'OUTLINE');
-    addLine(ox, -cutR, ox, -pipeR, 'OUTLINE');
+    if (hem > 0) {
+      addLine(ox - hem, cutR, ox, cutR, 'OUTLINE');
+      addLine(ox - hem, -cutR, ox, -cutR, 'OUTLINE');
+      addLine(ox - hem, pipeR, ox, pipeR, 'OUTLINE');
+      addLine(ox - hem, -pipeR, ox, -pipeR, 'OUTLINE');
+      addLine(ox - hem, pipeR, ox - hem, cutR, 'OUTLINE');
+      addLine(ox - hem, -cutR, ox - hem, -pipeR, 'OUTLINE');
+      addLine(ox, pipeR, ox, cutR, 'HEM_LINE');
+      addLine(ox, -cutR, ox, -pipeR, 'HEM_LINE');
+    } else {
+      addLine(ox, pipeR, ox, cutR, 'OUTLINE');
+      addLine(ox, -cutR, ox, -pipeR, 'OUTLINE');
+    }
     lines.push('0', 'ENDSEC', '0', 'EOF');
     return lines.join('\n') + '\n';
   }
@@ -581,45 +586,39 @@ export function buildTiledPrintHtml(
       <path d="${sectorPath}" fill="none" stroke="#0f172a" stroke-width="0.03" />
     `;
   } else if (params.type === 'endcap-1pc') {
-    const pipeOD = params.mainDiameter || 6.625;
-    const insul = Math.max(0, params.insulationThickness ?? params.thickness ?? 1.5);
-    const flange = Math.max(0, params.beadCrimpAllowance ?? 0.75);
-    const bendR = (pipeOD + 2 * insul) / 2;
-    const cutR = bendR + flange;
+    const { jacketR: bendR, bead, crimp, beadR, cutR } = resolveEndCapDims(params);
     const cx = cutR + 0.25;
     const cy = cutR + 0.25;
     patternW = cutR * 2 + 0.5;
     patternH = cutR * 2 + 0.5;
-    stretchoutLabel = `1-PC Cap Blank: Cut Ø=${(cutR * 2).toFixed(3)}", Bend Ø=${(bendR * 2).toFixed(3)}"`;
+    stretchoutLabel = `1-PC Cap Blank: Outer R=${bendR.toFixed(3)}", Bead=${bead.toFixed(3)}", Crimp=${crimp.toFixed(3)}", Cut R=${cutR.toFixed(3)}"`;
     svgInner = `
       <circle cx="${cx.toFixed(4)}" cy="${cy.toFixed(4)}" r="0.06" fill="#ea580c" />
       <circle cx="${cx.toFixed(4)}" cy="${cy.toFixed(4)}" r="${bendR.toFixed(4)}" fill="none" stroke="#10b981" stroke-width="0.02" stroke-dasharray="0.12,0.08" />
+      ${bead > 0 ? `<circle cx="${cx.toFixed(4)}" cy="${cy.toFixed(4)}" r="${beadR.toFixed(4)}" fill="none" stroke="#0284c7" stroke-width="0.018" stroke-dasharray="0.08,0.06" />` : ''}
       <circle cx="${cx.toFixed(4)}" cy="${cy.toFixed(4)}" r="${cutR.toFixed(4)}" fill="none" stroke="#0f172a" stroke-width="0.03" />
     `;
   } else if (params.type === 'endcap-2pc') {
-    const pipeOD = params.mainDiameter || 6.625;
-    const insul = Math.max(0, params.insulationThickness ?? params.thickness ?? 1.5);
-    const flange = Math.max(0, params.beadCrimpAllowance ?? 0.75);
-    const splitLap = Math.max(0, params.lap ?? 1.0);
-    const pipeR = pipeOD / 2;
-    const bendR = (pipeOD + 2 * insul) / 2;
-    const cutR = bendR + flange;
-    const cxIn = splitLap + 0.25;
-    const cxOut = cxIn + cutR + 0.75;
+    const { pipeR, jacketR: bendR, bead, crimp, beadR, cutR, lap: splitLap, hem: partAHem } = resolveEndCapDims(params);
+    const cxB = splitLap + 0.25;
+    const cxA = cxB + cutR + partAHem + 0.75;
     const cy = cutR + 0.25;
-    patternW = cxOut + cutR + 0.25;
+    patternW = cxA + cutR + 0.25;
     patternH = cutR * 2 + 0.5;
-    stretchoutLabel = `2-PC Split Cap (Inner w/ Tab + Outer Flush): R=${cutR.toFixed(3)}", Pipe r=${pipeR.toFixed(3)}", Inner Tab=${splitLap.toFixed(2)}"`;
-    const innerD = `M ${(cxIn - splitLap).toFixed(4)},${(cy - cutR).toFixed(4)} L ${cxIn.toFixed(4)},${(cy - cutR).toFixed(4)} A ${cutR.toFixed(4)},${cutR.toFixed(4)} 0 0,1 ${cxIn.toFixed(4)},${(cy + cutR).toFixed(4)} L ${(cxIn - splitLap).toFixed(4)},${(cy + cutR).toFixed(4)} L ${(cxIn - splitLap).toFixed(4)},${(cy + pipeR).toFixed(4)} L ${cxIn.toFixed(4)},${(cy + pipeR).toFixed(4)} A ${pipeR.toFixed(4)},${pipeR.toFixed(4)} 0 0,0 ${cxIn.toFixed(4)},${(cy - pipeR).toFixed(4)} L ${(cxIn - splitLap).toFixed(4)},${(cy - pipeR).toFixed(4)} Z`;
-    const outerD = `M ${cxOut.toFixed(4)},${(cy - cutR).toFixed(4)} A ${cutR.toFixed(4)},${cutR.toFixed(4)} 0 0,1 ${cxOut.toFixed(4)},${(cy + cutR).toFixed(4)} L ${cxOut.toFixed(4)},${(cy + pipeR).toFixed(4)} A ${pipeR.toFixed(4)},${pipeR.toFixed(4)} 0 0,0 ${cxOut.toFixed(4)},${(cy - pipeR).toFixed(4)} Z`;
+    stretchoutLabel = `2-PC Cap (Part B Lap + Part A Hem): Outer R=${bendR.toFixed(3)}", Inner r=${pipeR.toFixed(3)}", Bead=${bead.toFixed(3)}", Crimp=${crimp.toFixed(3)}", A Hem=${partAHem.toFixed(3)}", B Lap=${splitLap.toFixed(3)}"`;
+    const partBD = `M ${(cxB - splitLap).toFixed(4)},${(cy - cutR).toFixed(4)} L ${cxB.toFixed(4)},${(cy - cutR).toFixed(4)} A ${cutR.toFixed(4)},${cutR.toFixed(4)} 0 0,1 ${cxB.toFixed(4)},${(cy + cutR).toFixed(4)} L ${(cxB - splitLap).toFixed(4)},${(cy + cutR).toFixed(4)} L ${(cxB - splitLap).toFixed(4)},${(cy + pipeR).toFixed(4)} L ${cxB.toFixed(4)},${(cy + pipeR).toFixed(4)} A ${pipeR.toFixed(4)},${pipeR.toFixed(4)} 0 0,0 ${cxB.toFixed(4)},${(cy - pipeR).toFixed(4)} L ${(cxB - splitLap).toFixed(4)},${(cy - pipeR).toFixed(4)} Z`;
+    const partAD = `M ${(cxA - partAHem).toFixed(4)},${(cy - cutR).toFixed(4)} L ${cxA.toFixed(4)},${(cy - cutR).toFixed(4)} A ${cutR.toFixed(4)},${cutR.toFixed(4)} 0 0,1 ${cxA.toFixed(4)},${(cy + cutR).toFixed(4)} L ${(cxA - partAHem).toFixed(4)},${(cy + cutR).toFixed(4)} L ${(cxA - partAHem).toFixed(4)},${(cy + pipeR).toFixed(4)} L ${cxA.toFixed(4)},${(cy + pipeR).toFixed(4)} A ${pipeR.toFixed(4)},${pipeR.toFixed(4)} 0 0,0 ${cxA.toFixed(4)},${(cy - pipeR).toFixed(4)} L ${(cxA - partAHem).toFixed(4)},${(cy - pipeR).toFixed(4)} Z`;
     svgInner = `
-      <circle cx="${cxIn.toFixed(4)}" cy="${cy.toFixed(4)}" r="0.06" fill="#0284c7" />
-      <line x1="${cxIn.toFixed(4)}" y1="${(cy - cutR).toFixed(4)}" x2="${cxIn.toFixed(4)}" y2="${(cy + cutR).toFixed(4)}" stroke="#ea580c" stroke-width="0.02" stroke-dasharray="0.12,0.08" />
-      <path d="M ${cxIn.toFixed(4)},${(cy - bendR).toFixed(4)} A ${bendR.toFixed(4)},${bendR.toFixed(4)} 0 0,1 ${cxIn.toFixed(4)},${(cy + bendR).toFixed(4)}" fill="none" stroke="#10b981" stroke-width="0.02" stroke-dasharray="0.12,0.08" />
-      <path d="${innerD}" fill="none" stroke="#0f172a" stroke-width="0.03" />
-      <circle cx="${cxOut.toFixed(4)}" cy="${cy.toFixed(4)}" r="0.06" fill="#ea580c" />
-      <path d="M ${cxOut.toFixed(4)},${(cy - bendR).toFixed(4)} A ${bendR.toFixed(4)},${bendR.toFixed(4)} 0 0,1 ${cxOut.toFixed(4)},${(cy + bendR).toFixed(4)}" fill="none" stroke="#10b981" stroke-width="0.02" stroke-dasharray="0.12,0.08" />
-      <path d="${outerD}" fill="none" stroke="#0f172a" stroke-width="0.03" />
+      <circle cx="${cxB.toFixed(4)}" cy="${cy.toFixed(4)}" r="0.06" fill="#0284c7" />
+      <line x1="${cxB.toFixed(4)}" y1="${(cy - cutR).toFixed(4)}" x2="${cxB.toFixed(4)}" y2="${(cy + cutR).toFixed(4)}" stroke="#2563eb" stroke-width="0.02" stroke-dasharray="0.12,0.08" />
+      <path d="M ${cxB.toFixed(4)},${(cy - bendR).toFixed(4)} A ${bendR.toFixed(4)},${bendR.toFixed(4)} 0 0,1 ${cxB.toFixed(4)},${(cy + bendR).toFixed(4)}" fill="none" stroke="#10b981" stroke-width="0.02" stroke-dasharray="0.12,0.08" />
+      ${bead > 0 ? `<path d="M ${cxB.toFixed(4)},${(cy - beadR).toFixed(4)} A ${beadR.toFixed(4)},${beadR.toFixed(4)} 0 0,1 ${cxB.toFixed(4)},${(cy + beadR).toFixed(4)}" fill="none" stroke="#0284c7" stroke-width="0.018" stroke-dasharray="0.08,0.06" />` : ''}
+      <path d="${partBD}" fill="none" stroke="#0f172a" stroke-width="0.03" />
+      <circle cx="${cxA.toFixed(4)}" cy="${cy.toFixed(4)}" r="0.06" fill="#ea580c" />
+      ${partAHem > 0 ? `<line x1="${cxA.toFixed(4)}" y1="${(cy - cutR).toFixed(4)}" x2="${cxA.toFixed(4)}" y2="${(cy + cutR).toFixed(4)}" stroke="#9333ea" stroke-width="0.02" stroke-dasharray="0.10,0.05,0.03,0.05" />` : ''}
+      <path d="M ${cxA.toFixed(4)},${(cy - bendR).toFixed(4)} A ${bendR.toFixed(4)},${bendR.toFixed(4)} 0 0,1 ${cxA.toFixed(4)},${(cy + bendR).toFixed(4)}" fill="none" stroke="#10b981" stroke-width="0.02" stroke-dasharray="0.12,0.08" />
+      ${bead > 0 ? `<path d="M ${cxA.toFixed(4)},${(cy - beadR).toFixed(4)} A ${beadR.toFixed(4)},${beadR.toFixed(4)} 0 0,1 ${cxA.toFixed(4)},${(cy + beadR).toFixed(4)}" fill="none" stroke="#0284c7" stroke-width="0.018" stroke-dasharray="0.08,0.06" />` : ''}
+      <path d="${partAD}" fill="none" stroke="#0f172a" stroke-width="0.03" />
     `;
   } else if (params.type === 'valve-box') {
     const spec = calculateValveBoxSpec({

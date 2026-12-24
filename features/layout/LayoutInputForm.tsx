@@ -63,7 +63,12 @@ const LayoutInputForm: React.FC<LayoutInputFormProps> = ({
     }
     const raw = params[field.key];
     const num = Number(raw);
-    return Number.isFinite(num) ? num : (field.min ?? 0);
+    if (Number.isFinite(num)) return num;
+    if (field.key === 'beadAllowance') return 0.25;
+    if (field.key === 'crimpAllowance') return 0.5;
+    if (field.key === 'hemAllowance') return 0.375;
+    if (field.key === 'beadCrimpAllowance') return 0.5;
+    return field.min ?? 0;
   };
 
   const renderNumberStepper = (field: LayoutFieldDef) => {
@@ -488,21 +493,42 @@ const LayoutInputForm: React.FC<LayoutInputFormProps> = ({
         </section>
       )}
 
-      {/* Standardized Section 3: Collapsible Seam, Lap & Fabrication */}
+      {/* Standardized Section 3: Collapsible Fabrication Allowances with Active Summary */}
       {schema.advancedFields.length > 0 && (
         <section className="bg-slate-900 rounded-2xl border border-white/10 overflow-hidden">
           <button
             type="button"
             onClick={() => setAdvancedOpen((prev) => !prev)}
-            className="w-full min-h-[48px] px-4 py-3 flex items-center justify-between text-left hover:bg-white/5 transition-colors"
+            className="w-full min-h-[48px] px-4 py-3 flex flex-col gap-1.5 text-left hover:bg-white/5 transition-colors"
           >
-            <div className="flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-slate-400" />
-              <span className="text-xs font-black text-slate-200 uppercase tracking-wider">
-                Seam, Lap &amp; Fabrication
-              </span>
+            <div className="w-full flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Sliders className="w-4 h-4 text-orange-400" />
+                <span className="text-xs font-black text-slate-200 uppercase tracking-wider">
+                  Fabrication Allowances (Bead, Crimp, Lap, Hem)
+                </span>
+              </div>
+              <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${advancedOpen ? 'rotate-180' : ''}`} />
             </div>
-            <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${advancedOpen ? 'rotate-180' : ''}`} />
+            <div className="flex flex-wrap items-center gap-1.5">
+              {schema.advancedFields
+                .filter((f) => f.unit === 'in')
+                .map((f) => {
+                  const v = f.kind === 'lap' ? Number(params.lap ?? settings.defaultLap ?? 1.5) : resolveNumericVal(f);
+                  const shortName = f.label
+                    .replace(' Allowance', '')
+                    .replace(' Allow.', '')
+                    .replace('Seam ', '');
+                  return (
+                    <span
+                      key={String(f.key)}
+                      className="px-2 py-0.5 rounded-md bg-slate-800 border border-white/10 text-[10px] font-bold text-cyan-300 tabular-nums"
+                    >
+                      {shortName}: {fmtLen(v)}
+                    </span>
+                  );
+                })}
+            </div>
           </button>
           {advancedOpen && (
             <div className="p-4 pt-1 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-2.5 animate-in fade-in">

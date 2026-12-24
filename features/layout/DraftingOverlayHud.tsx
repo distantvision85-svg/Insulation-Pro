@@ -430,6 +430,7 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
   const layerItems: { key: keyof DraftingLayerVisibility; label: string; swatch: string }[] = [
     { key: 'cut', label: 'Cut Outline', swatch: '#f43f5e' },
     { key: 'lap', label: 'Lap Seam', swatch: '#3b82f6' },
+    { key: 'hem', label: 'Hem Fold', swatch: '#a855f7' },
     { key: 'beadCrimp', label: 'Bead / Crimp', swatch: '#10b981' },
     { key: 'dimensions', label: 'Dimensions', swatch: '#38bdf8' },
     { key: 'labels', label: 'Labels', swatch: '#e2e8f0' },
@@ -484,29 +485,32 @@ export const DraftingOverlayHud: React.FC<DraftingOverlayHudProps> = ({
         </div>
       )}
 
-      {/* Optional Scale Bar & Line Legend (off by default; docked cleanly above bottom handle) */}
-      {!is3D && layers.scaleBar && !drawerOpen && (
+      {/* Compact Scale Bar (when enabled) & Pattern Line Legend (always clear on Flat Pattern) */}
+      {!is3D && (layers.scaleBar || isPattern) && !drawerOpen && (
         <div
-          className={`absolute bottom-12 left-3 z-[105] pointer-events-none flex flex-col gap-1 max-w-[58%] transition-opacity ${isImmersive ? 'opacity-20' : 'opacity-95'}`}
+          className={`absolute bottom-12 left-3 z-[105] pointer-events-none flex flex-col gap-1 max-w-[88%] transition-opacity ${isImmersive ? 'opacity-20' : 'opacity-95'}`}
         >
-          <div className={`px-2 py-1 rounded-xl border backdrop-blur-md flex items-center gap-1.5 ${cardSurface}`}>
-            <Ruler className="w-3 h-3 text-amber-400 shrink-0" />
-            <div className="flex flex-col">
-              <div className="flex items-center">
-                <span className="w-0.5 h-2 bg-amber-400" />
-                <span className="h-0.5 bg-amber-400" style={{ width: `${Math.round(scaleInfo.barLengthSvg)}px` }} />
-                <span className="w-0.5 h-2 bg-amber-400" />
+          {layers.scaleBar && (
+            <div className={`px-2 py-1 rounded-xl border backdrop-blur-md flex items-center gap-1.5 w-fit ${cardSurface}`}>
+              <Ruler className="w-3 h-3 text-amber-400 shrink-0" />
+              <div className="flex flex-col">
+                <div className="flex items-center">
+                  <span className="w-0.5 h-2 bg-amber-400" />
+                  <span className="h-0.5 bg-amber-400" style={{ width: `${Math.round(scaleInfo.barLengthSvg)}px` }} />
+                  <span className="w-0.5 h-2 bg-amber-400" />
+                </div>
+                <span className="text-[10px] font-black uppercase tracking-wider tabular-nums mt-0.5">
+                  Scale: {scaleInfo.barLabel}
+                </span>
               </div>
-              <span className="text-[10px] font-black uppercase tracking-wider tabular-nums mt-0.5">
-                Scale: {scaleInfo.barLabel}
-              </span>
             </div>
-          </div>
-          <div className={`px-2 py-1 rounded-xl border backdrop-blur-md flex items-center gap-2 text-[7.5px] font-black uppercase tracking-wider ${cardSurface}`}>
-            <span className="flex items-center gap-1"><span className="w-2 h-0.5 bg-rose-500 inline-block" />Cut</span>
-            <span className="flex items-center gap-1"><span className="w-2 h-0.5 border-t border-dashed border-blue-500 inline-block" />Lap</span>
-            <span className="flex items-center gap-1"><span className="w-2 h-0.5 border-t border-dashed border-emerald-500 inline-block" />Bead</span>
-            <span className="flex items-center gap-1"><span className="w-2 h-0.5 border-t border-dotted border-orange-500 inline-block" />Crimp</span>
+          )}
+          <div className={`px-2.5 py-1 rounded-xl border backdrop-blur-md flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[8px] font-black uppercase tracking-wider w-fit ${cardSurface}`}>
+            <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 bg-rose-500 inline-block" />Cut</span>
+            <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 border-t border-dashed border-emerald-500 inline-block" />Outer/Bead</span>
+            <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 border-t border-dotted border-orange-500 inline-block" />Crimp</span>
+            <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 border-t border-dashed border-blue-500 inline-block" />Lap</span>
+            <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 border-t border-dashed border-purple-500 inline-block" />Hem</span>
           </div>
         </div>
       )}

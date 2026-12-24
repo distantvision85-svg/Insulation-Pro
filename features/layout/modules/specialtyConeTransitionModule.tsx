@@ -282,22 +282,35 @@ export const ConicalCapModule: LayoutModule = {
     const baseOD = (params.mainDiameter || 6.625) + 2 * insul;
     const r = baseOD / 2;
     const h = Math.max(0.5, params.height || 4);
+    const bead = params.beadAllowance !== undefined ? Math.max(0, Number(params.beadAllowance)) : (params.beadCrimpAllowance !== undefined ? Math.min(0.25, Math.max(0, Number(params.beadCrimpAllowance))) : 0.25);
+    const crimp = params.crimpAllowance !== undefined ? Math.max(0, Number(params.crimpAllowance)) : (params.beadCrimpAllowance !== undefined ? Math.max(0, Number(params.beadCrimpAllowance) - bead) : 0.5);
     const lap = Math.max(0, params.lap ?? 1.5);
+    const hem = Math.max(0, params.hemAllowance ?? 0.375);
     const slant = Math.sqrt(r * r + h * h);
-    const sectorDeg = (360 * r) / slant;
-    const chord = 2 * slant * Math.sin(((sectorDeg / 2) * Math.PI) / 180);
+    const cutSlant = slant + bead + crimp;
+    const baseSectorDeg = (360 * r) / slant;
+    const lapDeg = slant > 0 ? (lap / slant) * (180 / Math.PI) : 0;
+    const hemDeg = slant > 0 ? (hem / slant) * (180 / Math.PI) : 0;
+    const sectorDeg = Math.min(359, baseSectorDeg + lapDeg + hemDeg);
+    const chord = 2 * cutSlant * Math.sin(((Math.min(180, sectorDeg) / 2) * Math.PI) / 180);
 
     return {
       results: [
-        { label: 'Base Jacket OD', value: baseOD.toFixed(3), unit: 'in' },
-        { label: 'Slant Radius (s)', value: slant.toFixed(3), unit: 'in' },
-        { label: 'Sector Angle (θ)', value: sectorDeg.toFixed(2), unit: 'deg' },
-        { label: 'Outer Chord Width', value: chord.toFixed(3), unit: 'in' },
-        { label: 'Arc Perimeter (π·D)', value: (Math.PI * baseOD).toFixed(3), unit: 'in' },
-        { label: 'Seam Lap Tab', value: lap.toFixed(3), unit: 'in' },
+        { label: 'Base Jacket OD', value: baseOD.toFixed(3), unit: 'in', group: 'fit' },
+        { label: 'Outer Radius (Jacket R)', value: r.toFixed(3), unit: 'in', group: 'fit' },
+        { label: 'Cone Peak Height (H)', value: h.toFixed(3), unit: 'in', group: 'fit' },
+        { label: 'Bead Allowance', value: bead.toFixed(3), unit: 'in', group: 'allowances' },
+        { label: 'Crimp Allowance', value: crimp.toFixed(3), unit: 'in', group: 'allowances' },
+        { label: 'Seam Lap Allowance', value: lap.toFixed(3), unit: 'in', group: 'allowances' },
+        { label: 'Hem Allowance', value: hem.toFixed(3), unit: 'in', group: 'allowances' },
+        { label: 'Net Slant Radius (s)', value: slant.toFixed(3), unit: 'in', group: 'layout' },
+        { label: 'Cut Slant Radius (s + Bead + Crimp)', value: cutSlant.toFixed(3), unit: 'in', group: 'layout' },
+        { label: 'Sector Angle (θ +Lap +Hem)', value: sectorDeg.toFixed(2), unit: 'deg', group: 'layout' },
+        { label: 'Outer Chord Width', value: chord.toFixed(3), unit: 'in', group: 'layout' },
+        { label: 'Arc Perimeter (π·D)', value: (Math.PI * baseOD).toFixed(3), unit: 'in', group: 'layout' },
       ],
       ordinates: [],
-      validation: { isFeasible: sectorDeg > 0 && sectorDeg < 360, metrics: [] },
+      validation: { isFeasible: baseSectorDeg > 0 && baseSectorDeg < 360, metrics: [] },
     };
   },
 

@@ -1,5 +1,5 @@
 declare const __APP_VERSION__: string | undefined;
-export const APP_VERSION: string = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '3.36.1';
+export const APP_VERSION: string = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '3.37.0';
 export const LABEL_OFFSETS_STORAGE_KEY = 'insul_pro_label_offsets_v1';
 
 import { SavedLayoutPreset,SavedSpecPreset } from './types';

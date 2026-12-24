@@ -202,15 +202,15 @@ test('BullheadTeeModule computes symmetric 45-degree V-crotch ordinates', () => 
 test('ConeModule outer and inner arc lengths match exact insulation and pipe perimeters (π·D1 and π·D2)', () => {
   const d1 = 9.625; // 6" pipe (6.625") + 2 * 1.5" insulation
   const d2 = 6.625; // bare 6" pipe OD
-  const params = makeParams('cone', { mainDiameter: d1, branchDiameter: d2, height: 3, beadCrimpAllowance: 0, lap: 0 });
+  const params = makeParams('cone', { mainDiameter: d1, branchDiameter: d2, height: 3, beadAllowance: 0, crimpAllowance: 0, hemAllowance: 0, beadCrimpAllowance: 0, lap: 0 });
   const out = ConeModule.calculate(params);
   const getVal = (label: string) => parseFloat(String(out.results.find(r => r.label === label)?.value));
 
   const outerArc = getVal('Outer Arc (π·D1)');
   const innerArc = getVal('Inner Arc (π·D2)');
-  const bigR = getVal('Pattern Radius (R)');
-  const smallR = getVal('Pattern Radius (r)');
-  const angleRad = (getVal('Radial Arc Angle') * Math.PI) / 180;
+  const bigR = getVal('Pattern Radius (R + Bead + Crimp)');
+  const smallR = getVal('Pattern Radius (r — Pipe Fit)');
+  const angleRad = (getVal('Radial Arc Angle (+Lap +Hem)') * Math.PI) / 180;
 
   assert.ok(Math.abs(outerArc - Math.PI * d1) < 1e-2, `Outer arc ${outerArc} != π*D1 (${Math.PI * d1})`);
   assert.ok(Math.abs(innerArc - Math.PI * d2) < 1e-2, `Inner arc ${innerArc} != π*D2 (${Math.PI * d2})`);
@@ -267,23 +267,25 @@ test('getTakeOffSizing returns exact SafetyJacs, Ell-Jacs, and Zeston 2000 sizin
 });
 
 test('EndCap1PcModule and EndCap2PcModule compute exact radii and export clean DXF geometry', () => {
-  const p1 = makeParams('endcap-1pc', { mainDiameter: 6.625, insulationThickness: 1.5, beadCrimpAllowance: 0.75 });
+  const p1 = makeParams('endcap-1pc', { mainDiameter: 6.625, insulationThickness: 1.5, beadAllowance: 0.25, crimpAllowance: 0.5 });
   const o1 = EndCap1PcModule.calculate(p1);
-  assert.equal(o1.results.find(r => r.label === 'Jacket OD (Bend Ø)')?.value, '9.625');
-  assert.equal(o1.results.find(r => r.label === 'Outer Cut Ø (Blank)')?.value, '11.125');
+  assert.equal(o1.results.find(r => r.label === 'Insulated Jacket OD')?.value, '9.625');
+  assert.equal(o1.results.find(r => r.label === 'Outer Cut Blank Ø')?.value, '11.125');
   const dxf1 = buildDxfContent(p1, o1.results, o1.ordinates);
   assert.ok(dxf1.includes('\nCIRCLE\n'), '1-PC End Cap DXF should emit CIRCLE entities');
   assert.ok(dxf1.includes('FOLD_LINE'));
+  assert.ok(dxf1.includes('BEAD_LINE'));
 
-  const p2 = makeParams('endcap-2pc', { mainDiameter: 6.625, insulationThickness: 1.5, beadCrimpAllowance: 0.75, lap: 1.0 });
+  const p2 = makeParams('endcap-2pc', { mainDiameter: 6.625, insulationThickness: 1.5, beadAllowance: 0.25, crimpAllowance: 0.5, hemAllowance: 0.375, lap: 1.0 });
   const o2 = EndCap2PcModule.calculate(p2);
-  assert.equal(o2.results.find(r => r.label === 'Pipe Hole OD (Cutout)')?.value, '6.625');
-  assert.equal(o2.results.find(r => r.label === 'Outer Cut Radius (R)')?.value, '5.563');
-  assert.equal(o2.results.find(r => r.label === 'Outer Blank Flush (W × H)')?.value, '5.56 × 11.13');
-  assert.equal(o2.results.find(r => r.label === 'Inner Blank w/ Tab (W × H)')?.value, '6.56 × 11.13');
+  assert.equal(o2.results.find(r => r.label === 'Pipe Cutout OD')?.value, '6.625');
+  assert.equal(o2.results.find(r => r.label === 'Total Cut Radius (R + Bead + Crimp)')?.value, '5.563');
+  assert.equal(o2.results.find(r => r.label === 'Part A Blank w/ Hem (W × H)')?.value, '5.94 × 11.13');
+  assert.equal(o2.results.find(r => r.label === 'Part B Blank w/ Lap (W × H)')?.value, '6.56 × 11.13');
   const dxf2 = buildDxfContent(p2, o2.results, o2.ordinates);
   assert.ok(dxf2.includes('\nARC\n'), '2-PC End Cap DXF should emit ARC entities');
   assert.ok(dxf2.includes('SEAM_ALLOWANCE'));
+  assert.ok(dxf2.includes('HEM_LINE'));
 });
 
 test('computeProjectBom rolls up jackets and fittings by Size # and exports supply-house CSV', () => {
@@ -1223,7 +1225,7 @@ test('v3.13.8: 5/8" (0.625") standard flange width is included and formatted cle
     insulationThickness: 1.5,
     beadCrimpAllowance: 0.625,
   }));
-  const blankDia = cap.results.find(r => r.label.toLowerCase().includes('blank') || r.label.toLowerCase().includes('cut'));
+  const blankDia = cap.results.find(r => r.label.toLowerCase().includes('blank'));
   assert.ok(blankDia, 'EndCap1PcModule must return blank/cut diameter');
   assert.ok(Math.abs(parseFloat(String(blankDia!.value)) - 10.875) < 1e-3, `Expected 10.875", got ${blankDia!.value}`);
 
@@ -1914,7 +1916,7 @@ test('v3.24.0: real ISO/IEC 18004 QR encoder, ZIP CRC-32 validation, metric mm D
   assert.ok(metDxf.includes('134.9375'), 'metric DXF emits exact 25.4x mm radius');
 
   // 4. Unified version constant
-  assert.equal(APP_VERSION, '3.36.1');
+  assert.equal(APP_VERSION, '3.37.0');
 });
 
 test('v3.24.1: TrueWyeModule computes exact 3-way double-miter geometry for 90° and 120° splits', () => {
@@ -2267,13 +2269,13 @@ test('v3.34.0: High-Pressure 900# & 1500# Flanges/Valves and Pocket Tradesman/RA
 
 test('v3.34.0: ConeModule derives Large End OD and Bevel Run from Small OD, Bevel Angle, and Insulation Thickness', () => {
   const out45 = ConeModule.calculate(makeParams('cone', { branchDiameter: 6.625, insulationThickness: 2.0, angle: 45 }));
-  const d1_45 = Number(out45.results.find(r => r.label === 'Large End OD (D1)')?.value);
+  const d1_45 = Number(out45.results.find(r => r.label === 'Outer Insulation OD (D1)')?.value);
   const h_45 = Number(out45.results.find(r => r.label.startsWith('Bevel Run'))?.value);
   assert.ok(Math.abs(d1_45 - 10.625) < 1e-3);
   assert.ok(Math.abs(h_45 - 2.0) < 1e-3);
 
   const out30 = ConeModule.calculate(makeParams('cone', { branchDiameter: 4.5, insulationThickness: 1.5, angle: 30 }));
-  const d1_30 = Number(out30.results.find(r => r.label === 'Large End OD (D1)')?.value);
+  const d1_30 = Number(out30.results.find(r => r.label === 'Outer Insulation OD (D1)')?.value);
   const h_30 = Number(out30.results.find(r => r.label.startsWith('Bevel Run'))?.value);
   assert.ok(Math.abs(d1_30 - 7.5) < 1e-3);
   assert.ok(Math.abs(h_30 - 1.5 / Math.tan((30 * Math.PI) / 180)) < 1e-2);
@@ -2287,4 +2289,53 @@ test('v3.35.0: all presets are hidden by default and opt-in via Settings', () =>
 test('v3.36.0: shared storage key and unified preset defaults stay synced', () => {
   assert.equal(LABEL_OFFSETS_STORAGE_KEY, 'insul_pro_label_offsets_v1');
   assert.equal(DEFAULT_SETTINGS.showPresets, false);
+});
+
+test('v3.37.0: explicit layout features (Outer/Inner R, Bead, Crimp, Part A Hem, Part B Lap) across End Caps, 45° Bevel, and Conical Cap', () => {
+  // 1-PC End Cap: Outer Radius + Bead + Crimp + legacy beadCrimpAllowance fallback
+  const ec1 = EndCap1PcModule.calculate(makeParams('endcap-1pc', {
+    mainDiameter: 6.625, insulationThickness: 1.5, beadAllowance: 0.25, crimpAllowance: 0.5,
+  }));
+  assert.equal(ec1.results.find(r => r.label === 'Outer Radius (Jacket R)')?.value, '4.813');
+  assert.equal(ec1.results.find(r => r.label === 'Bead Allowance')?.value, '0.250');
+  assert.equal(ec1.results.find(r => r.label === 'Crimp Allowance')?.value, '0.500');
+  assert.equal(ec1.results.find(r => r.label === 'Bead Line Radius (R + Bead)')?.value, '5.063');
+  assert.equal(ec1.results.find(r => r.label === 'Cut Trammel Radius (R + Bead + Crimp)')?.value, '5.563');
+  assert.ok(ec1.results.every(r => r.group !== undefined), '1-PC End Cap results should carry group metadata');
+
+  // 2-PC End Cap: Outer R, Inner Pipe Cutout R, Bead, Crimp, Part A Hem, Part B Lap
+  const ec2 = EndCap2PcModule.calculate(makeParams('endcap-2pc', {
+    mainDiameter: 6.625, insulationThickness: 1.5, beadAllowance: 0.25, crimpAllowance: 0.5, hemAllowance: 0.375, lap: 1.0,
+  }));
+  assert.equal(ec2.results.find(r => r.label === 'Outer Radius (Jacket R)')?.value, '4.813');
+  assert.equal(ec2.results.find(r => r.label === 'Inner Radius (Pipe Cutout)')?.value, '3.313');
+  assert.equal(ec2.results.find(r => r.label === 'Part A Hem Allowance')?.value, '0.375');
+  assert.equal(ec2.results.find(r => r.label === 'Part B Lap Allowance')?.value, '1.000');
+  assert.ok(ec2.results.every(r => r.group !== undefined), '2-PC End Cap results should carry group metadata');
+
+  // 45° Bevel / Conical Endcap: Inner Pipe Fit R, Outer Insulation R, Bead, Crimp, Lap, Hem
+  const cone = ConeModule.calculate(makeParams('cone', {
+    branchDiameter: 6.625, insulationThickness: 2.0, angle: 45, beadAllowance: 0.25, crimpAllowance: 0.5, lap: 1.5, hemAllowance: 0.375,
+  }));
+  assert.equal(cone.results.find(r => r.label === 'Inner Pipe Radius')?.value, '3.313');
+  assert.equal(cone.results.find(r => r.label === 'Outer Insulation Radius')?.value, '5.313');
+  assert.equal(cone.results.find(r => r.label === 'Bead Allowance')?.value, '0.250');
+  assert.equal(cone.results.find(r => r.label === 'Crimp Allowance')?.value, '0.500');
+  assert.equal(cone.results.find(r => r.label === 'Seam Lap Allowance')?.value, '1.500');
+  assert.equal(cone.results.find(r => r.label === 'Hem Allowance')?.value, '0.375');
+  const netR = parseFloat(String(cone.results.find(r => r.label === 'Net Outer Radius (R — Insul.)')?.value));
+  const beadR = parseFloat(String(cone.results.find(r => r.label === 'Bead Arc Radius (R + Bead)')?.value));
+  const cutR = parseFloat(String(cone.results.find(r => r.label === 'Pattern Radius (R + Bead + Crimp)')?.value));
+  assert.ok(Math.abs(beadR - (netR + 0.25)) < 1e-2, 'Bead Arc Radius must equal Net Outer R + Bead');
+  assert.ok(Math.abs(cutR - (netR + 0.75)) < 1e-2, 'Pattern Cut Radius must equal Net Outer R + Bead + Crimp');
+  const coneDxf = buildDxfContent(makeParams('cone', { branchDiameter: 6.625, insulationThickness: 2.0, angle: 45 }), cone.results, cone.ordinates);
+  assert.ok(coneDxf.includes('\nARC\n'), '45° Bevel DXF should emit ARC entities');
+
+  // Conical Cap honors Bead, Crimp, Lap, Hem
+  const cap = ConicalCapModule.calculate(makeParams('conical-cap', {
+    mainDiameter: 6.625, insulationThickness: 1.5, height: 4, beadAllowance: 0.25, crimpAllowance: 0.5, lap: 1.5, hemAllowance: 0.375,
+  }));
+  const netSlant = parseFloat(String(cap.results.find(r => r.label === 'Net Slant Radius (s)')?.value));
+  const cutSlant = parseFloat(String(cap.results.find(r => r.label === 'Cut Slant Radius (s + Bead + Crimp)')?.value));
+  assert.ok(Math.abs(cutSlant - (netSlant + 0.75)) < 1e-2, 'Conical Cap cut slant radius must include Bead + Crimp');
 });

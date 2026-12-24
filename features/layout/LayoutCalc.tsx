@@ -95,9 +95,9 @@ const FACTORY_DEFAULTS: Record<string, any> = {
   'tee': { lap: 2, angle: 90, startNumber: 1, ordinateCount: 12, branchDiameter: 0, mainDiameter: 0 },
   'bullhead-tee': { lap: 2, angle: 90, startNumber: 1, ordinateCount: 12, mainNominal: '6', branchNominal: '8', insulationThickness: 1.5 },
   'gored-elbow': { radiusType: 'LR', numPieces: 4, angle: 90, lap: 2, startNumber: 7, ordinateCount: 12, lapOrdinate: 4 },
-  'cone': { beadCrimpAllowance: 0.5, lap: 2, angle: 45, insulationThickness: 1.5 },
-  'endcap-1pc': { mainDiameter: 6.625, insulationThickness: 1.5, beadCrimpAllowance: 0.75 },
-  'endcap-2pc': { mainDiameter: 6.625, insulationThickness: 1.5, beadCrimpAllowance: 0.75, lap: 1.0 },
+  'cone': { beadAllowance: 0.25, crimpAllowance: 0.5, hemAllowance: 0.375, lap: 1.5, angle: 45, insulationThickness: 1.5 },
+  'endcap-1pc': { mainDiameter: 6.625, insulationThickness: 1.5, beadAllowance: 0.25, crimpAllowance: 0.5 },
+  'endcap-2pc': { mainDiameter: 6.625, insulationThickness: 1.5, beadAllowance: 0.25, crimpAllowance: 0.5, hemAllowance: 0.375, lap: 1.0 },
   'valve-box': { nominal: '6', mainDiameter: 6.625, pressureClass: 150, componentType: 'gate', insulationThickness: 1.5, boltPullClearance: 2.5, lap: 1.5 },
   'reducer': { height: 12, offset: 0, ordinateCount: 12, mainDiameter: 8.625, branchDiameter: 4.5, insulationThickness: 1.5 },
   'offset': { offset: 6, height: 12, ordinateCount: 12, insulationThickness: 1.5 },
@@ -107,7 +107,7 @@ const FACTORY_DEFAULTS: Record<string, any> = {
   'pipe-on-cone': { mainDiameter: 16, branchDiameter: 6.625, height: 12, lap: 1.5, ordinateCount: 12, insulationThickness: 1.5 },
   'oblique-cone': { mainDiameter: 14, branchDiameter: 8, height: 12, offset: 3, lap: 1.5, ordinateCount: 12, insulationThickness: 1.5 },
   'oval-to-round': { sideLength: 16, sideWidth: 10, branchDiameter: 8, height: 12, lap: 1.5, ordinateCount: 12, insulationThickness: 1.5 },
-  'conical-cap': { mainDiameter: 10.75, height: 6, lap: 1.5, beadCrimpAllowance: 0.5, insulationThickness: 1.5 },
+  'conical-cap': { mainDiameter: 10.75, height: 6, lap: 1.5, beadAllowance: 0.25, crimpAllowance: 0.5, hemAllowance: 0.375, insulationThickness: 1.5 },
   'pipe-sphere': { mainDiameter: 24, branchDiameter: 6.625, lap: 1.5, ordinateCount: 12, insulationThickness: 1.5 },
   'roof-flashing': { mainDiameter: 8.625, height: 8, angle: 30, lap: 1.5, ordinateCount: 12, insulationThickness: 1.5 },
   'expansion-joint': { mainDiameter: 10.75, height: 10, lap: 1.5, beadCrimpAllowance: 0.625, insulationThickness: 2.0 },
@@ -744,17 +744,52 @@ const LayoutCalc: React.FC<LayoutCalcProps> = ({ projects = [], activeProject = 
                     </button>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  {results.map((res, i) => {
-                    const formatted = formatResultValue(res.value, res.unit, settings.unitSystem, settings.precision, settings.imperialDisplay);
-                    return (
-                      <div key={i} className="bg-white/10 p-4 rounded-2xl backdrop-blur-md border border-white/10">
-                        <span className="block text-[11px] font-black uppercase tracking-widest opacity-60 mb-1">{res.label}</span>
-                        <span className="text-lg font-black tabular-nums">{formatted.value}<small className="text-[11px] ml-1 opacity-60 font-bold">{formatted.unit}</small></span>
-                      </div>
-                    );
-                  })}
-                </div>
+                {results.some((r) => Boolean(r.group)) ? (
+                  <div className="space-y-4">
+                    {(
+                      [
+                        { key: 'fit', title: '1. Pipe & Insulation Fit' },
+                        { key: 'allowances', title: '2. Fabrication Allowances (Bead, Crimp, Hem, Lap)' },
+                        { key: 'parts', title: '3. Part A & Part B Cut Blanks' },
+                        { key: 'layout', title: '3. Flat Pattern & Cut Dimensions' },
+                      ] as const
+                    ).map((sec) => {
+                      const items = results.filter((r) => r.group === sec.key);
+                      if (items.length === 0) return null;
+                      return (
+                        <div key={sec.key} className="space-y-2">
+                          <h4 className="text-[10px] font-black uppercase tracking-[0.18em] text-indigo-100/80 pl-1">
+                            {sec.title}
+                          </h4>
+                          <div className="grid grid-cols-2 gap-3">
+                            {items.map((res, i) => {
+                              const formatted = formatResultValue(res.value, res.unit, settings.unitSystem, settings.precision, settings.imperialDisplay);
+                              return (
+                                <div key={`${sec.key}-${i}`} className="bg-white/10 p-3.5 rounded-2xl backdrop-blur-md border border-white/15">
+                                  <span className="block text-[10px] font-black uppercase tracking-wider opacity-75 mb-1 leading-tight">{res.label}</span>
+                                  <span className="text-base sm:text-lg font-black tabular-nums">{formatted.value}<small className="text-[11px] ml-1 opacity-70 font-bold">{formatted.unit}</small></span>
+                                  {res.note && <span className="block text-[10px] font-semibold text-indigo-100/80 mt-0.5">{res.note}</span>}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-4">
+                    {results.map((res, i) => {
+                      const formatted = formatResultValue(res.value, res.unit, settings.unitSystem, settings.precision, settings.imperialDisplay);
+                      return (
+                        <div key={i} className="bg-white/10 p-4 rounded-2xl backdrop-blur-md border border-white/10">
+                          <span className="block text-[11px] font-black uppercase tracking-widest opacity-60 mb-1">{res.label}</span>
+                          <span className="text-lg font-black tabular-nums">{formatted.value}<small className="text-[11px] ml-1 opacity-60 font-bold">{formatted.unit}</small></span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
 

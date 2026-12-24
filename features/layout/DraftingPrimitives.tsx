@@ -15,6 +15,7 @@ export const WireframeOrbitContext = createContext<OrbitAngles>(DEFAULT_ORBIT);
 export interface DraftingLayerVisibility {
   cut: boolean;
   lap: boolean;
+  hem: boolean;
   beadCrimp: boolean;
   dimensions: boolean;
   labels: boolean;
@@ -25,6 +26,7 @@ export interface DraftingLayerVisibility {
 export const DEFAULT_DRAFTING_LAYERS: DraftingLayerVisibility = {
   cut: true,
   lap: true,
+  hem: true,
   beadCrimp: true,
   dimensions: true,
   labels: true,
@@ -413,18 +415,20 @@ export const FabLine: React.FC<{
   y1: number;
   x2: number;
   y2: number;
-  type: 'bead' | 'crimp' | 'lap' | 'cut';
+  type: 'bead' | 'crimp' | 'lap' | 'hem' | 'cut';
   label?: string;
 }> = ({ x1, y1, x2, y2, type, label }) => {
   const { visuals, layers = DEFAULT_DRAFTING_LAYERS, stepStage = 0, daylightMode = false } = useContext(DraftingVisualContext);
   if (type === 'cut' && !layers.cut) return null;
   if (type === 'lap' && !layers.lap) return null;
+  if (type === 'hem' && !layers.hem) return null;
   if ((type === 'bead' || type === 'crimp') && !layers.beadCrimp) return null;
 
   const styles = {
     bead: { stroke: daylightMode ? '#047857' : '#10b981', dash: '4 2', width: '1.3' },
     crimp: { stroke: daylightMode ? '#c2410c' : '#f97316', dash: '2 2', width: '1.3' },
     lap: { stroke: daylightMode ? '#1d4ed8' : '#3b82f6', dash: '6 3', width: '1.3' },
+    hem: { stroke: daylightMode ? '#7e22ce' : '#a855f7', dash: '5 2 1 2', width: '1.4' },
     cut: { stroke: daylightMode ? '#be123c' : '#f43f5e', dash: 'none', width: '2.0' },
   };
   const s = styles[type];
