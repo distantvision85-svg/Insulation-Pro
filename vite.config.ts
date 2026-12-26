@@ -34,7 +34,7 @@ function precacheManifestPlugin(): Plugin {
         const swSrc = fs.readFileSync(swPath, 'utf-8');
         const stamped = swSrc.replace(
           /const CACHE_NAME = 'insulation-pro-v[^']+';/,
-          `const CACHE_NAME = 'insulation-pro-v${pkg.version || '3.26.1'}';`
+          `const CACHE_NAME = 'insulation-pro-v${pkg.version || '3.37.1'}';`
         );
         fs.writeFileSync(swPath, stamped, 'utf-8');
       }
@@ -47,7 +47,7 @@ const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 
 export default defineConfig({
   base: './',
   define: {
-    __APP_VERSION__: JSON.stringify(pkg.version || '3.24.0'),
+    __APP_VERSION__: JSON.stringify(pkg.version || '3.37.1'),
   },
   server: {
     port: 3000,
