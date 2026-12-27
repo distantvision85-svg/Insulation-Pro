@@ -1916,7 +1916,8 @@ test('v3.24.0: real ISO/IEC 18004 QR encoder, ZIP CRC-32 validation, metric mm D
   assert.ok(metDxf.includes('134.9375'), 'metric DXF emits exact 25.4x mm radius');
 
   // 4. Unified version constant
-  assert.equal(APP_VERSION, '3.37.0');
+  const pkgVersion = JSON.parse(fs.readFileSync('package.json', 'utf-8')).version;
+  assert.equal(APP_VERSION, pkgVersion);
 });
 
 test('v3.24.1: TrueWyeModule computes exact 3-way double-miter geometry for 90° and 120° splits', () => {
