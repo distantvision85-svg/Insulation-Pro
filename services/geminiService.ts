@@ -37,11 +37,19 @@ export function hasProxyAuth(): boolean {
 
 export function setProxyAuth(username: string, password: string): void {
   const token = utf8ToBase64(`${username.trim()}:${password}`);
-  localStorage.setItem(AUTH_STORAGE_KEY, `Basic ${token}`);
+  try {
+    localStorage.setItem(AUTH_STORAGE_KEY, `Basic ${token}`);
+  } catch {
+    // Ignore storage quota / restricted WebView errors
+  }
 }
 
 export function clearProxyAuth(): void {
-  localStorage.removeItem(AUTH_STORAGE_KEY);
+  try {
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+  } catch {
+    // Ignore restricted WebView errors
+  }
 }
 
 export async function testProxyConnection(): Promise<{ ok: boolean; message: string }> {
